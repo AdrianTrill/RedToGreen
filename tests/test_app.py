@@ -310,6 +310,7 @@ class TestRuns:
 
         assert store.statuses() == {RUN_ID: Status.WAITING}
 
+    @pytest.mark.usefixtures("patient")
     def test_flaky_test_is_explained_on_the_failed_pull_request(
         self, github: FakeGitHub, store: Store, new_worker: NewWorker
     ) -> None:

@@ -140,6 +140,7 @@ def test_two_failed_jobs_are_fixed_together(run: Run, demo_repo: Path) -> None:
     assert [check.step for check in state.verification.checks] == ["Run ruff check .", "Run pytest"]
 
 
+@pytest.mark.usefixtures("patient")
 def test_flaky_test_is_reported_even_if_the_model_calls_it_a_bug(run: Run) -> None:
     state = run("flaky-test", [diagnose("code bug")])
 

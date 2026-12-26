@@ -27,7 +27,6 @@ def _reproduce(
         ("code-bug", "test", "Run pytest", Behavior.FAILS, "assert 1 == 2"),
         ("lint", "lint", "Run ruff check .", Behavior.FAILS, "`os` imported but unused"),
         ("dependency", "test", "Run pytest", Behavior.FAILS, "No module named 'dateutil'"),
-        ("flaky-test", "test", "Run pytest", Behavior.FLAKY, "'sameday' == 'fan'"),
         ("infrastructure", "test", "Fetch current rates", Behavior.FAILS, "curl: ("),
     ],
 )
@@ -56,3 +55,13 @@ def test_main_is_healthy(
     result = _reproduce(docker_client, demo_repo, tmp_path, "main", job, last_step)
 
     assert result.behavior == Behavior.PASSES
+
+
+@pytest.mark.usefixtures("patient")
+def test_flaky_test_is_recognized(
+    docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+) -> None:
+    result = _reproduce(docker_client, demo_repo, tmp_path, "flaky-test", "test", "Run pytest")
+
+    assert result.behavior == Behavior.FLAKY
+    assert "'sameday' == 'fan'" in result.example.result.output
