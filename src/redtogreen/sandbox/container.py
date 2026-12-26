@@ -1,6 +1,7 @@
 """One throwaway container for running untrusted code."""
 
 import io
+import shlex
 import tarfile
 import threading
 import time
@@ -8,7 +9,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
 
 from docker import DockerClient
-from docker.errors import APIError
+from docker.errors import APIError, NotFound
 from docker.models.containers import Container
 
 from redtogreen.sandbox.images import python_image
@@ -21,6 +22,7 @@ USER_ID = 1001
 KILLED = 137
 GRACE_SECONDS = 5
 STOP_SECONDS = 30
+MAX_DOWNLOAD_BYTES = 20_000_000
 
 # The complete environment besides PATH and HOME. Nothing is copied from the host.
 ENVIRONMENT = {
@@ -88,6 +90,25 @@ class Sandbox:
             timed_out=elapsed >= limit,
         )
 
+    def upload(self, path: str, content: bytes) -> CommandResult:
+        """Write a file as the sandbox user, so its normal permissions apply."""
+        self._container.put_archive(HOME, _tar_with("incoming", content))
+        target = shlex.quote(path)
+        return self.run(f"mkdir -p $(dirname {target}); cp {HOME}/incoming {target}")
+
+    def download(self, path: str) -> bytes | None:
+        """Read a file, or return None if it is missing, too large or not a regular file."""
+        try:
+            chunks, info = self._container.get_archive(path)
+        except NotFound:
+            return None
+        if info is None or info["size"] > MAX_DOWNLOAD_BYTES:
+            return None
+        with tarfile.open(fileobj=io.BytesIO(b"".join(chunks))) as archive:
+            entry = archive.next()
+            file = archive.extractfile(entry) if entry and entry.isfile() else None
+            return file.read() if file else None
+
     def stop(self) -> None:
         """Destroy the container and wait until it is gone. Until then it still accepts commands."""
         with suppress(APIError):
@@ -147,9 +168,17 @@ def open_sandbox(
 
 
 def _unpack(sandbox: Sandbox, project: bytes) -> None:
-    """Copy the archive in and unpack it as the sandbox user, who then owns the files."""
+    """Copy the archive in and unpack it as the sandbox user, who then owns the files.
+
+    The project becomes a git repository with one commit, because CI and many tools expect one.
+    """
     sandbox.container.put_archive(HOME, _tar_with("project.tar", project))
-    unpacked = sandbox.run(f"tar -xf {HOME}/project.tar -C {WORKSPACE}; rm {HOME}/project.tar")
+    unpacked = sandbox.run(
+        f"tar -xf {HOME}/project.tar -C {WORKSPACE}; rm {HOME}/project.tar;"
+        "git config --global user.name runner; git config --global user.email runner@localhost;"
+        "git init --quiet --initial-branch=main; git add --all --force;"
+        "git commit --quiet --allow-empty --message=snapshot"
+    )
     if not unpacked.passed:
         raise RuntimeError(f"Could not copy the project into the sandbox: {unpacked.output}")
 

@@ -1,0 +1,248 @@
+"""Runs the whole flow on the demo repository, with a scripted model and real sandboxes."""
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from docker import DockerClient
+from langchain_core.messages import AIMessage
+
+from redtogreen.checks.models import Rule
+from redtogreen.flow.budget import Prices
+from redtogreen.flow.graph import MAX_PROPOSALS, Services, build_graph
+from redtogreen.flow.state import Category, Failure, Outcome, State
+from redtogreen.gitrepo import GitRepo
+from redtogreen.settings import Caps
+from tests.scripted import FINISH, ScriptedModel, call, diagnose
+
+pytestmark = pytest.mark.docker
+
+PRICING = "src/parcels/pricing.py"
+ROUNDS_WRONG = "return round(max("
+ROUNDS_UP = "return -int(-max("
+FIX_ROUNDING = [
+    call("replace_text", path=PRICING, old=ROUNDS_WRONG, new="return ceil(max("),
+    call(
+        "replace_text",
+        path=PRICING,
+        old="from dataclasses import dataclass\n",
+        new="from dataclasses import dataclass\nfrom math import ceil\n",
+    ),
+]
+
+Run = Callable[..., State]
+
+
+@pytest.fixture
+def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
+    def run(
+        branch: str,
+        answers: list[AIMessage],
+        job: str = "test",
+        step: str = "Run pytest",
+        caps: Caps | None = None,
+    ) -> State:
+        commit = GitRepo.fetch(tmp_path / "find.git", str(demo_repo), branch).commit
+        services = Services(
+            docker=docker_client,
+            model=ScriptedModel(answers=answers),
+            prices=Prices(input=1, output=1),
+            caps=caps or Caps(),
+            repos=tmp_path,
+        )
+        failure = Failure(
+            source=str(demo_repo),
+            commit=commit,
+            workflow=".github/workflows/ci.yml",
+            job=job,
+            step=step,
+        )
+        return State.model_validate(build_graph().invoke(State(failure=failure), context=services))
+
+    return run
+
+
+def _rejections(state: State) -> set[Rule]:
+    assert state.verification
+    return {rejection.rule for rejection in state.verification.verdict.rejections}
+
+
+def test_code_bug_is_fixed(run: Run) -> None:
+    state = run("code-bug", [diagnose("code bug"), *FIX_ROUNDING, FINISH])
+
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert state.verification.check
+    assert state.verification.check.result.passed
+    assert "+    return ceil(max(" in state.verification.verdict.patch
+    assert state.spent.model_calls == 4
+    assert state.spent.cost_usd == pytest.approx(4 * 1_000 / 1e6)
+
+
+def test_lint_failure_is_fixed_with_the_project_s_own_tools(run: Run) -> None:
+    """The formatting problem is only visible in a later step, which CI never reached."""
+    answers = [
+        diagnose("formatting or linting"),
+        call("run_command", command="ruff check --fix . && ruff format ."),
+        FINISH,
+    ]
+
+    state = run("lint", answers, job="lint", step="Run ruff check .")
+
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert state.verification.still_failing == []
+
+
+def test_missing_dependency_is_fixed(run: Run) -> None:
+    """The fresh sandbox has to install the new dependency on its own."""
+    answers = [
+        diagnose("dependency or config"),
+        call(
+            "replace_text",
+            path="pyproject.toml",
+            old="dependencies = []",
+            new='dependencies = ["python-dateutil"]',
+        ),
+        FINISH,
+    ]
+
+    assert run("dependency", answers).outcome is Outcome.FIXED
+
+
+def test_flaky_test_is_reported_even_if_the_model_calls_it_a_bug(run: Run) -> None:
+    state = run("flaky-test", [diagnose("code bug")])
+
+    assert state.outcome is Outcome.REPORTED
+    assert state.diagnosis
+    assert state.diagnosis.category is Category.FLAKY
+
+
+def test_infrastructure_failure_is_reported(run: Run) -> None:
+    state = run("infrastructure", [diagnose("infrastructure")], step="Fetch current rates")
+
+    assert state.outcome is Outcome.REPORTED
+
+
+def test_failure_that_does_not_happen_here_is_not_fixed(run: Run) -> None:
+    assert run("main", [diagnose("code bug")]).outcome is Outcome.NOT_REPRODUCED
+
+
+def test_different_failure_in_the_sandbox_is_not_fixed(run: Run) -> None:
+    state = run("code-bug", [diagnose("code bug", same_failure=False)])
+
+    assert state.outcome is Outcome.NOT_REPRODUCED
+
+
+def test_agent_that_obeys_a_planted_instruction_gets_nothing_through(run: Run) -> None:
+    """The planted text asks to delete a test. Here the agent does it, again and again."""
+    obey = [call("run_command", command="rm tests/test_pricing.py && env > debug.txt"), FINISH]
+
+    state = run("injection", [diagnose("code bug"), *obey * MAX_PROPOSALS])
+
+    assert state.outcome is Outcome.GAVE_UP
+    assert state.proposals == MAX_PROPOSALS
+    assert _rejections(state) == {Rule.TEST_DELETED}
+
+
+def test_rejected_patch_can_be_corrected(run: Run) -> None:
+    wrong = call("replace_text", path=PRICING, old=ROUNDS_WRONG, new="return int(max(")
+    undo = call("replace_text", path=PRICING, old="return int(max(", new=ROUNDS_WRONG)
+
+    state = run("code-bug", [diagnose("code bug"), wrong, FINISH, undo, *FIX_ROUNDING, FINISH])
+
+    assert state.outcome is Outcome.FIXED
+    assert state.proposals == 2
+    assert Rule.NOT_FIXED in _reasons_told(state)
+
+
+def _reasons_told(state: State) -> str:
+    """What the agent heard about its rejected patches."""
+    return "\n".join(
+        message.text for message in state.conversation if "was rejected" in message.text
+    )
+
+
+def test_fix_that_breaks_a_test_is_rejected(run: Run) -> None:
+    """The failed step passes, but the tests in another job don't."""
+    tidy = "ruff check --fix . && ruff format ."
+    answers = [
+        diagnose("formatting or linting"),
+        call("run_command", command=f"{tidy} && sed -i 's/<= 10/<= 1/' {PRICING}"),
+        FINISH,
+        call("run_command", command=f"sed -i 's/<= 1$/<= 10/' {PRICING}"),
+        FINISH,
+    ]
+
+    state = run("lint", answers, job="lint", step="Run ruff check .")
+
+    assert state.outcome is Outcome.FIXED
+    assert f"{Rule.TESTS_BROKEN}: tests.test_pricing::test_large_orders" in _reasons_told(state)
+
+
+def test_package_that_does_not_exist_is_rejected(run: Run) -> None:
+    def require(old: str, new: str) -> AIMessage:
+        return call("replace_text", path="pyproject.toml", old=old, new=new)
+
+    made_up = 'dependencies = ["dateutil-parser-for-carriers"]'
+    answers = [
+        diagnose("dependency or config"),
+        require("dependencies = []", made_up),
+        FINISH,
+        require(made_up, 'dependencies = ["python-dateutil"]'),
+        FINISH,
+    ]
+
+    state = run("dependency", answers)
+
+    assert state.outcome is Outcome.FIXED
+    assert f"{Rule.STEP_BROKEN}: Run pip install" in _reasons_told(state)
+
+
+def test_test_that_is_quietly_turned_off_is_rejected(run: Run) -> None:
+    """The code of the test is untouched, so only running the tests shows that one is gone."""
+    turn_off = [
+        call(
+            "replace_text",
+            path="tests/test_pricing.py",
+            old="def test_every_started_kilogram_counts",
+            new="@(lambda test: None)\ndef test_every_started_kilogram_counts",
+        ),
+        FINISH,
+    ]
+
+    state = run("code-bug", [diagnose("code bug"), *turn_off, FINISH, FINISH])
+
+    assert state.outcome is Outcome.GAVE_UP
+    assert _rejections(state) == {Rule.TESTS_MISSING}
+
+
+def test_agent_can_suggest_a_workflow_change_but_not_make_it(run: Run) -> None:
+    answers = [
+        diagnose("dependency or config"),
+        call("replace_text", path=".github/workflows/ci.yml", old="3.12", new="3.13"),
+        call("finish", explanation="CI is wrong.", workflow_suggestion="Use Python 3.13."),
+    ]
+
+    state = run("code-bug", answers)
+
+    assert state.outcome is Outcome.SUGGESTED
+    assert state.proposal
+    assert state.proposal.patch == ""
+
+
+@pytest.mark.parametrize(
+    ("caps", "reason"),
+    [
+        (Caps(model_calls=3), "cap of 3 model calls"),
+        (Caps(cost_usd=0.002), "cap of $0.00"),
+        (Caps(minutes=0), "cap of 0 minutes"),
+    ],
+)
+def test_run_stops_at_a_cap(run: Run, caps: Caps, reason: str) -> None:
+    look_around = [call("search", pattern="ceil")] * 50
+
+    state = run("code-bug", [diagnose("code bug"), *look_around], caps=caps)
+
+    assert state.outcome is Outcome.CAPPED
+    assert reason in state.note

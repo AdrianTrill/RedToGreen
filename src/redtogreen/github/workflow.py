@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field
 
 DEFAULT_PYTHON = "3.12"
 
+RUNS_TESTS = re.compile(r"\b(pytest|py\.test|unittest|tox|nox)\b|\bmake\s+\S*test")
+INSTALLS = re.compile(r"\binstall\b|\buv\s+(add|sync)\b")
+
 Scalar = str | bool | int | float
 
 
@@ -25,6 +28,11 @@ class Step(BaseModel):
             return self.name
         action = self.run.strip().splitlines()[0] if self.run else self.uses
         return f"Run {action}"
+
+    @property
+    def runs_tests(self) -> bool:
+        lines = (self.run or "").splitlines()
+        return any(RUNS_TESTS.search(line) and not INSTALLS.search(line) for line in lines)
 
 
 class Job(BaseModel):
@@ -46,6 +54,14 @@ class Job(BaseModel):
 class Workflow(BaseModel):
     env: dict[str, Scalar] = Field(default_factory=dict)
     jobs: dict[str, Job]
+
+    def find_test_step(self, preferred_job: str) -> tuple[str, str] | None:
+        """Return the job and step that run the test suite, from the preferred job if possible."""
+        for job_id in sorted(self.jobs, key=lambda job_id: job_id != preferred_job):
+            for step in self.jobs[job_id].steps:
+                if step.runs_tests:
+                    return job_id, step.label
+        return None
 
 
 def parse_workflow(text: str) -> Workflow:

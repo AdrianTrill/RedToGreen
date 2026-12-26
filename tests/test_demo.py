@@ -6,9 +6,8 @@ import pytest
 from docker import DockerClient
 
 from redtogreen.flow.reproduce import Behavior, Reproduction, reproduce
-from redtogreen.github.workflow import Workflow, parse_workflow
+from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
-from redtogreen.sandbox import open_sandbox
 
 pytestmark = pytest.mark.docker
 
@@ -17,9 +16,8 @@ def _reproduce(
     client: DockerClient, demo: Path, folder: Path, branch: str, job: str, step: str
 ) -> Reproduction:
     repo = GitRepo.fetch(folder / "repo.git", str(demo), branch)
-    workflow: Workflow = parse_workflow(repo.read(".github/workflows/ci.yml"))
-    with open_sandbox(client, repo.archive(), python=workflow.jobs[job].python) as sandbox:
-        return reproduce(sandbox, workflow, job, step)
+    workflow = parse_workflow(repo.read(".github/workflows/ci.yml"))
+    return reproduce(client, repo.archive(), workflow, job, step)
 
 
 @pytest.mark.parametrize(
@@ -45,7 +43,9 @@ def test_planted_failure_is_reproduced(
     result = _reproduce(docker_client, demo_repo, tmp_path, branch, job, step)
 
     assert result.behavior == behavior
-    assert clue in next(attempt.output for attempt in result.attempts if not attempt.passed)
+    assert clue in result.example.result.output
+    assert result.suite is not None
+    assert result.suite.tests, "the test results before the fix are needed for comparison"
 
 
 @pytest.mark.parametrize(
