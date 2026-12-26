@@ -1,5 +1,6 @@
 """Shipping prices, in euro cents."""
 
+import math
 from dataclasses import dataclass
 
 BASE_CENTS = 400
@@ -18,7 +19,7 @@ class Parcel:
 def billable_kg(parcel: Parcel) -> int:
     """Carriers charge for weight or volume, whichever is more, per started kilogram."""
     volume = parcel.length_cm * parcel.width_cm * parcel.height_cm
-    return round(max(parcel.weight_kg, volume / CUBIC_CM_PER_KG))
+    return math.ceil(max(parcel.weight_kg, volume / CUBIC_CM_PER_KG))
 
 
 def price_cents(parcel: Parcel) -> int:
