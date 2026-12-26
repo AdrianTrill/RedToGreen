@@ -20,6 +20,7 @@ WORKSPACE = "/workspace"
 USER_ID = 1001
 KILLED = 137
 GRACE_SECONDS = 5
+STOP_SECONDS = 30
 
 # The complete environment besides PATH and HOME. Nothing is copied from the host.
 ENVIRONMENT = {
@@ -77,6 +78,7 @@ class Sandbox:
             output = _tail(self._api.exec_start(execution, stream=True), self._limits.output_bytes)
         finally:
             watchdog.cancel()
+            watchdog.join()
         elapsed = time.monotonic() - started
         return CommandResult(
             command=command,
@@ -87,8 +89,11 @@ class Sandbox:
         )
 
     def stop(self) -> None:
+        """Destroy the container and wait until it is gone. Until then it still accepts commands."""
         with suppress(APIError):
             self._container.kill()
+        with suppress(APIError):
+            self._container.wait(condition="removed", timeout=STOP_SECONDS)
 
     def _exit_code(self, execution: str) -> int:
         """Return the exit code, or KILLED if the container ended before the command did."""
@@ -139,7 +144,6 @@ def open_sandbox(
             yield sandbox
         finally:
             sandbox.stop()
-            _wait_until_removed(container)
 
 
 def _unpack(sandbox: Sandbox, project: bytes) -> None:
@@ -168,9 +172,3 @@ def _tail(chunks: Iterable[bytes], limit: int) -> str:
         if len(kept) > 2 * limit:
             del kept[:-limit]
     return bytes(kept[-limit:]).decode(errors="replace")
-
-
-def _wait_until_removed(container: Container) -> None:
-    """The network can only be deleted once the container has left it."""
-    with suppress(APIError):
-        container.wait(condition="removed", timeout=30)
