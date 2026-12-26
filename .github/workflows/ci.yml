@@ -27,4 +27,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[test]"
+      - name: Fetch current rates
+        run: curl --fail --silent --show-error --output rates.json https://rates.parcels.invalid/latest.json
       - run: pytest
