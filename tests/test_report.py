@@ -11,12 +11,14 @@ from redtogreen.flow.reproduce import Reproduction
 from redtogreen.flow.state import (
     Category,
     Diagnosis,
-    Failure,
     Outcome,
+    Problem,
     Proposal,
     State,
+    Suite,
     Verification,
 )
+from redtogreen.github.workflow import RunnableJob, RunnableStep
 from redtogreen.sandbox import CommandResult
 
 
@@ -33,18 +35,24 @@ def _state(outcome: Outcome, **changes: object) -> State:
     edit = TestEdit(
         file="tests/test_shop.py", test="test_total", before="assert 13\n", after="assert 30\n"
     )
-    state = State(
-        failure=Failure(source="", commit="", workflow="", job="test", step="Run pytest"),
-        reproduction=Reproduction(
-            setup=[], attempts=[before], later=[], suite=before, failed_tests=set()
-        ),
+    step = RunnableStep(number=0, label="Run pytest", command="pytest")
+    job = RunnableJob(id="test", name="test", python="3.12", on_linux=True, steps=[step])
+    problem = Problem(
+        job=job,
+        step=step,
+        reproduction=Reproduction(setup=[], attempts=[before], later=[], failed_tests=set()),
         diagnosis=Diagnosis(category=Category.CODE_BUG, cause="It adds instead of multiplying."),
+    )
+    state = State(
+        commit="",
+        problems=[problem],
+        suite=Suite(job=job, step=step, before=before),
         proposal=Proposal(patch="", explanation="Multiply.", workflow_suggestion="Use 3.13."),
         verification=Verification(
             verdict=Verdict(test_edits=[edit]),
-            check=after,
+            checks=[after],
             suite=after,
-            still_failing=["Run mypy"],
+            still_failing=["test: Run mypy"],
         ),
         outcome=outcome,
     )
@@ -61,8 +69,8 @@ def test_fix_is_explained_with_logs_and_changed_expectations() -> None:
         "-assert 13\n+assert 30",
         "assert 13 == 30",
         "1 passed",
-        "Tests: 1 ran and 0 failed. Before the fix, 1 failed.",
-        "- `Run mypy`",
+        "Full test suite: 1 ran and 0 failed. Before the fix, 1 failed.",
+        "- `test: Run mypy`",
     ):
         assert expected in report
 

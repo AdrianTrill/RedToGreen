@@ -1,5 +1,6 @@
 """Runs the whole flow on the demo repository, with a scripted model and real sandboxes."""
 
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -9,8 +10,10 @@ from langchain_core.messages import AIMessage
 
 from redtogreen.checks.models import Rule
 from redtogreen.flow.budget import Prices
-from redtogreen.flow.graph import MAX_PROPOSALS, Services, build_graph
-from redtogreen.flow.state import Category, Failure, Outcome, State
+from redtogreen.flow.graph import build_graph
+from redtogreen.flow.nodes import MAX_PROPOSALS, Services
+from redtogreen.flow.state import Category, Outcome, Problem, State
+from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
 from redtogreen.settings import Caps
 from tests.scripted import FINISH, ScriptedModel, call, diagnose
@@ -30,6 +33,8 @@ FIX_ROUNDING = [
     ),
 ]
 
+LINT = (("lint", "Run ruff check ."),)
+
 Run = Callable[..., State]
 
 
@@ -38,11 +43,18 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
     def run(
         branch: str,
         answers: list[AIMessage],
-        job: str = "test",
-        step: str = "Run pytest",
+        steps: tuple[tuple[str, str], ...] = (("test", "Run pytest"),),
         caps: Caps | None = None,
     ) -> State:
         commit = GitRepo.fetch(tmp_path / "find.git", str(demo_repo), branch).commit
+        repo = GitRepo.open(tmp_path / f"{commit}.git", str(demo_repo), commit)
+        workflow = parse_workflow(repo.read(".github/workflows/ci.yml"))
+        problems = [
+            Problem(job=job, step=step)
+            for _, job in workflow.all_runnable
+            for step in job.steps
+            if (job.id, step.label) in steps
+        ]
         services = Services(
             docker=docker_client,
             model=ScriptedModel(answers=answers),
@@ -50,14 +62,8 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
             caps=caps or Caps(),
             repos=tmp_path,
         )
-        failure = Failure(
-            source=str(demo_repo),
-            commit=commit,
-            workflow=".github/workflows/ci.yml",
-            job=job,
-            step=step,
-        )
-        return State.model_validate(build_graph().invoke(State(failure=failure), context=services))
+        start = State(commit=commit, problems=problems)
+        return State.model_validate(build_graph().invoke(start, context=services))
 
     return run
 
@@ -72,8 +78,7 @@ def test_code_bug_is_fixed(run: Run) -> None:
 
     assert state.outcome is Outcome.FIXED
     assert state.verification
-    assert state.verification.check
-    assert state.verification.check.result.passed
+    assert [check.result.passed for check in state.verification.checks] == [True]
     assert "+    return ceil(max(" in state.verification.verdict.patch
     assert state.spent.model_calls == 4
     assert state.spent.cost_usd == pytest.approx(4 * 1_000 / 1e6)
@@ -87,7 +92,7 @@ def test_lint_failure_is_fixed_with_the_project_s_own_tools(run: Run) -> None:
         FINISH,
     ]
 
-    state = run("lint", answers, job="lint", step="Run ruff check .")
+    state = run("lint", answers, steps=LINT)
 
     assert state.outcome is Outcome.FIXED
     assert state.verification
@@ -110,16 +115,43 @@ def test_missing_dependency_is_fixed(run: Run) -> None:
     assert run("dependency", answers).outcome is Outcome.FIXED
 
 
+def test_two_failed_jobs_are_fixed_together(run: Run, demo_repo: Path) -> None:
+    """The branch has both the lint and the dependency failure."""
+    git = ["git", "-C", str(demo_repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "switch", "-qc", "two-failures", "lint"], check=True)
+    subprocess.run([*git, "cherry-pick", "--no-gpg-sign", "dependency"], check=True)
+    answers = [
+        diagnose("formatting or linting"),
+        diagnose("dependency or config"),
+        call("run_command", command="ruff check --fix . && ruff format ."),
+        call(
+            "replace_text",
+            path="pyproject.toml",
+            old="dependencies = []",
+            new='dependencies = ["python-dateutil"]',
+        ),
+        FINISH,
+    ]
+
+    state = run("two-failures", answers, steps=(*LINT, ("test", "Run pytest")))
+
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert [check.step for check in state.verification.checks] == ["Run ruff check .", "Run pytest"]
+
+
 def test_flaky_test_is_reported_even_if_the_model_calls_it_a_bug(run: Run) -> None:
     state = run("flaky-test", [diagnose("code bug")])
 
     assert state.outcome is Outcome.REPORTED
-    assert state.diagnosis
-    assert state.diagnosis.category is Category.FLAKY
+    assert state.problems[0].diagnosis
+    assert state.problems[0].diagnosis.category is Category.FLAKY
 
 
 def test_infrastructure_failure_is_reported(run: Run) -> None:
-    state = run("infrastructure", [diagnose("infrastructure")], step="Fetch current rates")
+    state = run(
+        "infrastructure", [diagnose("infrastructure")], steps=(("test", "Fetch current rates"),)
+    )
 
     assert state.outcome is Outcome.REPORTED
 
@@ -174,7 +206,7 @@ def test_fix_that_breaks_a_test_is_rejected(run: Run) -> None:
         FINISH,
     ]
 
-    state = run("lint", answers, job="lint", step="Run ruff check .")
+    state = run("lint", answers, steps=LINT)
 
     assert state.outcome is Outcome.FIXED
     assert f"{Rule.TESTS_BROKEN}: tests.test_pricing::test_large_orders" in _reasons_told(state)
@@ -196,7 +228,8 @@ def test_package_that_does_not_exist_is_rejected(run: Run) -> None:
     state = run("dependency", answers)
 
     assert state.outcome is Outcome.FIXED
-    assert f"{Rule.STEP_BROKEN}: Run pip install" in _reasons_told(state)
+    assert f"{Rule.STEP_BROKEN}: test: Run pip install" in _reasons_told(state)
+    assert "No matching distribution found for dateutil-parser" in _reasons_told(state)
 
 
 def test_test_that_is_quietly_turned_off_is_rejected(run: Run) -> None:

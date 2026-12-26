@@ -13,8 +13,8 @@ class Rule(StrEnum):
     ASSERTION_REMOVED = "it removes an assertion, or makes one that can never fail"
     FAILURE_HIDDEN = "it hides a failure instead of fixing it"
     NOT_FIXED = "the original failure is still there"
-    STEP_BROKEN = "a later step fails that didn't fail before"
-    TESTS_BROKEN = "tests fail that didn't fail before"
+    STEP_BROKEN = "a step fails that worked before"
+    TESTS_BROKEN = "tests fail that worked before"
     TESTS_MISSING = "tests that ran before no longer run"
 
 

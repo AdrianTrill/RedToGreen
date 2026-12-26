@@ -3,8 +3,9 @@
 from redtogreen.checks.models import TestEdit
 from redtogreen.flow.job import StepRun
 from redtogreen.flow.markdown import code_block, details, prose
-from redtogreen.flow.state import Outcome, State
-from redtogreen.flow.text import clean_log, excerpt
+from redtogreen.flow.state import Outcome, Problem, State
+from redtogreen.flow.text import excerpt
+from redtogreen.github.logs import clean_log
 
 MAX_LOG = 4_000
 MAX_EDIT = 1_500
@@ -21,21 +22,32 @@ NO_FIX = {
 }
 
 
+def write_title(state: State) -> str:
+    """Name the failed steps, for example "Fix failing CI: Run pytest"."""
+    steps = dict.fromkeys(problem.step.label for problem in state.fixable)
+    return f"Fix failing CI: {excerpt(', '.join(steps), 80)}"
+
+
 def write_report(state: State) -> str:
     parts = [NO_FIX[state.outcome]] if state.outcome in NO_FIX else []
     if state.note:
         parts.append(state.note)
-    if state.diagnosis:
-        category = str(state.diagnosis.category)
-        parts += [f"## Cause: {category}", prose(state.diagnosis.cause)]
+    for problem in state.problems:
+        if problem.diagnosis:
+            where = f" ({problem.job.id})" if len(state.problems) > 1 else ""
+            parts.append(f"## Cause{where}: {problem.diagnosis.category}")
+            parts.append(prose(problem.diagnosis.cause))
     parts += _proposal(state)
-    parts += _logs(state)
+    checks = iter(state.verification.checks if state.verification else [])
+    for problem in state.problems:
+        parts += _logs(problem, after=next(checks, None) if problem.can_be_fixed else None)
+    parts.append(_test_counts(state))
     spent = state.spent
     parts.append(
         f"---\n{spent.model_calls} model calls, ${spent.cost_usd:.3f}, "
         f"{spent.seconds / 60:.1f} minutes. I can be wrong, so please review this before you merge."
     )
-    return "\n\n".join(parts)
+    return "\n\n".join(part for part in parts if part)
 
 
 def _proposal(state: State) -> list[str]:
@@ -44,6 +56,7 @@ def _proposal(state: State) -> list[str]:
         parts += ["## Suggested workflow change", prose(state.proposal.workflow_suggestion)]
     if state.proposal and state.outcome is Outcome.FIXED:
         parts += ["## Fix", prose(state.proposal.explanation)]
+        parts += _left_out(state.problems)
     if state.verification and state.outcome is Outcome.FIXED:
         edits = state.verification.verdict.test_edits
         if edits:
@@ -56,8 +69,16 @@ def _proposal(state: State) -> list[str]:
         reasons = "\n".join(
             f"- {item.rule}: {prose(item.detail)}" for item in state.verification.verdict.rejections
         )
-        parts += ["## Why the last patch was rejected", reasons]
+        if reasons:
+            parts += ["## Why the last patch was rejected", reasons]
     return parts
+
+
+def _left_out(problems: list[Problem]) -> list[str]:
+    left_out = [f"- `{problem.job.id}`" for problem in problems if not problem.can_be_fixed]
+    if not left_out:
+        return []
+    return ["These failed jobs are not fixed, because I can't repair or repeat them:", *left_out]
 
 
 def _test_edit(edit: TestEdit) -> str:
@@ -67,28 +88,34 @@ def _test_edit(edit: TestEdit) -> str:
     return f"{where}\n\n{code_block(excerpt('\n'.join([*removed, *added]), MAX_EDIT), 'diff')}"
 
 
-def _logs(state: State) -> list[str]:
-    if not state.reproduction:
-        return []
-    before, suite_before = state.reproduction.example, state.reproduction.suite
-    parts = ["## Before", _log(before, f"In the sandbox, this step {state.reproduction.behavior}")]
-    check = state.verification.check if state.verification else None
-    if check and state.verification:
-        parts += ["## After", _log(check, "Passed" if check.result.passed else "Failed")]
-        parts.append(_test_counts(suite_before, state.verification.suite))
-    return [part for part in parts if part]
+def _logs(problem: Problem, after: StepRun | None) -> list[str]:
+    name = f"{problem.job.id}: {prose(problem.step.label)}"
+    if problem.reproduction is None:
+        log = code_block(excerpt(problem.log, MAX_LOG))
+        return [details(f"CI log of {name}", log)] if problem.log else []
+    before = problem.reproduction.example
+    parts = [_log(before, f"Before: {name} {problem.reproduction.behavior}")]
+    if after:
+        parts.append(_log(after, f"After: {name} {'passes' if after.result.passed else 'fails'}"))
+    return parts
 
 
 def _log(run: StepRun, summary: str) -> str:
     text = excerpt(clean_log(run.result.output), MAX_LOG)
-    return details(f"{summary}: {prose(run.step)}", code_block(f"$ {run.result.command}\n{text}"))
+    return details(summary, code_block(f"$ {run.result.command.strip()}\n{text}"))
 
 
-def _test_counts(before: StepRun | None, after: StepRun | None) -> str:
-    if not (before and before.tests and after and after.tests):
+def _test_counts(state: State) -> str:
+    before = state.suite.before.tests if state.suite else None
+    suite = state.verification.suite if state.verification else None
+    after = suite.tests if suite else None
+    if not before or not after:
         return ""
     failed_before, failed_after = (
-        sum(counts.failed for counts in run.values()) for run in (before.tests, after.tests)
+        sum(counts.failed for counts in run.values()) for run in (before, after)
     )
-    ran = sum(counts.ran for counts in after.tests.values())
-    return f"Tests: {ran} ran and {failed_after} failed. Before the fix, {failed_before} failed."
+    ran = sum(counts.ran for counts in after.values())
+    return (
+        f"Full test suite: {ran} ran and {failed_after} failed. "
+        f"Before the fix, {failed_before} failed."
+    )

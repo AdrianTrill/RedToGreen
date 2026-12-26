@@ -1,6 +1,7 @@
 from redtogreen.checks.results import TestCounts
 from redtogreen.flow.job import StepRun, failed_tests
-from redtogreen.flow.text import clean_log, excerpt, untrusted
+from redtogreen.flow.text import excerpt, untrusted
+from redtogreen.github.logs import clean_log
 from redtogreen.sandbox import CommandResult
 
 

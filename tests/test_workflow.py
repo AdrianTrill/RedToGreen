@@ -1,33 +1,90 @@
 import pytest
 
-from redtogreen.github.workflow import parse_workflow
+from redtogreen.github.matrix import combinations
+from redtogreen.github.workflow import parse_workflow, suite_steps
 
 WORKFLOW = """
 on: push
+env:
+  LEVEL: workflow
+  DEBUG: true
 jobs:
+  lint:
+    name: Lint on ${{ matrix.python }}
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install ruff pytest
+      - run: ruff check .
   test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    env:
+      LEVEL: job
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: {version}
+          python-version: ${{ matrix.python-version }}
       - run: |
-          pip install .
+          echo ${{ matrix.python-version }}
           pytest
+        env:
+          LEVEL: ${{ env.LEVEL }}/step
+      - if: runner.os == 'Windows'
+        run: choco install make
       - name: Check types
         run: mypy
+        working-directory: tools
 """
 
 
-def test_steps_are_named_as_on_github() -> None:
-    job = parse_workflow(WORKFLOW.format(version='"3.11"')).jobs["test"]
+def test_job_is_found_by_the_name_that_github_shows() -> None:
+    workflow = parse_workflow(WORKFLOW)
 
-    assert [step.label for step in job.steps] == [
-        "Run actions/checkout@v7",
-        "Run actions/setup-python@v7",
-        "Run pip install .",
-        "Check types",
+    for shown, matrix in {
+        "Lint on 3.13": {"python": "3.13"},
+        "test (ubuntu-latest, 3.12)": {"os": "ubuntu-latest", "python-version": "3.12"},
+        "test (3.12, ubuntu-latest, extra)": {"os": "ubuntu-latest", "python-version": "3.12"},
+    }.items():
+        found = workflow.find(shown)
+        assert found is not None
+        assert found[0] == matrix
+    assert workflow.find("deploy") is None
+
+
+def test_values_are_filled_in() -> None:
+    job = parse_workflow(WORKFLOW).runnable(
+        "test", {"os": "ubuntu-latest", "python-version": "3.11"}
+    )
+
+    assert (job.python, job.on_linux) == ("3.11", True)
+    assert [(step.number, step.label) for step in job.steps] == [
+        (0, "Run actions/checkout@v7"),
+        (1, "Run actions/setup-python@v7"),
+        (2, "Run echo 3.11"),
+        (4, "Check types"),
     ]
+    step = job.step(2)
+    assert step.command == "echo 3.11\npytest\n"
+    assert step.env == {"LEVEL": "job/step", "DEBUG": "true"}
+    assert (step.folder, job.step(4).folder) == ("backend", "tools")
+
+
+def test_test_suite_is_found_but_not_its_installation() -> None:
+    found = [
+        (job.id, step.number) for job, step in suite_steps([parse_workflow(WORKFLOW)], ["lint"])
+    ]
+
+    assert found == [("test", 2), ("test", 2)]
 
 
 @pytest.mark.parametrize(
@@ -41,4 +98,26 @@ def test_steps_are_named_as_on_github() -> None:
     ],
 )
 def test_python_version_comes_from_setup_python(written: str, expected: str) -> None:
-    assert parse_workflow(WORKFLOW.format(version=written)).jobs["test"].python == expected
+    text = WORKFLOW.replace("${{ matrix.python-version }}\n      - run", f"{written}\n      - run")
+
+    assert parse_workflow(text).runnable("test", {}).python == expected
+
+
+def test_matrix_follows_include_and_exclude() -> None:
+    matrix = {
+        "os": ["linux", "mac"],
+        "python": [3.11, 3.12],
+        "exclude": [{"os": "mac", "python": 3.11}],
+        "include": [{"os": "linux", "coverage": True}, {"os": "windows", "python": 3.12}],
+    }
+
+    assert combinations(matrix) == [
+        {"os": "linux", "python": 3.11, "coverage": True},
+        {"os": "linux", "python": 3.12, "coverage": True},
+        {"os": "mac", "python": 3.12},
+        {"os": "windows", "python": 3.12},
+    ]
+
+
+def test_matrix_that_is_computed_in_ci_is_left_empty() -> None:
+    assert combinations("${{ fromJSON(needs.setup.outputs.matrix) }}") == [{}]

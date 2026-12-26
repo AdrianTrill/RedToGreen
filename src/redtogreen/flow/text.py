@@ -1,16 +1,8 @@
 """Prepares text for the model."""
 
-import re
 import secrets
 
 HEAD_SHARE = 0.2
-ESCAPE_CODES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-TIMESTAMPS = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z ?", re.MULTILINE)
-
-
-def clean_log(log: str) -> str:
-    """Remove the colors and timestamps that GitHub adds to every line."""
-    return TIMESTAMPS.sub("", ESCAPE_CODES.sub("", log)).replace("\r\n", "\n")
 
 
 def excerpt(text: str, limit: int) -> str:

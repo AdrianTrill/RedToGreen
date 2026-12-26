@@ -1,5 +1,7 @@
 """Settings, read from the environment or from .env."""
 
+from pathlib import Path
+
 from pydantic import BaseModel, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,3 +25,16 @@ class Settings(BaseSettings):
     llm_output_price: float
 
     caps: Caps = Caps()
+
+
+class ServerSettings(Settings):
+    """What the GitHub App needs on top."""
+
+    github_app_id: int
+    github_private_key: Path
+    """The .pem file that GitHub created for the App."""
+    github_webhook_secret: SecretStr
+    database_url: SecretStr
+    catch_up_seconds: float = 300
+    """How often to look for webhooks that didn't arrive."""
+    work_folder: Path = Path("/tmp/redtogreen")

@@ -1,0 +1,157 @@
+"""Works through the queue of runs, one at a time, because a sandbox may need several GB."""
+
+import logging
+import shutil
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import timedelta
+from pathlib import Path
+
+from docker import DockerClient
+from langchain_core.language_models import BaseChatModel
+from langchain_core.runnables import RunnableConfig
+from langgraph.types import Command
+
+from redtogreen.flow.budget import Prices
+from redtogreen.flow.graph import Graph
+from redtogreen.flow.intake import find_problems
+from redtogreen.flow.nodes import Services
+from redtogreen.flow.state import CiResult, Origin, State
+from redtogreen.github.app import App
+from redtogreen.github.logs import until_failure
+from redtogreen.github.publisher import GitHubPublisher
+from redtogreen.github.store import Run, Store
+from redtogreen.github.workflow import parse_workflow
+from redtogreen.gitrepo import GitRepo
+from redtogreen.settings import Caps
+
+log = logging.getLogger(__name__)
+
+IDLE_SECONDS = 2.0
+LONGEST_WAIT = timedelta(hours=2)
+CI_LOG_CHARACTERS = 20_000
+
+
+class Worker:
+    def __init__(
+        self,
+        app: App,
+        store: Store,
+        graph: Graph,
+        docker: DockerClient,
+        model: BaseChatModel,
+        prices: Prices,
+        caps: Caps,
+        folder: Path,
+        git_url: str = "https://github.com",
+    ) -> None:
+        self._app = app
+        self._store = store
+        self._graph = graph
+        self._docker = docker
+        self._model = model
+        self._prices = prices
+        self._caps = caps
+        self._folder = folder
+        self._git_url = git_url
+
+    def run_until(self, stop: threading.Event) -> None:
+        while not stop.is_set():
+            if not self.work_once():
+                stop.wait(IDLE_SECONDS)
+
+    def work_once(self) -> bool:
+        """Handle the next run in the queue. Return False if there is none."""
+        run = self._store.claim()
+        if run is None:
+            return False
+        try:
+            self._continue(run)
+        except Exception:
+            # Stays in the server's log. Errors can hold private addresses, so none is published.
+            log.exception("run %s was interrupted", run.id)
+            self._store.retry_or_fail(run.id)
+        return True
+
+    def _continue(self, run: Run) -> None:
+        """Start the run, or go on from the last step that was saved."""
+        config: RunnableConfig = {"configurable": {"thread_id": run.id}}
+        saved = self._graph.get_state(config)
+        with self._services(run) as (services, repo):
+            if not saved.values:
+                self._graph.invoke(self._first_state(run, repo), config, context=services)
+            elif saved.interrupts:
+                result = self._ci_result(run, State.model_validate(saved.values))
+                if result is not None:
+                    self._graph.invoke(Command(resume=result), config, context=services)
+            else:
+                self._graph.invoke(None, config, context=services)
+        now = self._graph.get_state(config)
+        state = State.model_validate(now.values)
+        if now.interrupts and state.pull_request:
+            log.info("run %s waits for CI on #%s", run.id, state.pull_request.number)
+            self._store.wait(run.id, state.pull_request.commit)
+        else:
+            log.info("run %s ended: %s", run.id, state.outcome)
+            self._store.finish(run.id)
+
+    @contextmanager
+    def _services(self, run: Run) -> Iterator[tuple[Services, GitRepo]]:
+        """Download the failed commit with a short-lived token, and delete it afterwards."""
+        start = run.start
+        repos = self._folder / run.id
+        repo = GitRepo.open(
+            repos / f"{start.commit}.git",
+            f"{self._git_url}/{start.repository}.git",
+            start.commit,
+            self._app.read_token(start.installation, start.repository),
+        )
+        project = self._app.project(start.installation, start.repository)
+        try:
+            yield (
+                Services(
+                    docker=self._docker,
+                    model=self._model,
+                    prices=self._prices,
+                    caps=self._caps,
+                    repos=repos,
+                    publisher=GitHubPublisher(project, repo),
+                ),
+                repo,
+            )
+        finally:
+            shutil.rmtree(repos, ignore_errors=True)
+
+    def _first_state(self, run: Run, repo: GitRepo) -> State:
+        start = run.start
+        project = self._app.project(start.installation, start.repository)
+        workflow = parse_workflow(repo.read(start.workflow))
+        problems = find_problems(workflow, project.failed_logs(start.run))
+        return State(
+            commit=start.commit,
+            problems=problems,
+            origin=Origin(
+                repository=start.repository,
+                installation=start.installation,
+                branch=start.branch,
+                fix_branch=start.fix_branch,
+                pull_request=start.pull_request,
+            ),
+            note="" if problems else "I couldn't match the failure to a step that runs on Linux.",
+        )
+
+    def _ci_result(self, run: Run, state: State) -> CiResult | None:
+        """Return how CI went on the pull request, or None if it is still running."""
+        if state.pull_request is None:
+            return None
+        project = self._app.project(run.start.installation, run.start.repository)
+        status = project.ci_status(state.pull_request.commit)
+        if status is None:
+            too_late = run.waited is not None and run.waited > LONGEST_WAIT
+            return CiResult(status="missing") if too_late else None
+        passed, logs = status
+        text = "\n\n".join(
+            f"{name}:\n{until_failure(log)[-CI_LOG_CHARACTERS:]}" for name, log in logs.items()
+        )
+        return CiResult(status="passed" if passed else "failed", logs=text)

@@ -8,7 +8,7 @@ from docker import DockerClient
 from pydantic import BaseModel
 
 from redtogreen.flow.job import StepRun, failed_tests, run_step
-from redtogreen.github.workflow import Workflow
+from redtogreen.github.workflow import RunnableJob, RunnableStep
 from redtogreen.sandbox import Limits, open_sandbox
 
 MAX_ATTEMPTS = 10
@@ -27,8 +27,6 @@ class Reproduction(BaseModel):
     """Every run of the step that failed in CI."""
     later: list[StepRun]
     """The rest of the job, which CI never reached."""
-    suite: StepRun | None
-    """The full test suite, or None if the workflow has none."""
     failed_tests: set[str]
     """The tests that failed in CI, if its log names them."""
 
@@ -49,9 +47,8 @@ class Reproduction(BaseModel):
 def reproduce(
     client: DockerClient,
     project: bytes,
-    workflow: Workflow,
-    job_id: str,
-    failed_step: str,
+    job: RunnableJob,
+    failed: RunnableStep,
     log: str = "",
     limits: Limits | None = None,
 ) -> Reproduction:
@@ -61,54 +58,19 @@ def reproduce(
     is not the end: the failed step may still show the same failure.
     """
     limits = limits or Limits()
-    job = workflow.jobs[job_id]
-    position = [step.label for step in job.steps].index(failed_step)
     known_failures = failed_tests(log)
     with open_sandbox(client, project, python=job.python, limits=limits) as sandbox:
-        runs = [
-            run_step(sandbox, workflow, job, step, limits.command_seconds)
-            for step in job.steps[:position]
-            if step.run
-        ]
+
+        def run_all(steps: list[RunnableStep]) -> list[StepRun]:
+            return [run_step(sandbox, step, limits.command_seconds) for step in steps]
+
+        commands = [step for step in job.steps if step.command is not None]
+        setup = run_all([step for step in commands if step.number < failed.number])
         attempts = _repeat(
-            lambda: run_step(sandbox, workflow, job, job.steps[position], limits.command_seconds),
-            known_failures,
+            lambda: run_step(sandbox, failed, limits.command_seconds), known_failures
         )
-        later = [
-            run_step(sandbox, workflow, job, step, limits.command_seconds)
-            for step in job.steps[position + 1 :]
-            if step.run
-        ]
-    suite = run_suite(client, project, workflow, job_id, [*runs, attempts[0], *later], limits)
-    return Reproduction(
-        setup=runs, attempts=attempts, later=later, suite=suite, failed_tests=known_failures
-    )
-
-
-def run_suite(
-    client: DockerClient,
-    project: bytes,
-    workflow: Workflow,
-    job_id: str,
-    finished: list[StepRun],
-    limits: Limits,
-) -> StepRun | None:
-    """Return the run of the full test suite, starting its job if it isn't finished yet."""
-    location = workflow.find_test_step(job_id)
-    if location is None:
-        return None
-    suite_job, suite_step = location
-    for run in finished:
-        if (job_id, run.step) == location:
-            return run
-    job = workflow.jobs[suite_job]
-    with open_sandbox(client, project, python=job.python, limits=limits) as sandbox:
-        for step in job.steps:
-            if step.run:
-                run = run_step(sandbox, workflow, job, step, limits.command_seconds)
-                if step.label == suite_step:
-                    return run
-    return None
+        later = run_all([step for step in commands if step.number > failed.number])
+    return Reproduction(setup=setup, attempts=attempts, later=later, failed_tests=known_failures)
 
 
 def _repeat(run: Callable[[], StepRun], known_failures: set[str]) -> list[StepRun]:
@@ -122,3 +84,14 @@ def _repeat(run: Callable[[], StepRun], known_failures: set[str]) -> list[StepRu
     ):
         attempts.append(run())
     return attempts
+
+
+def run_until(
+    client: DockerClient, project: bytes, job: RunnableJob, last: RunnableStep, limits: Limits
+) -> StepRun:
+    """Run a job up to and including one step, and return the run of that step."""
+    with open_sandbox(client, project, python=job.python, limits=limits) as sandbox:
+        for step in job.steps:
+            if step.command is not None and step.number < last.number:
+                run_step(sandbox, step, limits.command_seconds)
+        return run_step(sandbox, last, limits.command_seconds)

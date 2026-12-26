@@ -1,0 +1,46 @@
+"""Reads the log of a CI job.
+
+A log is untrusted: whatever runs in CI can print anything. So it is only used to find out which
+of the steps in the workflow file failed. The command itself always comes from that file.
+"""
+
+import re
+
+from redtogreen.github.workflow import RunnableJob, RunnableStep
+
+ESCAPE_CODES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+TIMESTAMPS = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z ?", re.MULTILINE)
+FAILED = re.compile(
+    r"^##\[error\](?:Process completed with exit code|The operation was canceled)", re.M
+)
+ANY_ERROR = re.compile(r"^##\[error\]", re.MULTILINE)
+STEP_START = re.compile(r"^##\[group\]Run (.*)$", re.MULTILINE)
+
+
+def clean_log(log: str) -> str:
+    """Remove the colors and timestamps that GitHub adds to every line."""
+    return TIMESTAMPS.sub("", ESCAPE_CODES.sub("", log)).replace("\r\n", "\n")
+
+
+def until_failure(log: str) -> str:
+    """Return the cleaned log up to the line that reports the failure."""
+    log = clean_log(log)
+    end = FAILED.search(log) or ANY_ERROR.search(log)
+    return log[: end.end()] if end else log
+
+
+def failed_step(log: str, job: RunnableJob) -> tuple[RunnableStep, str] | None:
+    """Return the step of this job that failed, together with its part of the cleaned log."""
+    log = clean_log(log)
+    end = FAILED.search(log) or ANY_ERROR.search(log)
+    if end is None:
+        return None
+    error_line = log[end.start() :].split("\n")[0]
+    starts = list(STEP_START.finditer(log, 0, end.start()))
+    for start in reversed(starts):
+        title = start[1].strip()
+        for step in job.steps:
+            shown = step.first_line if step.command is not None else step.label.removeprefix("Run ")
+            if shown and shown == title:
+                return step, log[start.start() : end.start()] + error_line
+    return None

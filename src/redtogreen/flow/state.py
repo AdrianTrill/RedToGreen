@@ -1,26 +1,16 @@
 """What a run knows. LangGraph saves this after every step, so a run can continue later."""
 
 from enum import StrEnum
+from typing import Literal
 
 from langchain_core.messages import AnyMessage
 from pydantic import BaseModel
 
-from redtogreen.checks.models import Verdict
+from redtogreen.checks.models import Rule, Verdict
 from redtogreen.flow.budget import Spent
 from redtogreen.flow.job import StepRun
-from redtogreen.flow.reproduce import Reproduction
-
-
-class Failure(BaseModel):
-    """What failed. Besides the project's files, this is all the agent gets to know."""
-
-    source: str
-    """URL or path of the repository."""
-    commit: str
-    workflow: str
-    job: str
-    step: str
-    log: str = ""
+from redtogreen.flow.reproduce import Behavior, Reproduction
+from redtogreen.github.workflow import RunnableJob, RunnableStep
 
 
 class Category(StrEnum):
@@ -31,11 +21,44 @@ class Category(StrEnum):
     INFRASTRUCTURE = "infrastructure"
 
 
+NOTHING_TO_FIX = {Category.FLAKY, Category.INFRASTRUCTURE}
+
+
 class Diagnosis(BaseModel):
     category: Category
     cause: str
     same_failure: bool = True
     """Whether the sandbox shows the failure from CI, and not one of its own."""
+
+
+class Problem(BaseModel):
+    """One failed step. With the project's files, this is all the agent gets to know."""
+
+    job: RunnableJob
+    step: RunnableStep
+    log: str = ""
+    """The part of the CI log that belongs to the step."""
+    reproduction: Reproduction | None = None
+    diagnosis: Diagnosis | None = None
+
+    @property
+    def can_be_fixed(self) -> bool:
+        """Only a failure that shows in the sandbox can be fixed, because a fix must be tested."""
+        return (
+            self.reproduction is not None
+            and self.reproduction.behavior is Behavior.FAILS
+            and self.diagnosis is not None
+            and self.diagnosis.category not in NOTHING_TO_FIX
+            and self.diagnosis.same_failure
+        )
+
+
+class Suite(BaseModel):
+    """The full test suite, and how it went before any change."""
+
+    job: RunnableJob
+    step: RunnableStep
+    before: StepRun
 
 
 class Proposal(BaseModel):
@@ -50,8 +73,10 @@ class Verification(BaseModel):
     """What plain code found out about a proposal."""
 
     verdict: Verdict
-    check: StepRun | None = None
-    """The failed step, repeated with the patch in a fresh sandbox."""
+    checks: list[StepRun] = []
+    """The failed steps, repeated with the patch in fresh sandboxes."""
+    broken: list[StepRun] = []
+    """Steps that fail now but worked before."""
     suite: StepRun | None = None
     """The full test suite with the patch."""
     still_failing: list[str] = []
@@ -67,10 +92,38 @@ class Outcome(StrEnum):
     CAPPED = "stopped at a cap"
 
 
+class Origin(BaseModel):
+    """Where a failure came from on GitHub, and so where the answer goes."""
+
+    repository: str
+    """Such as "owner/name"."""
+    installation: int
+    branch: str
+    """The branch that failed, which the pull request wants to change."""
+    fix_branch: str
+    pull_request: int | None = None
+    """The pull request that failed, if the branch has one."""
+
+
+class PullRequest(BaseModel):
+    number: int
+    commit: str
+
+
+class CiResult(BaseModel):
+    """How CI went on the pull request."""
+
+    status: Literal["passed", "failed", "missing"]
+    logs: str = ""
+
+
 class State(BaseModel):
-    failure: Failure
-    reproduction: Reproduction | None = None
-    diagnosis: Diagnosis | None = None
+    commit: str
+    problems: list[Problem]
+    origin: Origin | None = None
+    pull_request: PullRequest | None = None
+    ci_failures: int = 0
+    suite: Suite | None = None
     conversation: list[AnyMessage] = []
     proposal: Proposal | None = None
     verification: Verification | None = None
@@ -78,3 +131,23 @@ class State(BaseModel):
     spent: Spent = Spent()
     outcome: Outcome | None = None
     note: str = ""
+
+    @property
+    def fixable(self) -> list[Problem]:
+        return [problem for problem in self.problems if problem.can_be_fixed]
+
+
+SAVED_TYPES = (
+    Category,
+    CiResult,
+    Origin,
+    Outcome,
+    Problem,
+    Proposal,
+    PullRequest,
+    Rule,
+    Spent,
+    Suite,
+    Verification,
+)
+"""The only types that LangGraph may create when it reads a saved run from the database."""

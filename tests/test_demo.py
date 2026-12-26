@@ -13,11 +13,12 @@ pytestmark = pytest.mark.docker
 
 
 def _reproduce(
-    client: DockerClient, demo: Path, folder: Path, branch: str, job: str, step: str
+    client: DockerClient, demo: Path, folder: Path, branch: str, job_id: str, label: str
 ) -> Reproduction:
     repo = GitRepo.fetch(folder / "repo.git", str(demo), branch)
-    workflow = parse_workflow(repo.read(".github/workflows/ci.yml"))
-    return reproduce(client, repo.archive(), workflow, job, step)
+    job = parse_workflow(repo.read(".github/workflows/ci.yml")).runnable(job_id, {})
+    failed = next(step for step in job.steps if step.label == label)
+    return reproduce(client, repo.archive(), job, failed)
 
 
 @pytest.mark.parametrize(
@@ -44,8 +45,6 @@ def test_planted_failure_is_reproduced(
 
     assert result.behavior == behavior
     assert clue in result.example.result.output
-    assert result.suite is not None
-    assert result.suite.tests, "the test results before the fix are needed for comparison"
 
 
 @pytest.mark.parametrize(

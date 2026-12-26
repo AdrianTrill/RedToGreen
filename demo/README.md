@@ -1,6 +1,6 @@
 # Demo repository
 
-A small, healthy Python project in [project/](project), and one planted failure of each type in [failures/](failures). `./build.sh NEW_FOLDER` turns them into a git repository with a healthy `main` and one branch per failure.
+A small, healthy Python project in [project/](project), and one planted failure of each type in [failures/](failures). `./build.sh NEW_FOLDER` turns them into a git repository with a healthy `main` and one branch per failure. On GitHub, the same branches are called `demo/main`, `demo/code-bug` and so on.
 
 | Branch | Failed job | Failed step | What is wrong |
 | --- | --- | --- | --- |
