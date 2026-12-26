@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from dateutil import parser
+
 
 @dataclass(frozen=True)
 class Event:
@@ -11,6 +13,6 @@ class Event:
 
 
 def parse_event(line: str) -> Event:
-    """Parse one feed line, such as `2026-03-01T09:30:00+02:00;delivered`."""
+    """Parse one feed line, such as `1 March 2026 09:30 +0200;delivered`."""
     at, status = line.split(";", maxsplit=1)
-    return Event(at=datetime.fromisoformat(at), status=status.strip())
+    return Event(at=parser.parse(at), status=status.strip())
