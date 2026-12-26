@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "demo-parcels"
+version = "1.0.0"
+description = "Shipping prices, carriers and tracking for small shops."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=9"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/parcels"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
