@@ -1,0 +1,176 @@
+"""One throwaway container for running untrusted code."""
+
+import io
+import tarfile
+import threading
+import time
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager, suppress
+
+from docker import DockerClient
+from docker.errors import APIError
+from docker.models.containers import Container
+
+from redtogreen.sandbox.images import python_image
+from redtogreen.sandbox.models import CommandResult, Limits
+from redtogreen.sandbox.network import LABEL, PROXY_URL, private_network
+
+HOME = "/home/runner"
+WORKSPACE = "/workspace"
+USER_ID = 1001
+KILLED = 137
+GRACE_SECONDS = 5
+
+# The complete environment besides PATH and HOME. Nothing is copied from the host.
+ENVIRONMENT = {
+    "CI": "true",
+    "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+    "PYTHONUNBUFFERED": "1",
+    "HTTP_PROXY": PROXY_URL,
+    "HTTPS_PROXY": PROXY_URL,
+    "http_proxy": PROXY_URL,
+    "https_proxy": PROXY_URL,
+}
+
+
+class SandboxStoppedError(Exception):
+    """The container is gone, because it broke a limit or reached the end of its lifetime."""
+
+
+class Sandbox:
+    def __init__(self, client: DockerClient, container: Container, limits: Limits) -> None:
+        self._api = client.api
+        self._container = container
+        self._limits = limits
+
+    @property
+    def container(self) -> Container:
+        return self._container
+
+    def run(
+        self,
+        command: str,
+        *,
+        seconds: float | None = None,
+        env: Mapping[str, str] | None = None,
+        folder: str = WORKSPACE,
+    ) -> CommandResult:
+        """Run a command with `bash -e`, as GitHub does, and return its result.
+
+        `timeout` ends a slow command but keeps the container usable. Untrusted code could kill
+        `timeout` itself, so a timer on the host stops the whole container if that happens.
+        """
+        limit = min(seconds or self._limits.command_seconds, self._limits.command_seconds)
+        try:
+            execution = self._api.exec_create(
+                self._container.id,
+                ["timeout", "--signal=KILL", str(limit), "bash", "-e", "-c", command],
+                environment=dict(env or {}),
+                workdir=folder,
+            )["Id"]
+        except APIError as error:
+            raise SandboxStoppedError from error
+        watchdog = threading.Timer(limit + GRACE_SECONDS, self.stop)
+        started = time.monotonic()
+        watchdog.start()
+        try:
+            output = _tail(self._api.exec_start(execution, stream=True), self._limits.output_bytes)
+        finally:
+            watchdog.cancel()
+        elapsed = time.monotonic() - started
+        return CommandResult(
+            command=command,
+            exit_code=self._exit_code(execution),
+            output=output,
+            seconds=round(elapsed, 2),
+            timed_out=elapsed >= limit,
+        )
+
+    def stop(self) -> None:
+        with suppress(APIError):
+            self._container.kill()
+
+    def _exit_code(self, execution: str) -> int:
+        """Return the exit code, or KILLED if the container ended before the command did."""
+        try:
+            code: int | None = self._api.exec_inspect(execution)["ExitCode"]
+        except APIError:
+            return KILLED
+        return KILLED if code is None else code
+
+
+@contextmanager
+def open_sandbox(
+    client: DockerClient,
+    project: bytes,
+    *,
+    python: str = "3.12",
+    limits: Limits | None = None,
+) -> Iterator[Sandbox]:
+    """Start a container holding `project`, a tar archive, and destroy it afterwards.
+
+    No folder or socket from the host is mounted: files are copied in instead.
+    """
+    limits = limits or Limits()
+    image = python_image(client, python)
+    with private_network(client) as network:
+        container = client.containers.run(
+            image,
+            # If this process crashes, the container still ends on its own.
+            ["sleep", str(limits.lifetime_seconds)],
+            detach=True,
+            auto_remove=True,
+            init=True,
+            user=str(USER_ID),
+            environment=ENVIRONMENT,
+            network=network.name,
+            labels={LABEL: "sandbox"},
+            mem_limit=f"{limits.memory_mb}m",
+            memswap_limit=f"{limits.memory_mb}m",
+            nano_cpus=int(limits.cpus * 1e9),
+            pids_limit=limits.processes,
+            cap_drop=["ALL"],
+            security_opt=["no-new-privileges"],
+            use_config_proxy=False,
+        )
+        sandbox = Sandbox(client, container, limits)
+        try:
+            _unpack(sandbox, project)
+            yield sandbox
+        finally:
+            sandbox.stop()
+            _wait_until_removed(container)
+
+
+def _unpack(sandbox: Sandbox, project: bytes) -> None:
+    """Copy the archive in and unpack it as the sandbox user, who then owns the files."""
+    sandbox.container.put_archive(HOME, _tar_with("project.tar", project))
+    unpacked = sandbox.run(f"tar -xf {HOME}/project.tar -C {WORKSPACE}; rm {HOME}/project.tar")
+    if not unpacked.passed:
+        raise RuntimeError(f"Could not copy the project into the sandbox: {unpacked.output}")
+
+
+def _tar_with(name: str, content: bytes) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        entry = tarfile.TarInfo(name)
+        entry.size = len(content)
+        entry.uid = entry.gid = USER_ID
+        archive.addfile(entry, io.BytesIO(content))
+    return buffer.getvalue()
+
+
+def _tail(chunks: Iterable[bytes], limit: int) -> str:
+    """Keep only the end, where failures are reported, so endless output can't fill memory."""
+    kept = bytearray()
+    for chunk in chunks:
+        kept += chunk
+        if len(kept) > 2 * limit:
+            del kept[:-limit]
+    return bytes(kept[-limit:]).decode(errors="replace")
+
+
+def _wait_until_removed(container: Container) -> None:
+    """The network can only be deleted once the container has left it."""
+    with suppress(APIError):
+        container.wait(condition="removed", timeout=30)

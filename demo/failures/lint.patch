@@ -1,0 +1,47 @@
+Ship large orders for free
+
+diff --git a/src/parcels/pricing.py b/src/parcels/pricing.py
+index 33e26ea..b4e6230 100644
+--- a/src/parcels/pricing.py
++++ b/src/parcels/pricing.py
+@@ -2,10 +2,12 @@
+ 
+ from dataclasses import dataclass
+ from math import ceil
++import os
+ 
+ BASE_CENTS = 400
+ CENTS_PER_KG = 250
+ CUBIC_CM_PER_KG = 5000
++FREE_FROM_CENTS = 10000
+ 
+ 
+ @dataclass(frozen=True)
+@@ -24,3 +26,8 @@ def billable_kg(parcel: Parcel) -> int:
+ 
+ def price_cents(parcel: Parcel) -> int:
+     return BASE_CENTS + billable_kg(parcel) * CENTS_PER_KG
++
++
++def is_free( parcel: Parcel, order_cents: int ) -> bool:
++    """Large orders ship for free, unless the parcel is heavy."""
++    return order_cents >= FREE_FROM_CENTS and billable_kg(parcel)<=10
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 630a50f..3539845 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -1,4 +1,4 @@
+-from parcels.pricing import Parcel, billable_kg, price_cents
++from parcels.pricing import Parcel, billable_kg, is_free, price_cents
+ 
+ 
+ def test_every_started_kilogram_counts():
+@@ -11,3 +11,8 @@ def test_large_light_parcels_are_charged_by_volume():
+ 
+ def test_price_has_a_base_and_a_weight_part():
+     assert price_cents(Parcel(10, 10, 10, weight_kg=3)) == 1150
++
++
++def test_large_orders_ship_for_free_unless_heavy():
++    assert is_free(Parcel(10, 10, 10, weight_kg=3), order_cents=12000)
++    assert not is_free(Parcel(10, 10, 10, weight_kg=30), order_cents=12000)

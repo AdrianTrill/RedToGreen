@@ -1,0 +1,13 @@
+Check prices against the current carrier rates
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index cc9e062..7e4034f 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -27,4 +27,6 @@ jobs:
+         with:
+           python-version: "3.12"
+       - run: pip install -e ".[test]"
++      - name: Fetch current rates
++        run: curl --fail --silent --show-error --output rates.json https://rates.parcels.invalid/latest.json
+       - run: pytest
