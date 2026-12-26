@@ -7,7 +7,7 @@ name = "demo-parcels"
 version = "1.0.0"
 description = "Shipping prices, carriers and tracking for small shops."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["python-dateutil>=2.8"]
 
 [project.optional-dependencies]
 test = ["pytest>=9"]
