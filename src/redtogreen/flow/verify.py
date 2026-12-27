@@ -14,6 +14,8 @@ from redtogreen.github.workflow import RunnableJob
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import Limits, Sandboxes, Sources
 
+MAX_NAMES = 10
+
 
 def verify(
     sandboxes: Sandboxes,
@@ -23,11 +25,13 @@ def verify(
     patch: str,
     limits: Callable[[], Limits],
     cache: Path,
+    sandbox_problem: str = "",
 ) -> Verification:
     """Read the patch, then run every failed job again, then the full test suite.
 
     `find_suite` runs the suite without the patch. That can take long, so it is only called for a
     patch that has passed everything else. `limits` tells how much time is left.
+    `sandbox_problem` is what the agent says about a step that can't pass here.
     """
     verdict = check_patch(repo, patch)
     if verdict.rejections:
@@ -45,7 +49,7 @@ def verify(
         checks.append(check)
         broken_here = _broken(problem, runs)
         broken += broken_here
-        rejections += _judge_job(problem, runs, broken_here)
+        rejections += _judge_job(problem, check, broken_here, bool(sandbox_problem.strip()))
         still_failing += _still_failing(problem, runs)
         finished.append((problem.job, runs))
     suite = None if rejections else find_suite()
@@ -74,18 +78,21 @@ def _run_job(
         return {
             step.number: run_step(sandbox, step, limits.command_seconds)
             for step in problem.job.steps
-            if step.command is not None
-            and (step.number == problem.step.number or step.label not in too_slow)
+            if step.command is not None and step.number not in too_slow
         }
 
 
 def _judge_job(
-    problem: Problem, runs: dict[int, StepRun], broken: list[StepRun]
+    problem: Problem, check: StepRun, broken: list[StepRun], excused: bool
 ) -> list[Rejection]:
     """Require that the failed step works, and that every step still works that worked before."""
-    name = f"{problem.job.id}: {problem.step.label}"
-    known_failures = problem.reproduction.failed_tests if problem.reproduction else set()
-    not_fixed = runs[problem.step.number].shows(known_failures)
+    before = problem.reproduction
+    known_failures = before.failed_tests if before else set()
+    not_fixed = check.shows(known_failures)
+    if excused and before and not known_failures and check.fails_differently_from(before.example):
+        not_fixed = False
+    tests = ", ".join(check.not_fixed(known_failures)[:MAX_NAMES])
+    name = f"{problem.job.id}: {problem.step.label}" + (f" ({tests})" if tests else "")
     return [
         *([Rejection(rule=Rule.NOT_FIXED, detail=name)] if not_fixed else []),
         *(
@@ -99,21 +106,18 @@ def _broken(problem: Problem, runs: dict[int, StepRun]) -> list[StepRun]:
     before = problem.reproduction
     if before is None:
         return []
-    worked = {run.step for run in [*before.setup, *before.later] if run.result.passed}
-    return [
-        run
-        for run in runs.values()
-        if run.step in worked and run.step != problem.step.label and not run.result.passed
-    ]
+    worked = {run.number for run in [*before.setup, *before.later] if run.result.passed}
+    return [run for run in runs.values() if run.number in worked and not run.result.passed]
 
 
 def _still_failing(problem: Problem, runs: dict[int, StepRun]) -> list[str]:
     before = problem.reproduction
-    failed_before = {run.step for run in before.later if not run.result.passed} if before else set()
+    later = before.later if before else []
+    failed_before = {problem.step.number, *(run.number for run in later if not run.result.passed)}
     return [
         f"{problem.job.id}: {run.step}"
         for run in runs.values()
-        if run.step in failed_before and not run.result.passed
+        if run.number in failed_before and not run.result.passed
     ]
 
 

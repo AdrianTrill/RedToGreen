@@ -47,4 +47,4 @@ def test_steps_that_never_finish_are_known(docker_client: DockerClient) -> None:
     )
 
     assert result.behavior is Behavior.FAILS
-    assert result.too_slow == {"Tests"}
+    assert result.too_slow == {slow.number}

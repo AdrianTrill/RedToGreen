@@ -69,19 +69,23 @@ def work_on_fix(
     model: BaseChatModel, meter: Meter, bench: Workbench, conversation: list[AnyMessage]
 ) -> tuple[Proposal, list[AnyMessage]]:
     """Continue the conversation until the agent hands in a fix."""
-    handed_in: list[tuple[str, str]] = []
+    handed_in: list[Proposal] = []
 
-    def finish(explanation: str, workflow_suggestion: str = "") -> str:
+    def finish(explanation: str, workflow_suggestion: str = "", sandbox_problem: str = "") -> str:
         """Hand in the changes. Explain the cause and the fix in two or three plain sentences."""
-        handed_in.append((explanation, workflow_suggestion))
+        handed_in.append(
+            Proposal(
+                patch="",
+                explanation=explanation,
+                workflow_suggestion=workflow_suggestion,
+                sandbox_problem=sandbox_problem,
+            )
+        )
         return "Handed in."
 
     messages = _converse(model, meter, bench, conversation, prompts.FIX, finish)
-    explanation, suggestion = handed_in[-1] if handed_in else (messages[-1].text, "")
-    proposal = Proposal(
-        patch=bench.patch(), explanation=explanation, workflow_suggestion=suggestion
-    )
-    return proposal, messages
+    proposal = handed_in[-1] if handed_in else Proposal(patch="", explanation=messages[-1].text)
+    return proposal.model_copy(update={"patch": bench.patch()}), messages
 
 
 def work_on_test(

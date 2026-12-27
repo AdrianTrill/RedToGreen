@@ -86,6 +86,8 @@ class Proposal(BaseModel):
     patch: str
     explanation: str
     workflow_suggestion: str = ""
+    sandbox_problem: str = ""
+    """Why a failed step can't pass in the sandbox, although the failure from CI is fixed."""
 
 
 class Verification(BaseModel):
@@ -99,7 +101,7 @@ class Verification(BaseModel):
     suite: StepRun | None = None
     """The full test suite with the patch."""
     still_failing: list[str] = []
-    """Later steps that failed before as well. CI may show them next."""
+    """Steps that fail for another reason than the one from CI. It may show them next."""
 
 
 class Outcome(StrEnum):

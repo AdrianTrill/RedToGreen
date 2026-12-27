@@ -74,6 +74,7 @@ def _proposal(state: State) -> list[str]:
         if state.verification.still_failing:
             steps = "\n".join(f"- `{step}`" for step in state.verification.still_failing)
             parts.append(f"## Still failing in the sandbox\n\nCI may fail here next:\n\n{steps}")
+            parts.append(prose(state.proposal.sandbox_problem) if state.proposal else "")
     if state.verification and state.outcome is Outcome.GAVE_UP:
         reasons = "\n".join(
             f"- {item.rule}: {prose(item.detail)}" for item in state.verification.verdict.rejections

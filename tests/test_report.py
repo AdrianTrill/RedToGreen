@@ -24,6 +24,7 @@ from redtogreen.sandbox import CommandResult
 
 def _run(exit_code: int, output: str) -> StepRun:
     return StepRun(
+        number=0,
         step="Run pytest",
         result=CommandResult(command="pytest", exit_code=exit_code, output=output, seconds=1),
         tests={"tests.test_shop::test_total": TestCounts(ran=1, failed=int(exit_code != 0))},
@@ -47,7 +48,12 @@ def _state(outcome: Outcome, **changes: object) -> State:
         commit="",
         problems=[problem],
         suite=Suite(job=job, step=step, before=before),
-        proposal=Proposal(patch="", explanation="Multiply.", workflow_suggestion="Use 3.13."),
+        proposal=Proposal(
+            patch="",
+            explanation="Multiply.",
+            workflow_suggestion="Use 3.13.",
+            sandbox_problem="Mypy needs the internet.",
+        ),
         verification=Verification(
             verdict=Verdict(test_edits=[edit]),
             checks=[after],
@@ -70,7 +76,7 @@ def test_fix_is_explained_with_logs_and_changed_expectations() -> None:
         "assert 13 == 30",
         "1 passed",
         "Full test suite: 1 ran and 0 failed. Before the fix, 1 failed.",
-        "- `test: Run mypy`",
+        "- `test: Run mypy`\n\nMypy needs the internet.",
     ):
         assert expected in report
 

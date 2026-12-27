@@ -1,18 +1,27 @@
 """Runs the steps of a workflow job in the sandbox and collects the test results."""
 
 import re
+from typing import Self
 
 from pydantic import BaseModel
 
 from redtogreen.checks.results import TestResults, read_junit
+from redtogreen.github.logs import clean_log
 from redtogreen.github.workflow import RunnableStep
 from redtogreen.sandbox import CommandResult, Sandbox
 
 REPORT = "report.xml"
 PYTEST_FAILURE = re.compile(r"^(?:FAILED|ERROR) (\S+?\.py(?:::\S+)?)", re.MULTILINE)
+ERROR = re.compile(
+    r"\b(\w*errors?|\w*exception|failed|failures?|fatal|would (be )?reformat(ted)?)\b|\.pyi?:\d+",
+    re.IGNORECASE,
+)
+NUMBER = re.compile(r"\d+")
 
 
 class StepRun(BaseModel):
+    number: int
+    """Tells steps apart that have the same name."""
     step: str
     result: CommandResult
     tests: TestResults | None = None
@@ -27,7 +36,23 @@ class StepRun(BaseModel):
             return False
         if not failed_tests or self.tests is None:
             return True
-        return any(_still_fails(test, self.tests) for test in failed_tests)
+        return bool(self.not_fixed(failed_tests))
+
+    def not_fixed(self, failed_tests: set[str]) -> list[str]:
+        """Return those of the tests that still fail, or that are missing now."""
+        results = self.tests or {}
+        return sorted(test for test in failed_tests if _still_fails(test, results))
+
+    def fails_differently_from(self, earlier: Self) -> bool:
+        """Tell whether every error that an earlier run reported is gone."""
+        errors = earlier.errors
+        return bool(errors) and not errors & self.errors
+
+    @property
+    def errors(self) -> set[str]:
+        """The lines that report a problem. Numbers are left out, because they often change."""
+        lines = clean_log(self.result.output).splitlines()
+        return {NUMBER.sub("#", line).strip() for line in lines if ERROR.search(line)}
 
 
 def _still_fails(test: str, results: TestResults) -> bool:
@@ -58,9 +83,10 @@ def run_step(sandbox: Sandbox, step: RunnableStep, seconds: float) -> StepRun:
     )
     report = sandbox.download(report_file)
     if report is None:
-        return StepRun(step=step.label, result=result)
+        return StepRun(number=step.number, step=step.label, result=result)
     sandbox.run(f"rm -f {report_file}")
-    return StepRun(step=step.label, result=result, tests=read_junit(report))
+    tests = read_junit(report)
+    return StepRun(number=step.number, step=step.label, result=result, tests=tests)
 
 
 def failed_tests(log: str) -> set[str]:

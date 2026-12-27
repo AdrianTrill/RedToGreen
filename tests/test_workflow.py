@@ -96,11 +96,30 @@ jobs:
 
 
 def test_test_suite_is_found_but_not_its_installation() -> None:
-    found = [
-        (job.id, step.number) for job, step in suite_steps([parse_workflow(WORKFLOW)], ["lint"])
-    ]
+    workflow = parse_workflow(WORKFLOW)
+    failed = workflow.runnable("lint", {"python": "3.10"})
+
+    found = [(job.id, step.number) for job, step in suite_steps([workflow], [failed])]
 
     assert found == [("test", 2), ("test", 2)]
+
+
+def test_failed_job_runs_the_test_suite_with_its_own_values() -> None:
+    workflow = parse_workflow("""
+jobs:
+  test:
+    strategy:
+      matrix:
+        python: [py38, py39]
+    steps:
+      - name: Test on ${{ matrix.python }}
+        run: tox -e ${{ matrix.python }}
+""")
+    failed = workflow.runnable("test", {"python": "py39"})
+
+    job, step = next(suite_steps([workflow], [failed]))
+
+    assert (job, step.label, step.command) == (failed, "Test on py39", "tox -e py39")
 
 
 @pytest.mark.parametrize(
@@ -147,9 +166,14 @@ def test_matrix_that_is_computed_in_ci_is_left_empty() -> None:
         ("make unit-tests", True),
         ("pip install \\\n  ruff \\\n  pytest", False),
         ("uv sync --group pytest; ruff check .", False),
+        ("tox --parallel auto", True),
+        ("python -m tox -e py39-django42 -- -x", True),
+        ("tox run -e lint", False),
+        ("nox -rs tests-3.12", True),
+        ("nox --session=typing", False),
     ],
 )
-def test_installing_a_test_tool_is_not_running_tests(script: str, expected: bool) -> None:
+def test_installations_and_other_checks_are_not_test_suites(script: str, expected: bool) -> None:
     assert RunnableStep(number=0, label="", command=script).runs_tests is expected
 
 

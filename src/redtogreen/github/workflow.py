@@ -1,7 +1,7 @@
 """Reads GitHub Actions workflow files, to find out which commands a job runs."""
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from functools import cached_property
 from typing import Any
 
@@ -17,7 +17,9 @@ from redtogreen.github.step import Step
 FOLDER = ".github/workflows/"
 DEFAULT_PYTHON = "3.12"
 SETS_UP_PYTHON = re.compile(r"(actions/setup-python|astral-sh/setup-uv)@")
-RUNS_TESTS = re.compile(r"\b(pytest|py\.test|unittest|tox|nox)\b|\bmake\s+\S*test")
+RUNS_TESTS = re.compile(r"\b(pytest|py\.test|unittest)\b|\bmake\s+\S*test")
+ENVIRONMENTS = re.compile(r"\b(tox|nox)\b(.*?\s(-\w*[es]|--sessions?)[\s=]*(?P<names>\S+))?")
+TEST_ENVIRONMENT = re.compile(r"\bpy(py)?\d*\b|\b3\.\d+|test|unit|cov|\$")
 SEPARATORS = re.compile(r"\n|&&|\|\||;")
 INSTALLS = re.compile(r"\binstall\b|\buv\s+(add|sync)\b")
 
@@ -57,8 +59,7 @@ class RunnableStep(BaseModel):
     @property
     def runs_tests(self) -> bool:
         script = (self.command or "").replace("\\\n", " ")
-        commands = SEPARATORS.split(script)
-        return any(RUNS_TESTS.search(part) and not INSTALLS.search(part) for part in commands)
+        return any(_runs_tests(command) for command in SEPARATORS.split(script))
 
 
 class RunnableJob(BaseModel):
@@ -149,14 +150,24 @@ def parse_workflow(text: str, read: ReadFile = lambda _: None) -> Workflow:
 
 
 def suite_steps(
-    workflows: list[Workflow], preferred: list[str]
+    workflows: list[Workflow], failed: Sequence[RunnableJob]
 ) -> Iterator[tuple[RunnableJob, RunnableStep]]:
-    """Find the steps that run a test suite, those in the preferred jobs first."""
+    """Find the steps that run a test suite, those in the failed jobs first."""
     jobs = [job for workflow in workflows for _, job in workflow.all_runnable if job.on_linux]
-    for job in sorted(jobs, key=lambda job: job.id not in preferred):
+    for job in [*failed, *jobs]:
         for step in job.steps:
             if step.runs_tests:
                 yield job, step
+
+
+def _runs_tests(command: str) -> bool:
+    """Tell a test suite from installing its tools, and from other checks such as "tox -e lint"."""
+    if INSTALLS.search(command):
+        return False
+    environments = ENVIRONMENTS.search(command)
+    if environments and environments["names"]:
+        return TEST_ENVIRONMENT.search(environments["names"]) is not None
+    return environments is not None or RUNS_TESTS.search(command) is not None
 
 
 def _inside(step: Step, context: Context) -> Context | None:

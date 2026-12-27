@@ -1,3 +1,5 @@
+import pytest
+
 from redtogreen.checks.results import TestCounts
 from redtogreen.flow.job import StepRun, failed_tests
 from redtogreen.flow.text import excerpt, untrusted
@@ -40,6 +42,7 @@ ERROR tests/test_d.py
 def test_tests_that_only_fail_in_the_sandbox_do_not_count() -> None:
     """A test that needs the internet fails here every time, with or without the fix."""
     run = StepRun(
+        number=0,
         step="Run pytest",
         result=CommandResult(command="pytest", exit_code=1, output="", seconds=1),
         tests={
@@ -53,8 +56,33 @@ def test_tests_that_only_fail_in_the_sandbox_do_not_count() -> None:
     assert run.shows(set())
 
 
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        ("make: *** [Makefile:40: style] Error 1", "make: *** [Makefile:28: test] Error 1", True),
+        ("app.py:12: error: Missing return", "app.py:13: error: Missing return", False),
+        ("would reformat a.py\nwould reformat b.py", "would reformat b.py", False),
+        ("nothing that looks like a problem", "error: no Docker", False),
+    ],
+)
+def test_failure_is_a_new_one_if_every_known_error_is_gone(
+    before: str, after: str, expected: bool
+) -> None:
+    earlier, now = (
+        StepRun(
+            number=0,
+            step="Check",
+            result=CommandResult(command="make check", exit_code=1, output=output, seconds=1),
+        )
+        for output in (before, after)
+    )
+
+    assert now.fails_differently_from(earlier) is expected
+
+
 def test_file_that_loads_again_is_fixed_even_if_another_test_fails() -> None:
     run = StepRun(
+        number=0,
         step="Run pytest",
         result=CommandResult(command="pytest", exit_code=1, output="", seconds=1),
         tests={

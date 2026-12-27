@@ -19,6 +19,7 @@ from redtogreen.flow.state import (
     CiResult,
     Outcome,
     Problem,
+    Proposal,
     State,
     Suite,
     Update,
@@ -103,14 +104,16 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
         suite = suite or measure_suite(state, services, meter)
         return suite
 
+    proposal = state.proposal or Proposal(patch="", explanation="")
     result = verification.verify(
         services.sandboxes,
         services.repo(state),
         state.fixable,
         find_suite,
-        state.proposal.patch if state.proposal else "",
+        proposal.patch,
         lambda: limits_for(meter),
         services.cache,
+        proposal.sandbox_problem,
     )
     if state.issue and not result.verdict.rejections:
         found = check_changed_test(
@@ -132,17 +135,15 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
 def measure_suite(state: State, services: Services, meter: Meter) -> Suite | None:
     """Run the full test suite without any change, unless a failed job already did."""
     repo = services.repo(state)
-    jobs = {problem.job.id: problem for problem in state.problems}
-    found = services.find_suite_step(repo, list(jobs))
+    found = services.find_suite_step(repo, [problem.job for problem in state.problems])
     if found is None:
         return None
     job, step = found
-    problem = jobs.get(job.id)
-    if problem and problem.reproduction:
-        job = problem.job
-        reproduction = problem.reproduction
+    done = (problem.reproduction for problem in state.problems if problem.job == job)
+    reproduction = next(done, None)
+    if reproduction:
         runs = [*reproduction.setup, reproduction.example, *reproduction.later]
-        before = next(run for run in runs if run.step == step.label)
+        before = next(run for run in runs if run.number == step.number)
     else:
         meter.check_time()
         sources = with_hooks(repo, repo.original_tree, services.cache)

@@ -38,6 +38,10 @@ has already run the setup steps of the failed jobs.
 Find the cause before you change anything. Then make the smallest change that fixes the cause, and \
 run the failed commands to check it. When they pass, call finish.
 
+The sandbox has no Docker and can only reach PyPI, so some commands and tests can't work here. \
+Don't work around that in the project. If the failure from CI is gone and the rest fails only \
+because of the sandbox, call finish and describe the reason in sandbox_problem.
+
 Plain code checks your patch and rejects it if you
 - delete, rename or skip a test, or remove or weaken an assertion. If a test itself is wrong, you \
 may correct what it expects. A person will review that.

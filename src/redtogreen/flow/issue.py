@@ -68,7 +68,7 @@ def write_test(state: State, services: Services, meter: Meter) -> Update:
 
 def _prepared_job(services: Services, repo: GitRepo) -> RunnableJob:
     """Take over the setup steps of the job that runs the project's tests in CI."""
-    found = services.find_suite_step(repo, [])
+    found = services.find_suite_step(repo)
     if found is None:
         return RunnableJob(
             id="issue", name="issue", python="3.12", runner="ubuntu-latest", steps=[]

@@ -60,12 +60,12 @@ class Services:
         return repo.with_patch(state.test_patch) if state.test_patch else repo
 
     def find_suite_step(
-        self, repo: GitRepo, preferred: Sequence[str]
+        self, repo: GitRepo, failed: Sequence[RunnableJob] = ()
     ) -> tuple[RunnableJob, RunnableStep] | None:
         """Find the step that runs the full test suite in the project's workflows."""
         if self.ready_made:
             return _only_the_tests()
-        return next(suite_steps(_workflows(repo), list(preferred)), None)
+        return next(suite_steps(_workflows(repo), failed), None)
 
 
 def limits_for(meter: Meter) -> Limits:
