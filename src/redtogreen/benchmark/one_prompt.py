@@ -14,7 +14,7 @@ from pydantic import BaseModel, ValidationError
 from redtogreen.flow.budget import Meter, Spent
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Issue, Problem
-from redtogreen.flow.text import excerpt, untrusted
+from redtogreen.flow.text import excerpt, untrusted, with_line_endings_of
 from redtogreen.gitrepo import GitError, GitRepo
 
 MAX_LOG = 40_000
@@ -122,33 +122,33 @@ def _best_matches(repo: GitRepo, text: str) -> list[tuple[str, str]]:
 
 
 def _mentioned_files(repo: GitRepo, log: str) -> list[tuple[str, str]]:
-    """Return the project's files that a log names, those mentioned first come first."""
+    """Return the project's files that a log names, those mentioned first come first.
+
+    Many logs name files relative to a subfolder. Such a name counts if only one file fits it.
+    """
     names = dict.fromkeys(
         name.removeprefix("./") for name in FILE_NAME.findall(WORK_FOLDER.sub("", log))
     )
-    files: list[tuple[str, str]] = []
+    paths = repo.files()
+    files: dict[str, str] = {}
     for name in names:
-        try:
-            files.append((name, repo.read(name)))
-        except (GitError, UnicodeDecodeError):
-            continue
-        if len(files) == MAX_FILES:
-            break
-    return files
+        fitting = [name] if name in paths else [path for path in paths if path.endswith(f"/{name}")]
+        content = repo.find(fitting[0]) if len(fitting) == 1 else None
+        if content is not None and len(files) < MAX_FILES:
+            files[fitting[0]] = content
+    return list(files.items())
 
 
 def _apply(repo: GitRepo, edits: list[Edit]) -> str:
     """Turn the edits into a patch. An edit that doesn't fit is left out."""
     changed: dict[str, str] = {}
     for edit in edits:
-        try:
-            text = changed.get(edit.path) or repo.read(edit.path)
-        except (GitError, UnicodeDecodeError):
-            text = ""
-        if not text and not edit.old:
-            changed[edit.path] = edit.new
-        elif edit.old and text.count(edit.old) == 1:
-            changed[edit.path] = text.replace(edit.old, edit.new)
+        text = changed.get(edit.path) or repo.find(edit.path) or ""
+        old, new = (with_line_endings_of(text, piece) for piece in (edit.old, edit.new))
+        if not text and not old:
+            changed[edit.path] = new
+        elif old and text.count(old) == 1:
+            changed[edit.path] = text.replace(old, new)
     try:
         tree = repo.replace(
             repo.original_tree, {path: text.encode() for path, text in changed.items()}

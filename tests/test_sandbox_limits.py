@@ -65,7 +65,9 @@ def test_networks_left_by_a_crash_are_removed(docker_client: DockerClient) -> No
     with open_sandbox(docker_client, PROJECT):
         leftover = docker_client.networks.create("redtogreen-crashed", labels={LABEL: "sandbox"})
         leftover.connect(PROXY_NAME)
-        in_use = _sandbox_networks(docker_client) - {leftover.name}
+        # Another process is cleaning up too, and has already disconnected the proxy.
+        half_gone = docker_client.networks.create("redtogreen-half", labels={LABEL: "sandbox"})
+        in_use = _sandbox_networks(docker_client) - {leftover.name, half_gone.name}
 
         remove_leftovers(docker_client)
         assert leftover.name in _sandbox_networks(docker_client), "it might still be starting"

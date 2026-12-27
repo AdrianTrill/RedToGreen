@@ -122,6 +122,8 @@ def _wait_until_listening(proxy: Container) -> None:
 
 
 def _remove(network: Network) -> None:
-    with suppress(NotFound):
+    """Another process may be cleaning up at the same moment, so parts of it can be gone."""
+    with suppress(APIError):
         network.disconnect(PROXY_NAME, force=True)
-    network.remove()
+    with suppress(NotFound):
+        network.remove()

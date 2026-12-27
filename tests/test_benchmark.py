@@ -211,7 +211,10 @@ class TestBaselines:
     def test_one_prompt_sees_the_files_in_the_log(
         self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
     ) -> None:
-        output = "/home/runner/work/demo/demo/src/parcels/pricing.py:20: AssertionError"
+        output = (
+            "Read /home/runner/work/demo/demo/pyproject.toml\n"
+            "parcels/pricing.py:20: AssertionError"  # The log names this one from inside src.
+        )
         repo, problems = prepare(_case(demo_repo, "code-bug", "test", "pytest", output), tmp_path)
         edits = [
             {
@@ -227,6 +230,7 @@ class TestBaselines:
         patch, _, spent = ask_once(_services(docker_client, tmp_path, model), repo, problems)
 
         assert "def billable_kg" in model.asked[0][1].text
+        assert "[build-system]" in model.asked[0][1].text
         assert "+    return ceil(max(" in patch
         assert "+A new file." in patch
         assert "ignored" not in patch

@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 
 from redtogreen.checks.patch import WORKFLOWS
 from redtogreen.flow.budget import Meter
-from redtogreen.flow.text import excerpt
+from redtogreen.flow.text import excerpt, with_line_endings_of
 from redtogreen.sandbox import Sandbox
 
 MAX_LINES = 400
@@ -91,8 +91,7 @@ class Workbench:
         """Replace a piece of a file. `old` must match exactly and occur once."""
         _refuse_workflows(path)
         text = self._load(path)
-        if "\r\n" in text and "\r" not in old:
-            old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
+        old, new = with_line_endings_of(text, old), with_line_endings_of(text, new)
         if text.count(old) != 1 or not old:
             raise ToolInputError(f"`old` occurs {text.count(old)} times in {path}, not once.")
         self._save(path, text.replace(old, new))
