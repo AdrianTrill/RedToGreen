@@ -81,6 +81,10 @@ def fix(state: State, services: Services, meter: Meter) -> Update:
                 run_step(sandbox, step, limits.command_seconds)
         earlier = state.proposal.patch if state.proposal else ""
         bench = Workbench(sandbox, meter, earlier, services.refuse)
+        for problem in state.fixable if earlier else []:
+            # It may be the installation that failed. Then the agent needs what it installs now.
+            if not problem.step.runs_tests:
+                run_step(sandbox, problem.step, limits.command_seconds)
         proposal, conversation = work_on_fix(
             services.model, meter, bench, state.conversation or [HumanMessage(task)]
         )

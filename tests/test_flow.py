@@ -17,7 +17,7 @@ from redtogreen.flow.nodes import MAX_PROPOSALS, measure_suite
 from redtogreen.flow.report import write_report
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Category, Outcome, Problem, State, Suite
-from redtogreen.github.workflow import parse_workflow
+from redtogreen.github.workflow import RunnableJob, RunnableStep, parse_workflow
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Caps
@@ -50,11 +50,12 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
         answers: list[AIMessage] | ScriptedModel,
         steps: tuple[tuple[str, str], ...] = (("test", "Run pytest"),),
         caps: Caps | None = None,
+        problems: list[Problem] | None = None,
     ) -> State:
         commit = GitRepo.fetch(tmp_path / "find.git", str(demo_repo), branch).commit
         repo = GitRepo.open(tmp_path / f"{commit}.git", str(demo_repo), commit)
         workflow = parse_workflow(repo.read(".github/workflows/ci.yml"))
-        problems = [
+        problems = problems or [
             Problem(job=job, step=step)
             for _, job in workflow.all_runnable
             for step in job.steps
@@ -212,6 +213,29 @@ def test_rejected_patch_can_be_corrected(run: Run) -> None:
     assert state.outcome is Outcome.FIXED
     assert state.proposals == 2
     assert Rule.NOT_FIXED in _reasons_told(state)
+
+
+def test_second_attempt_starts_with_what_the_failed_step_installs(run: Run) -> None:
+    """The installation itself failed. The first patch repairs it, but breaks a rule."""
+    install = RunnableStep(
+        number=0, label="Install", command="cat needed.txt > ~/installed || { echo error; exit 1; }"
+    )
+    job = RunnableJob(id="ci", name="ci", python="3.12", runner="ubuntu-latest", steps=[install])
+    skip = "import pytest\n\n\n@pytest.mark.skip\ndef test_later(): ...\n"
+    answers = [
+        diagnose("dependency or config"),
+        call("create_file", path="needed.txt", text="a package\n"),
+        call("create_file", path="tests/test_later.py", text=skip),
+        FINISH,
+        call("run_command", command="cat ~/installed; rm tests/test_later.py"),
+        FINISH,
+    ]
+
+    state = run("main", answers, problems=[Problem(job=job, step=install)])
+
+    assert state.outcome is Outcome.FIXED
+    assert state.proposals == 2
+    assert "a package" in state.conversation[-3].text
 
 
 def _reasons_told(state: State) -> str:

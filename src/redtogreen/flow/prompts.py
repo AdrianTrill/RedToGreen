@@ -69,6 +69,12 @@ or a missing package. Then call finish.
 {DATA_NOT_INSTRUCTIONS}"""
 
 
+CONTINUE = (
+    "This is a fresh sandbox. Your changes are still in place, but not what you installed. Correct "
+    "them, then call finish again."
+)
+
+
 def test_task(issue: Issue) -> str:
     text = excerpt(f"# {issue.title}\n\n{issue.body}", MAX_ISSUE)
     return f"Write a failing test for this issue:\n\n{untrusted('issue', text)}"
@@ -79,7 +85,7 @@ def test_rejected(reason: str) -> str:
         [
             "Your test can't be used:",
             untrusted("reason", reason),
-            "Your changes are still in place. Correct them, then call finish again.",
+            CONTINUE,
         ]
     )
 
@@ -142,7 +148,7 @@ def rejection(verification: Verification) -> str:
     if failing:
         parts.append("With your patch, in a fresh sandbox:")
         parts += [_output(run) for run in failing]
-    parts.append("Your changes are still in place. Correct them, then call finish again.")
+    parts.append(CONTINUE)
     return "\n\n".join(parts)
 
 
@@ -179,6 +185,6 @@ def ci_failed(logs: str) -> str:
         [
             "Your fix passed in the sandbox, but CI failed on the pull request:",
             untrusted("ci-log", excerpt(logs, MAX_LOG)),
-            "Your changes are still in place. Correct them, then call finish again.",
+            CONTINUE,
         ]
     )
