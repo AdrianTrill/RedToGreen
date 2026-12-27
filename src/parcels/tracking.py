@@ -13,4 +13,4 @@ class Event:
 def parse_event(line: str) -> Event:
     """Parse one feed line, such as `2026-03-01T09:30:00+02:00;delivered`."""
     at, status = line.split(";", maxsplit=1)
-    return Event(at=datetime.fromisoformat(at), status=status.strip())
+    return Event(datetime.fromisoformat(at), status)
