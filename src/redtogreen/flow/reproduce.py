@@ -66,9 +66,15 @@ def reproduce(
 
         commands = [step for step in job.steps if step.command is not None]
         setup = run_all([step for step in commands if step.number < failed.number])
-        attempts = _repeat(
-            lambda: run_step(sandbox, failed, limits.command_seconds), known_failures
-        )
+        before = sandbox.run("git stash create").output.strip() or "HEAD"
+
+        def attempt() -> StepRun:
+            """Tools like pre-commit fail and repair the files, so the next run would pass."""
+            run = run_step(sandbox, failed, limits.command_seconds)
+            sandbox.run(f"git checkout --quiet {before} -- .")
+            return run
+
+        attempts = _repeat(attempt, known_failures)
         later = run_all([step for step in commands if step.number > failed.number])
         if keep_downloads and sources.downloads:
             sandbox.keep_downloads(sources.downloads)
