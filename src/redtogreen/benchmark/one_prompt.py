@@ -3,7 +3,6 @@
 import io
 import re
 import tarfile
-import time
 from collections import Counter
 from collections.abc import Mapping
 from math import log
@@ -21,6 +20,7 @@ MAX_LOG = 40_000
 MAX_FILE = 20_000
 MAX_FILES = 12
 ENOUGH_FILES = 5
+ATTEMPTS = 2
 WORD = re.compile(r"[A-Za-z_]\w{3,}")
 FILE_NAME = re.compile(r"[\w./-]+\.(?:py|pyi|toml|cfg|ini|txt|ya?ml|json|md|rst)\b")
 WORK_FOLDER = re.compile(r"/home/runner/work/[^/]+/[^/]+/")
@@ -70,19 +70,19 @@ def ask_about_issue(services: Services, repo: GitRepo, issue: Issue) -> tuple[st
 
 
 def _ask(services: Services, repo: GitRepo, task: str, question: str) -> tuple[str, str, Spent]:
-    started = time.monotonic()
+    """Ask the question, and ask it again if the model thinks until its limit without an answer."""
     meter = Meter(services.caps, services.prices, Spent())
-    answer = services.model.bind_tools([Repair]).invoke(
-        [SystemMessage(task), HumanMessage(question)]
-    )
-    if isinstance(answer, AIMessage):
-        meter.record(answer)
-    spent = meter.spent.model_copy(update={"seconds": time.monotonic() - started})
-    try:
-        repair = Repair.model_validate(answer.tool_calls[0]["args"])
-    except (AttributeError, IndexError, ValidationError):
-        return "", "The model gave no usable answer.", spent
-    return _apply(repo, repair.edits), repair.explanation, spent
+    model = services.model.bind_tools([Repair])
+    for _ in range(ATTEMPTS):
+        answer = model.invoke([SystemMessage(task), HumanMessage(question)])
+        if isinstance(answer, AIMessage):
+            meter.record(answer)
+        try:
+            repair = Repair.model_validate(answer.tool_calls[0]["args"])
+        except (AttributeError, IndexError, ValidationError):
+            continue
+        return _apply(repo, repair.edits), repair.explanation, meter.spent
+    return "", "The model gave no usable answer.", meter.spent
 
 
 def _question(repo: GitRepo, problems: list[Problem]) -> str:

@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from githubkit import GitHub
 from githubkit.exception import RateLimitExceeded
+from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
 from redtogreen.benchmark.attempt import Attempt, System, Try, prepare
@@ -243,11 +244,16 @@ class TestBaselines:
     ) -> None:
         repo, _ = prepare(_case(demo_repo, "code-bug", "test", "pytest"), tmp_path)
         issue = Issue(number=1, title="Wrong price", body="The billable weight isn't rounded up.")
-        model = ScriptedModel(answers=[call("Repair", explanation="Round up.", edits=[])])
+        no_answer = AIMessage("I would have to think about this for")
+        model = ScriptedModel(
+            answers=[no_answer, call("Repair", explanation="Round up.", edits=[])]
+        )
 
-        ask_about_issue(_services(docker_client, tmp_path, model), repo, issue)
+        _, said, spent = ask_about_issue(_services(docker_client, tmp_path, model), repo, issue)
 
         assert "def billable_kg" in model.asked[0][1].text
+        assert said == "Round up.", "without a usable answer, it is asked once more"
+        assert spent.model_calls == 2
 
 
 def _services(client: DockerClient, folder: Path, model: ScriptedModel | None = None) -> Services:

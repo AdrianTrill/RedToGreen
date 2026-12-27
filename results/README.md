@@ -37,7 +37,7 @@ These rules were written and committed before the final tests were run.
 **The systems**
 
 - *RedToGreen* runs the same code as the App. It only pushes to a fork instead of opening a pull request.
-- *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention.
+- *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention. If the model doesn't give a usable answer, it is asked once more.
 - *Formatters, no AI* runs the project's own formatters and linters so that they fix what they can.
 
 ## Benchmark 2: issues
