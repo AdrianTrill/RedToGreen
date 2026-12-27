@@ -115,11 +115,10 @@ def _log(run: StepRun, summary: str) -> str:
 
 
 def _test_counts(state: State) -> str:
-    if state.suite and state.suite.before.result.timed_out:
-        minutes = state.suite.before.result.seconds / 60
-        return f"I didn't compare the full test suite, because it takes over {minutes:.0f} minutes."
     before = state.suite.before.tests if state.suite else None
     suite = state.verification.suite if state.verification else None
+    if state.suite and state.outcome is Outcome.FIXED and suite is None:
+        return "I didn't compare the full test suite, because it takes too long."
     after = suite.tests if suite else None
     if not before or not after:
         return ""

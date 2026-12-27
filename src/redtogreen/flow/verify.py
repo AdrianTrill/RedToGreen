@@ -21,13 +21,13 @@ def verify(
     problems: list[Problem],
     find_suite: Callable[[], Suite | None],
     patch: str,
-    limits: Limits,
+    limits: Callable[[], Limits],
     cache: Path,
 ) -> Verification:
     """Read the patch, then run every failed job again, then the full test suite.
 
     `find_suite` runs the suite without the patch. That can take long, so it is only called for a
-    patch that has passed everything else. A suite that doesn't finish in time can't be compared.
+    patch that has passed everything else. `limits` tells how much time is left.
     """
     verdict = check_patch(repo, patch)
     if verdict.rejections:
@@ -40,7 +40,7 @@ def verify(
     suite_after: StepRun | None = None
     finished: list[tuple[RunnableJob, dict[int, StepRun]]] = []
     for problem in problems:
-        runs = _run_job(sandboxes, sources, problem.job, limits)
+        runs = _run_job(sandboxes, sources, problem.job, limits())
         check = runs[problem.step.number]
         checks.append(check)
         broken_here = _broken(problem, runs)
@@ -49,14 +49,14 @@ def verify(
         still_failing += _still_failing(problem, runs)
         finished.append((problem.job, runs))
     suite = None if rejections else find_suite()
-    if suite and not suite.before.result.timed_out:
+    if suite and _can_be_compared(suite, limits()):
         same_job = [runs[suite.step.number] for job, runs in finished if job == suite.job]
         suite_after = (
             same_job[0]
             if same_job
-            else run_until(sandboxes, sources, suite.job, suite.step, limits)
+            else run_until(sandboxes, sources, suite.job, suite.step, limits())
         )
-        rejections += _judge_suite(sandboxes, sources, suite, suite_after, limits)
+        rejections += _judge_suite(sandboxes, sources, suite, suite_after, limits())
     return Verification(
         verdict=verdict.model_copy(update={"rejections": rejections}),
         checks=checks,
@@ -113,6 +113,12 @@ def _still_failing(problem: Problem, runs: dict[int, StepRun]) -> list[str]:
         for run in runs.values()
         if run.step in failed_before and not run.result.passed
     ]
+
+
+def _can_be_compared(suite: Suite, limits: Limits) -> bool:
+    """Only start the suite if there is time to tell a slow run from one that never ends."""
+    before = suite.before.result
+    return not before.timed_out and 2 * before.seconds < limits.command_seconds
 
 
 def _judge_suite(

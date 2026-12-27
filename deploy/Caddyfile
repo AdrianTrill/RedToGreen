@@ -1,0 +1,8 @@
+{$SITE}
+
+# GitHub never sends more than this.
+request_body {
+	max_size 25MB
+}
+
+reverse_proxy app:8000

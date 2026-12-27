@@ -11,8 +11,8 @@ class Limits(BaseModel):
     memory_mb: int = 2048
     cpus: float = 2.0
     processes: int = 512
-    command_seconds: float = 600
-    lifetime_seconds: int = 3600
+    command_seconds: float = 1_200
+    lifetime_seconds: int = 4_000
     output_bytes: int = 1_000_000
 
 

@@ -110,7 +110,7 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
         state.fixable,
         find_suite,
         state.proposal.patch if state.proposal else "",
-        limits_for(meter),
+        lambda: limits_for(meter),
         services.cache,
     )
     if state.issue and not result.verdict.rejections:

@@ -1,0 +1,148 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: RedToGreen on one small server, with HTTPS and without SSH.
+
+Parameters:
+  GitHubAppId:
+    Type: Number
+    Description: The number at the top of the App's settings page on GitHub.
+  ModelUrl:
+    Type: String
+    Description: Address of an OpenAI-compatible API, for example https://openrouter.ai/api/v1
+  ModelName:
+    Type: String
+    Description: An open-weight model that can call tools.
+  InputPrice:
+    Type: Number
+    Description: US dollars per million input tokens.
+  OutputPrice:
+    Type: Number
+    Description: US dollars per million output tokens.
+  InstanceType:
+    Type: String
+    Default: t4g.medium
+    AllowedValues: [t4g.medium, t4g.large]
+    Description: A sandbox needs 2 GB of memory, so 4 GB is the minimum.
+  Version:
+    Type: String
+    Default: main
+    Description: Branch or tag of https://github.com/AdrianTrill/RedToGreen
+  UbuntuImage:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+
+Resources:
+  Address:
+    Type: AWS::EC2::EIP
+
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Only HTTPS, and HTTP to get the certificate.
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # For a terminal in the browser, so that no SSH port has to be open.
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: read-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/redtogreen/*
+
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref Role]
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref UbuntuImage
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref Profile
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      MetadataOptions:
+        # Containers are one network hop further away, so they can't get the server's AWS identity.
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeType: gp3, VolumeSize: 40, Encrypted: true }
+      Tags:
+        - { Key: Name, Value: redtogreen }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+
+          # The fixed address arrives shortly after the start. Downloads would break off then.
+          metadata=http://169.254.169.254/latest
+          token=$(curl -s -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 600" $metadata/api/token)
+          until [ "$(curl -s -H "X-aws-ec2-metadata-token: $token" $metadata/meta-data/public-ipv4)" = "${Address}" ]; do
+            sleep 2
+          done
+
+          # Docker's own packages, because the sandboxes need version 28 or newer.
+          curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/trusted.gpg.d/docker.asc
+          echo "deb [arch=arm64] https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
+          apt-get update
+          apt-get install --yes docker-ce docker-compose-plugin git
+          snap install aws-cli --classic
+
+          secret() {
+            aws ssm get-parameter --region ${AWS::Region} --name "/redtogreen/$1" \
+              --with-decryption --query Parameter.Value --output text
+          }
+          git clone --depth 1 --branch "${Version}" https://github.com/AdrianTrill/RedToGreen.git /opt/redtogreen
+          cd /opt/redtogreen/deploy
+          umask 077
+          secret github-private-key > /opt/github-private-key.pem
+          # The number of the user that runs the app in its container.
+          chown 1000 /opt/github-private-key.pem
+          site=$(echo "${Address}" | tr . -).sslip.io
+          cat > .env <<END
+          SITE=$site
+          DOCKER_GROUP=$(getent group docker | cut -d: -f3)
+          DATABASE_PASSWORD=$(openssl rand -hex 24)
+          PRIVATE_KEY_FILE=/opt/github-private-key.pem
+          GITHUB_APP_ID=${GitHubAppId}
+          GITHUB_WEBHOOK_SECRET=$(secret github-webhook-secret)
+          LLM_BASE_URL=${ModelUrl}
+          LLM_API_KEY=$(secret llm-api-key)
+          LLM_MODEL=${ModelName}
+          LLM_INPUT_PRICE=${InputPrice}
+          LLM_OUTPUT_PRICE=${OutputPrice}
+          END
+          docker compose up --detach --build
+
+  AddressOfServer:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt Address.AllocationId
+      InstanceId: !Ref Server
+
+Outputs:
+  WebhookUrl:
+    Description: Enter this in the App's settings on GitHub.
+    Value: !Sub
+      - https://${Site}.sslip.io/webhooks
+      - Site: !Join ["-", !Split [".", !Ref Address]]
+  Health:
+    Description: Shows "ok" about ten minutes after the stack was created.
+    Value: !Sub
+      - https://${Site}.sslip.io/health
+      - Site: !Join ["-", !Split [".", !Ref Address]]

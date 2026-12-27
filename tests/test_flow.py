@@ -10,11 +10,13 @@ from docker import DockerClient
 from langchain_core.messages import AIMessage
 
 from redtogreen.checks.models import Rule
-from redtogreen.flow.budget import Prices
+from redtogreen.flow import nodes
+from redtogreen.flow.budget import Meter, Prices
 from redtogreen.flow.graph import build_graph
-from redtogreen.flow.nodes import MAX_PROPOSALS
+from redtogreen.flow.nodes import MAX_PROPOSALS, measure_suite
+from redtogreen.flow.report import write_report
 from redtogreen.flow.services import Services
-from redtogreen.flow.state import Category, Outcome, Problem, State
+from redtogreen.flow.state import Category, Outcome, Problem, State, Suite
 from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import DockerSandboxes
@@ -226,6 +228,26 @@ def test_fix_that_breaks_a_test_is_rejected(run: Run) -> None:
 
     assert state.outcome is Outcome.FIXED
     assert f"{Rule.TESTS_BROKEN}: tests.test_pricing::test_large_orders" in _reasons_told(state)
+
+
+def test_fix_is_not_lost_if_the_full_suite_is_too_slow(
+    run: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def slow_suite(state: State, services: Services, meter: Meter) -> Suite | None:
+        suite = measure_suite(state, services, meter)
+        assert suite
+        suite.before.result = suite.before.result.model_copy(update={"seconds": 1_000})
+        return suite
+
+    monkeypatch.setattr(nodes, "measure_suite", slow_suite)
+    tools = call("run_command", command="ruff check --fix . && ruff format .")
+
+    state = run("lint", [diagnose("formatting or linting"), tools, FINISH], steps=LINT)
+
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert state.verification.suite is None
+    assert "I didn't compare the full test suite" in write_report(state)
 
 
 def test_package_that_does_not_exist_is_rejected(run: Run) -> None:

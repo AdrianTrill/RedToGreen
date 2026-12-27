@@ -1,0 +1,55 @@
+# Everything that a server needs. It reads the settings and secrets from .env next to this file.
+name: redtogreen
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://redtogreen:${DATABASE_PASSWORD}@database/redtogreen
+      GITHUB_PRIVATE_KEY: /run/secrets/github_private_key
+    secrets:
+      - github_private_key
+    volumes:
+      # The app starts the sandboxes with this. The sandboxes themselves never get it.
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - ${DOCKER_GROUP}
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: redtogreen
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready --username redtogreen
+      interval: 5s
+    restart: unless-stopped
+
+  web:
+    image: caddy:2-alpine
+    environment:
+      SITE: ${SITE}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    restart: unless-stopped
+
+secrets:
+  github_private_key:
+    file: ${PRIVATE_KEY_FILE}
+
+volumes:
+  database:
+  certificates:

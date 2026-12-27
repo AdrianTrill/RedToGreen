@@ -182,7 +182,7 @@ class CiBenchmark:
             checkable,
             lambda: nodes.measure_suite(state, services, meter),
             patch,
-            Limits(),
+            Limits,
             services.cache,
         )
         return not result.verdict.rejections
