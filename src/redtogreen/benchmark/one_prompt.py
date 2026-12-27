@@ -1,7 +1,12 @@
 """The simplest way to use the model: one question with the log and the files it names."""
 
+import io
 import re
+import tarfile
 import time
+from collections import Counter
+from collections.abc import Mapping
+from math import log
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, ValidationError
@@ -15,19 +20,23 @@ from redtogreen.gitrepo import GitError, GitRepo
 MAX_LOG = 40_000
 MAX_FILE = 20_000
 MAX_FILES = 12
+ENOUGH_FILES = 5
+WORD = re.compile(r"[A-Za-z_]\w{3,}")
 FILE_NAME = re.compile(r"[\w./-]+\.(?:py|pyi|toml|cfg|ini|txt|ya?ml|json|md|rst)\b")
 WORK_FOLDER = re.compile(r"/home/runner/work/[^/]+/[^/]+/")
 
 TASK = """\
 You repair Python projects whose CI run failed. You see the failed commands, their logs and the
 files that the logs mention. Answer by calling the Repair tool once, with the smallest change that
-makes CI pass. Don't delete or skip tests, and don't change workflow files."""
+makes CI pass. Don't delete or skip tests, and don't change workflow files. This is your only
+answer and you can't look at anything else, so always include the edits."""
 
 
 ISSUE_TASK = """\
-You solve issues of Python projects. You see an issue and the files that it mentions. Answer by
-calling the Repair tool once, with the smallest change that solves the issue. Don't delete or skip
-tests."""
+You solve issues of Python projects. You see an issue, the files that it mentions and those that
+match it best. Answer by calling the Repair tool once, with the smallest change that solves the
+issue. Don't delete or skip tests. This is your only answer and you can't look at anything else, so
+always include the edits."""
 
 
 class Edit(BaseModel):
@@ -50,8 +59,13 @@ def ask_once(services: Services, repo: GitRepo, problems: list[Problem]) -> tupl
 
 
 def ask_about_issue(services: Services, repo: GitRepo, issue: Issue) -> tuple[str, str, Spent]:
+    """Issues often name no file, so the best matches are added. Otherwise it could only guess."""
     text = f"{issue.title}\n{issue.body}"
-    parts = [untrusted("issue", excerpt(text, MAX_LOG)), *_shown_files(repo, text)]
+    files = dict(_mentioned_files(repo, text))
+    for path, content in _best_matches(repo, text):
+        if len(files) < ENOUGH_FILES:
+            files.setdefault(path, content)
+    parts = [untrusted("issue", excerpt(text, MAX_LOG)), *_shown(files)]
     return _ask(services, repo, ISSUE_TASK, "\n\n".join(parts))
 
 
@@ -78,15 +92,33 @@ def _question(repo: GitRepo, problems: list[Problem]) -> str:
         parts.append(f"The step {problem.step.label!r} of the job {problem.job.id!r} failed.")
         parts.append(untrusted("command", problem.step.command or ""))
         parts.append(untrusted("ci-log", excerpt(problem.log, share)))
-    parts += _shown_files(repo, "\n".join(problem.log for problem in problems))
-    return "\n\n".join(parts)
+    logs = "\n".join(problem.log for problem in problems)
+    return "\n\n".join([*parts, *_shown(dict(_mentioned_files(repo, logs)))])
 
 
-def _shown_files(repo: GitRepo, text: str) -> list[str]:
+def _shown(files: Mapping[str, str]) -> list[str]:
     return [
         f"File {path}:\n{untrusted('file', excerpt(content, MAX_FILE))}"
-        for path, content in _mentioned_files(repo, text)
+        for path, content in files.items()
     ]
+
+
+def _best_matches(repo: GitRepo, text: str) -> list[tuple[str, str]]:
+    """Return the Python files that share the most words with a text. Rare words count more."""
+    wanted = set(WORD.findall(text))
+    files: dict[str, str] = {}
+    with tarfile.open(fileobj=io.BytesIO(repo.archive())) as archive:
+        for entry in archive:
+            content = archive.extractfile(entry) if entry.name.endswith(".py") else None
+            if content:
+                files[entry.name] = content.read().decode(errors="replace")
+    shared = {path: wanted & set(WORD.findall(content)) for path, content in files.items()}
+    spread = Counter(word for words in shared.values() for word in words)
+
+    def score(path: str) -> float:
+        return sum(log(len(files) / spread[word]) for word in shared[path])
+
+    return [(path, files[path]) for path in sorted(files, key=score, reverse=True)]
 
 
 def _mentioned_files(repo: GitRepo, log: str) -> list[tuple[str, str]]:

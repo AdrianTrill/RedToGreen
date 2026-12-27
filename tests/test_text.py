@@ -51,3 +51,17 @@ def test_tests_that_only_fail_in_the_sandbox_do_not_count() -> None:
     assert not run.shows({"tests.test_a::test_bug"})
     assert run.shows({"tests.test_a::test_internet"})
     assert run.shows(set())
+
+
+def test_file_that_loads_again_is_fixed_even_if_another_test_fails() -> None:
+    run = StepRun(
+        step="Run pytest",
+        result=CommandResult(command="pytest", exit_code=1, output="", seconds=1),
+        tests={
+            "tests.test_a.TestCart::test_total": TestCounts(ran=1, failed=0),
+            "tests.test_b::test_internet": TestCounts(ran=1, failed=1),
+        },
+    )
+
+    assert not run.shows({"::tests.test_a"})
+    assert run.shows({"::tests.test_a", "::tests.test_c"}), "test_c still can't be loaded"

@@ -19,7 +19,10 @@ from redtogreen.benchmark.ci_cases import (
     with_todays_logs,
 )
 from redtogreen.benchmark.ci_run import CiBenchmark
+from redtogreen.benchmark.dated_index import SandboxesWithDatedIndex
 from redtogreen.benchmark.forks import Forks
+from redtogreen.benchmark.issue_run import DATASET as TASKS
+from redtogreen.benchmark.issue_run import IssueBenchmark
 from redtogreen.benchmark.judge import Judge
 from redtogreen.benchmark.report import load_results, write_tables
 from redtogreen.benchmark.select import Selection
@@ -30,10 +33,15 @@ from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+ci = typer.Typer(no_args_is_help=True, help="Benchmark 1: failed CI runs from CI-REPAIR-BENCH.")
+issues = typer.Typer(no_args_is_help=True, help="Benchmark 2: issues from SWE-rebench.")
+app.add_typer(ci, name="ci")
+app.add_typer(issues, name="issues")
 
 DATA = Path(".benchmark")
 DATASET = DATA / "ci-repair-bench.parquet"
-RESULTS = Path("results/ci-repair-bench")
+CI_RESULTS = Path("results/ci-repair-bench")
+ISSUE_RESULTS = Path("results") / TASKS.split("/")[1]
 
 
 class Split(StrEnum):
@@ -42,6 +50,7 @@ class Split(StrEnum):
 
 
 Organization = Annotated[str, typer.Option(help="GitHub organization that holds the forks.")]
+Task = Annotated[str, typer.Option(help="Only this task. By default, all of them.")]
 
 
 @app.callback()
@@ -51,20 +60,20 @@ def main() -> None:
     logging.getLogger("redtogreen").setLevel(logging.INFO)
 
 
-@app.command()
-def select(organization: Organization = "redtogreen-bench") -> None:
+@ci.command("select")
+def select_cases(organization: Organization = "redtogreen-bench") -> None:
     """Find failures that still fail today and whose original fix still passes."""
     download(DATASET)
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    CI_RESULTS.mkdir(parents=True, exist_ok=True)
     selection = Selection(
-        load_cases(DATASET), load_answers(DATASET), _judge(organization), RESULTS, DATA
+        load_cases(DATASET), load_answers(DATASET), _judge(organization), CI_RESULTS, DATA
     )
-    selection.run(RESULTS / "cases.json")
-    typer.echo(f"The cases are in {RESULTS / 'cases.json'}")
+    selection.run(CI_RESULTS / "cases.json")
+    typer.echo(f"The cases are in {CI_RESULTS / 'cases.json'}")
 
 
-@app.command()
-def run(
+@ci.command("run")
+def run_cases(
     split: Annotated[Split, typer.Option(help="Which cases to work on.")],
     system: Annotated[System, typer.Option(help="Which system to test.")],
     organization: Organization = "redtogreen-bench",
@@ -74,22 +83,22 @@ def run(
     download(DATASET)
     cases, settings = load_cases(DATASET), Settings()
     services = Services(
-        sandboxes=DockerSandboxes(docker.from_env()),
+        sandboxes=SandboxesWithDatedIndex(DockerSandboxes(docker.from_env())),
         model=connect(settings),
         prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
         caps=settings.caps,
         repos=DATA,
     )
     records = DATA / "records" / split
-    benchmark = CiBenchmark(services, _judge(organization), RESULTS / split, records)
+    benchmark = CiBenchmark(services, _judge(organization), CI_RESULTS / split, records)
     chosen = [with_todays_logs(cases[case], DATA / "logs") for case in _chosen(split)]
     benchmark.run(system, chosen, at_once)
 
 
-@app.command()
-def report(split: Annotated[Split, typer.Option(help="Which cases to report on.")]) -> None:
+@ci.command("report")
+def report_cases(split: Annotated[Split, typer.Option(help="Which cases to report on.")]) -> None:
     """Write the tables for the cases that all systems have finished."""
-    answers, results = load_answers(DATASET), load_results(RESULTS / split)
+    answers, results = load_answers(DATASET), load_results(CI_RESULTS / split)
     finished = [case for case in _chosen(split) if all(case in done for done in results.values())]
     groups = {
         "All cases": finished,
@@ -97,12 +106,40 @@ def report(split: Annotated[Split, typer.Option(help="Which cases to report on."
         "Everything else": [case for case in finished if not answers[case].only_style],
     }
     text = write_tables(results, groups)
-    (RESULTS / split / "README.md").write_text(f"# CI-REPAIR-BENCH: {split} cases\n\n{text}")
+    (CI_RESULTS / split / "README.md").write_text(f"# CI-REPAIR-BENCH: {split} cases\n\n{text}")
+    typer.echo(text)
+
+
+@issues.command("select")
+def select_tasks(task: Task = "") -> None:
+    """Find the Python tasks whose own fix passes on this machine."""
+    ISSUE_RESULTS.mkdir(parents=True, exist_ok=True)
+    benchmark = IssueBenchmark(DATA, ISSUE_RESULTS)
+    benchmark.select([task] if task else benchmark.python_tasks())
+
+
+@issues.command("run")
+def run_tasks(
+    system: Annotated[System, typer.Option(help="Which system to test.")], task: Task = ""
+) -> None:
+    """Let a system work on the usable tasks, and have the hidden tests check every patch."""
+    benchmark = IssueBenchmark(DATA, ISSUE_RESULTS)
+    benchmark.run(system, [name for name in benchmark.usable if task in ("", name)])
+
+
+@issues.command("report")
+def report_tasks() -> None:
+    """Write the tables for the tasks that all systems have finished."""
+    results = load_results(ISSUE_RESULTS)
+    usable = IssueBenchmark(DATA, ISSUE_RESULTS).usable
+    finished = [task for task in usable if all(task in done for done in results.values())]
+    text = write_tables(results, {"All tasks": finished})
+    (ISSUE_RESULTS / "README.md").write_text(f"# SWE-rebench, July 2026\n\n{text}")
     typer.echo(text)
 
 
 def _chosen(split: Split) -> list[str]:
-    chosen: list[str] = json.loads((RESULTS / "cases.json").read_text())[split]
+    chosen: list[str] = json.loads((CI_RESULTS / "cases.json").read_text())[split]
     return chosen
 
 

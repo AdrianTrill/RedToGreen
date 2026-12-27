@@ -11,12 +11,11 @@ import tempfile
 from collections.abc import Coroutine, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
-
-from harbor.environments.base import BaseEnvironment
+from typing import Any, Protocol
 
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import CommandResult, Limits, Sources
+from redtogreen.sandbox.network import PROXY_VARIABLES
 
 SCRATCH = "/tmp/redtogreen"
 GRACE_SECONDS = 30
@@ -27,15 +26,43 @@ FIND_PROJECT = (
 )
 
 
+class Finished(Protocol):
+    @property
+    def stdout(self) -> str | None: ...
+    @property
+    def return_code(self) -> int: ...
+
+
+class Environment(Protocol):
+    """The part of Harbor's interface for containers that is used here."""
+
+    async def exec(
+        self,
+        command: str,
+        cwd: str | None = None,
+        env: dict[str, str] | None = None,
+        timeout_sec: int | None = None,
+    ) -> Finished: ...
+
+    async def upload_file(self, source_path: Path | str, target_path: str) -> None: ...
+
+    async def download_file(self, source_path: str, target_path: Path | str) -> None: ...
+
+
 class HarborSandbox:
     scratch = SCRATCH
 
     def __init__(
-        self, environment: BaseEnvironment, loop: asyncio.AbstractEventLoop, limits: Limits
+        self,
+        environment: Environment,
+        loop: asyncio.AbstractEventLoop,
+        limits: Limits,
+        commands: list[str],
     ) -> None:
         self._environment = environment
         self._loop = loop
         self._limits = limits
+        self._commands = commands
         self.workspace = ""
         self.workspace = self.run(f"mkdir -p {SCRATCH}; {FIND_PROJECT}").output.strip()
 
@@ -47,6 +74,7 @@ class HarborSandbox:
         env: Mapping[str, str] | None = None,
         folder: str = "",
     ) -> CommandResult:
+        self._commands.append(command)
         limit = min(seconds or self._limits.command_seconds, self._limits.command_seconds)
         started = self._loop.time()
         script = f"timeout --signal=KILL {limit:.0f} bash -e -c {shlex.quote(command)} 2>&1"
@@ -55,7 +83,7 @@ class HarborSandbox:
                 self._environment.exec(
                     script,
                     cwd=f"{self.workspace}/{folder}" if self.workspace else None,
-                    env=dict(env or {}),
+                    env={**PROXY_VARIABLES, "PIP_DISABLE_PIP_VERSION_CHECK": "1", **(env or {})},
                     timeout_sec=int(limit) + GRACE_SECONDS,
                 )
             )
@@ -88,21 +116,35 @@ class HarborSandbox:
             self._wait_for(self._environment.download_file(path, target))
             return target.read_bytes()
 
+    def keep_downloads(self, file: Path) -> None:
+        """There is only one container, so nothing has to be handed over."""
+
     def _wait_for[T](self, call: Coroutine[Any, Any, T]) -> T:
         """Harbor is asynchronous and the flow is not, so it runs in a thread of its own."""
         return asyncio.run_coroutine_threadsafe(call, self._loop).result()
 
 
 class HarborSandboxes:
-    def __init__(self, environment: BaseEnvironment, loop: asyncio.AbstractEventLoop) -> None:
+    def __init__(self, environment: Environment, loop: asyncio.AbstractEventLoop) -> None:
         self._environment = environment
         self._loop = loop
-        first = HarborSandbox(environment, loop, Limits())
+        self.commands: list[str] = []
+        """Everything that ran so far, to notice if an agent downloads a later version."""
+        first = self._sandbox()
         self._start = first.run("git rev-parse HEAD").output.strip()
+        self.container = first.run("hostname").output.strip()
+        self.project = Path(first.workspace).name
+
+    def _sandbox(self, limits: Limits | None = None) -> HarborSandbox:
+        return HarborSandbox(self._environment, self._loop, limits or Limits(), self.commands)
+
+    def look(self, command: str) -> str:
+        """Run a command on the project as it is now."""
+        return self._sandbox().run(command).output
 
     def copy_project(self, folder: Path) -> GitRepo:
         """Copy the project as it is now to the host, without its history."""
-        sandbox = HarborSandbox(self._environment, self._loop, Limits())
+        sandbox = self._sandbox()
         tree = sandbox.run("git rev-parse HEAD^{tree}").output.strip()
         packed = sandbox.run(
             f"echo 'HEAD^{{tree}}' | git pack-objects --revs --stdout -q > {SCRATCH}/project.pack"
@@ -116,13 +158,13 @@ class HarborSandboxes:
     def open(
         self, sources: Sources, *, python: str = "3.12", limits: Limits | None = None
     ) -> Iterator[HarborSandbox]:
-        sandbox = HarborSandbox(self._environment, self._loop, limits or Limits())
+        sandbox = self._sandbox(limits)
         self._fill(sandbox, sources)
         yield sandbox
 
     def leave_behind(self, sources: Sources) -> None:
         """End with these files in place, on top of the commit that the task started with."""
-        sandbox = HarborSandbox(self._environment, self._loop, Limits())
+        sandbox = self._sandbox()
         self._fill(sandbox, sources)
         sandbox.run(f"git reset --quiet {self._start}")
 

@@ -66,7 +66,8 @@ or a missing package. Then call finish.
 
 
 def test_task(issue: Issue) -> str:
-    return f"Write a failing test for this issue:\n\n{_issue(issue)}"
+    text = excerpt(f"# {issue.title}\n\n{issue.body}", MAX_ISSUE)
+    return f"Write a failing test for this issue:\n\n{untrusted('issue', text)}"
 
 
 def test_rejected(reason: str) -> str:
@@ -79,8 +80,15 @@ def test_rejected(reason: str) -> str:
     )
 
 
-def _issue(issue: Issue) -> str:
-    return untrusted("issue", excerpt(f"# {issue.title}\n\n{issue.body}", MAX_ISSUE))
+def solve_issue(problem: Problem) -> str:
+    parts = ["Your test is in place, and it fails in a fresh sandbox as it should."]
+    if problem.reproduction:
+        parts.append(_output(problem.reproduction.example))
+    parts.append(
+        "Now solve the issue with the smallest change. The test may not cover everything that the "
+        "issue asks for, so solve the issue and don't just satisfy the test. Then call finish."
+    )
+    return "\n\n".join(parts)
 
 
 def classification_task(problem: Problem) -> str:
@@ -102,16 +110,8 @@ def classification_task(problem: Problem) -> str:
     return "\n\n".join(parts)
 
 
-def fix_task(problems: list[Problem], issue: Issue | None = None, test: str = "") -> str:
+def fix_task(problems: list[Problem]) -> str:
     parts = [f"{len(problems)} jobs failed. Fix all of them."] if len(problems) > 1 else []
-    if issue:
-        parts += [
-            "Solve this issue:",
-            _issue(issue),
-            "This new test shows the problem. It may not cover everything that the issue asks for, "
-            "so solve the issue and don't just satisfy the test:",
-            untrusted("new-test", test),
-        ]
     for problem in problems:
         parts.append(_what_failed(problem))
         if problem.diagnosis:
@@ -155,6 +155,12 @@ def _what_failed(problem: Problem) -> str:
 def _output(run: StepRun) -> str:
     text = excerpt(clean_log(run.result.output), MAX_LOG)
     return untrusted("output", f"$ {run.result.command.strip()}\n{text}")
+
+
+NO_TOOL_CALLED = (
+    "Nothing happened, because your answer called no tool. Go on with a small step, or call finish "
+    "if you are done."
+)
 
 
 def hurry_up(calls_left: int) -> str:

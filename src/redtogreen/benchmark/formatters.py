@@ -38,7 +38,7 @@ def run_formatters(
     if not problems:
         return "", meter.spent
     python = problems[0].job.python
-    sources = with_hooks(repo, repo.original_tree, services.hooks)
+    sources = with_hooks(repo, repo.original_tree, services.cache)
     with services.sandboxes.open(sources, python=python, limits=limits) as sandbox:
         for problem in problems:
             for step in problem.job.steps:

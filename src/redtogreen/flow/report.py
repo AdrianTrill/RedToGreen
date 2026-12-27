@@ -59,7 +59,10 @@ def _proposal(state: State) -> list[str]:
     if state.proposal and state.outcome is Outcome.SUGGESTED:
         parts += ["## Suggested workflow change", prose(state.proposal.workflow_suggestion)]
     if state.test_patch:
-        parts += ["## New test", "It fails without the fix.", code_block(state.test_patch, "diff")]
+        parts.append("## New test")
+        fixed = state.outcome is Outcome.FIXED
+        # In a pull request, the final test is among the changed files.
+        parts.append("It fails without the fix." if fixed else code_block(state.test_patch, "diff"))
     if state.proposal and state.outcome is Outcome.FIXED:
         parts += ["## Fix", prose(state.proposal.explanation)]
         parts += _left_out(state.problems)
@@ -112,6 +115,9 @@ def _log(run: StepRun, summary: str) -> str:
 
 
 def _test_counts(state: State) -> str:
+    if state.suite and state.suite.before.result.timed_out:
+        minutes = state.suite.before.result.seconds / 60
+        return f"I didn't compare the full test suite, because it takes over {minutes:.0f} minutes."
     before = state.suite.before.tests if state.suite else None
     suite = state.verification.suite if state.verification else None
     after = suite.tests if suite else None

@@ -1,6 +1,22 @@
 # How the benchmarks work
 
-These rules were written and committed before the final test was run.
+These rules were written and committed before the final tests were run.
+
+## Rules for both benchmarks
+
+**Same conditions.** RedToGreen and *one prompt* use the same model with the same settings and the same limits per case: 100 model calls, 60 minutes and $0.50. These are also the App's normal limits.
+
+**What counts as fixed.** The real check passes, and the patch doesn't break a rule, for example by deleting a test. A case without a patch counts as not fixed.
+
+**Wrong fixes** are patches that a system handed in as a solution, but that fail the real check.
+
+**No looking up the solution.** Projects often publish the fix in a later release. In an early trial, the agent downloaded the next release from PyPI and copied the fix. So its command tool now refuses to download the project itself. Some projects still get their own release in another way, for example through their own setup steps. Those runs are listed below the results.
+
+**Statistics.** Success rates come with 95% Wilson intervals. All systems work on the same cases, so they are compared with McNemar's exact test.
+
+**Costs** use the public price of the model, $0.045 per million input tokens and $0.25 per million output tokens. The model runs on a private server, so nothing was actually paid.
+
+**Development.** I improved RedToGreen and the baselines only with the 15 development cases of benchmark 1 and with older SWE-rebench issues that aren't part of benchmark 2.
 
 ## Benchmark 1: failing CI
 
@@ -12,22 +28,29 @@ These rules were written and committed before the final test was run.
 
 **The real check.** Every patch is pushed to a fork, where GitHub runs the project's own workflow. As in the original benchmark, the branch holds only the workflow that failed, and it starts on every push. I use my own code for this instead of the original runner, because that needs a token with access to all of a person's repositories.
 
-**What counts as fixed.** The whole workflow passes, and the patch doesn't break a rule, for example by deleting a test. A case without a patch counts as not fixed.
-
-**Limits.** A system may use 40 model calls, 30 minutes and $0.50 per case. These are the App's normal limits.
+**Old packages.** Many workflows ask a small service, which GitHub starts next to the job, for the packages of a past date. My sandbox has no such services, so a small server inside it takes its place.
 
 **The main number** is how many of the 50 cases are fixed by the first patch. RedToGreen may try once more after CI fails, as the App does. That result is shown separately, because it has seen the answer of the real check once.
 
-**Wrong fixes** pass in the sandbox but fail the real check.
+**Wrong fixes** pass in the sandbox but fail on GitHub. The patches of the baselines are also run in the sandbox, only to measure this.
 
 **The systems**
 
 - *RedToGreen* runs the same code as the App. It only pushes to a fork instead of opening a pull request.
-- *One prompt* asks the same model once, with the same settings and the same limit on cost. It sees the failed commands, their logs and the files that the logs mention.
+- *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention.
 - *Formatters, no AI* runs the project's own formatters and linters so that they fix what they can.
 
-**Statistics.** Success rates come with 95% Wilson intervals. All systems work on the same cases, so they are compared with McNemar's exact test.
+## Benchmark 2: issues
 
-**Flagged runs.** If a run installs the project itself from PyPI, it is listed, because later versions contain the fix.
+**Data.** [SWE-rebench, July 2026](https://hub.harborframework.com/datasets/ibragim-badertdinov/swe-rebench-07-2026) has 111 tasks made from real GitHub issues. RedToGreen only supports Python, and only 20 of the tasks are about Python projects, so I use all 20. With so few tasks, the intervals are wide.
 
-**Costs** use the public price of the model, $0.045 per million input tokens and $0.25 per million output tokens. The model runs on a private server, so nothing was actually paid.
+**Which tasks.** The tasks come as images for Intel processors, which my Apple computer has to emulate. So a task only counts if its hidden tests fail without a fix here, and pass with its own fix. [tasks.jsonl](swe-rebench-07-2026/tasks.jsonl) lists the result for every task.
+
+**What a system may see.** The issue, and the project just before the fix. While a system works, the task's container can only reach PyPI, through the same proxy that the App uses. The hidden tests are added after that, by [Harbor](https://harborframework.com), which runs the tasks.
+
+**The real check** is the task's hidden tests.
+
+**The systems**
+
+- *RedToGreen* runs the same code as the App for a labeled issue. It writes a failing test, then a fix that makes it pass. If it can't do that, it hands in nothing.
+- *One prompt* asks the model once. It sees the issue and the files that the issue mentions. If those are fewer than five, the files that share the most words with the issue are added. Every answer counts as handed in, because nothing checks it.

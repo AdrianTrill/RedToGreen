@@ -95,6 +95,12 @@ def test_packages_can_be_installed(sandbox: DockerSandbox) -> None:
     assert sandbox.run("pip install --quiet six && python -c 'import six'").passed
 
 
+def test_code_can_reach_its_own_server(sandbox: DockerSandbox) -> None:
+    sandbox.run("python -m http.server 8001 >/dev/null 2>&1 & sleep 1")
+
+    assert sandbox.run("curl -s -m 3 http://localhost:8001/README.md").output == "hello"
+
+
 @pytest.mark.parametrize("url", BLOCKED_BY_PROXY)
 def test_proxy_refuses_everything_but_the_registry(sandbox: DockerSandbox, url: str) -> None:
     status = "%{http_connect} %{http_code}"

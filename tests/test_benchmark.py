@@ -11,12 +11,12 @@ from githubkit import GitHub
 from githubkit.exception import RateLimitExceeded
 from pydantic import ValidationError
 
-from redtogreen.benchmark.attempt import Attempt, System, Try, downloaded_itself, prepare
+from redtogreen.benchmark.attempt import Attempt, System, Try, prepare
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.forks import Forks, ProjectGoneError
 from redtogreen.benchmark.formatters import fixing_commands, run_formatters
 from redtogreen.benchmark.judge import Conclusion
-from redtogreen.benchmark.one_prompt import ask_once
+from redtogreen.benchmark.one_prompt import ask_about_issue, ask_once
 from redtogreen.benchmark.report import write_tables
 from redtogreen.benchmark.select import (
     Checked,
@@ -29,6 +29,7 @@ from redtogreen.benchmark.select import (
 from redtogreen.checks.models import Rejection, Rule
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.services import Services
+from redtogreen.flow.state import Issue
 from redtogreen.sandbox import DockerSandboxes, Limits
 from redtogreen.settings import Caps
 from tests.fake_github import serve
@@ -209,6 +210,19 @@ class TestBaselines:
         assert "ignored" not in patch
         assert spent.model_calls == 1
 
+    @pytest.mark.docker
+    @pytest.mark.usefixtures("local")
+    def test_issue_comes_with_the_files_that_match_it_best(
+        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        repo, _ = prepare(_case(demo_repo, "code-bug", "test", "pytest"), tmp_path)
+        issue = Issue(number=1, title="Wrong price", body="The billable weight isn't rounded up.")
+        model = ScriptedModel(answers=[call("Repair", explanation="Round up.", edits=[])])
+
+        ask_about_issue(_services(docker_client, tmp_path, model), repo, issue)
+
+        assert "def billable_kg" in model.asked[0][1].text
+
 
 def _services(client: DockerClient, folder: Path, model: ScriptedModel | None = None) -> Services:
     return Services(
@@ -255,18 +269,3 @@ class TestCounting:
         assert "| RedToGreen | 3 (100%) | 44% to 100% |" in tables
         assert "| One prompt | 1 (33%) | 6% to 79% |" in tables
         assert "RedToGreen fixed 2 cases that it didn't, and missed 0" in tables
-
-
-@pytest.mark.parametrize(
-    ("packages", "commands", "expected"),
-    [
-        ({"my_project-2.0"}, [], True),
-        ({"my_project_plugin-2.0", "pytest-9.2.0"}, [], False),
-        (set(), ["pip download my-project==2.0"], True),
-        (set(), ["pip install -e .", "pytest tests/my-project"], False),
-    ],
-)
-def test_project_that_downloads_itself_is_noticed(
-    packages: set[str], commands: list[str], expected: bool
-) -> None:
-    assert downloaded_itself("my-project", packages, commands) is expected

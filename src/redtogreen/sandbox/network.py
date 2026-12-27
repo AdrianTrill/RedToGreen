@@ -16,6 +16,11 @@ from redtogreen.sandbox.images import proxy_image
 LABEL = "redtogreen"
 PROXY_NAME = "redtogreen-proxy"
 PROXY_URL = "http://proxy:3128"
+PROXY_VARIABLES = {
+    **dict.fromkeys(["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"], PROXY_URL),
+    # Tests often start a server of their own, which the proxy can't reach.
+    **dict.fromkeys(["NO_PROXY", "no_proxy"], "localhost,127.0.0.1,::1"),
+}
 PROXY_START_SECONDS = 15
 STARTUP_TIME = timedelta(minutes=2)
 
@@ -41,6 +46,23 @@ def private_network(client: DockerClient) -> Iterator[Network]:
         yield network
     finally:
         _remove(network)
+
+
+@contextmanager
+def behind_proxy(client: DockerClient, container: Container) -> Iterator[None]:
+    """Move a container that somebody else started to a private network, and back at the end."""
+    container.reload()
+    usual = container.attrs["NetworkSettings"]["Networks"]
+    with private_network(client) as network:
+        for name in usual:
+            client.networks.get(name).disconnect(container)
+        network.connect(container)
+        try:
+            yield
+        finally:
+            network.disconnect(container)
+            for name, settings in usual.items():
+                client.networks.get(name).connect(container, aliases=settings["Aliases"])
 
 
 def remove_leftovers(client: DockerClient, older_than: timedelta = STARTUP_TIME) -> None:

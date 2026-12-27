@@ -1,5 +1,7 @@
 """What goes into a sandbox and what comes out."""
 
+from pathlib import Path
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -24,6 +26,8 @@ class Sources(BaseModel):
     github_copies: bytes = b""
     """Repositories to use in place of GitHub, as a tar archive with folders like owner/name."""
     env: dict[str, str] = {}
+    downloads: Path | None = None
+    """Where an earlier sandbox may have left the packages it downloaded."""
 
 
 class CommandResult(BaseModel):

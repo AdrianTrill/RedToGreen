@@ -8,6 +8,7 @@ import time
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager, suppress
 from contextvars import ContextVar
+from pathlib import Path
 
 from docker import DockerClient
 from docker.errors import APIError, NotFound
@@ -15,11 +16,13 @@ from docker.models.containers import Container
 
 from redtogreen.sandbox.images import python_image
 from redtogreen.sandbox.models import CommandResult, Limits, Sources
-from redtogreen.sandbox.network import LABEL, PROXY_URL, private_network
+from redtogreen.sandbox.network import LABEL, PROXY_VARIABLES, private_network
 
 HOME = "/home/runner"
 WORKSPACE = "/workspace"
 COPIES = f"{HOME}/github"
+CACHE = f"{HOME}/.cache"
+MAX_KEPT_MB = 3_000
 USER_ID = 1001
 KILLED = 137
 GRACE_SECONDS = 5
@@ -41,10 +44,7 @@ ENVIRONMENT = {
     "RUNNER_TEMP": "/tmp",
     "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     "PYTHONUNBUFFERED": "1",
-    "HTTP_PROXY": PROXY_URL,
-    "HTTPS_PROXY": PROXY_URL,
-    "http_proxy": PROXY_URL,
-    "https_proxy": PROXY_URL,
+    **PROXY_VARIABLES,
 }
 
 
@@ -137,6 +137,15 @@ class DockerSandbox:
             file = archive.extractfile(entry) if entry and entry.isfile() else None
             return file.read() if file else None
 
+    def keep_downloads(self, file: Path) -> None:
+        megabytes = self.run(f"du -sm {CACHE} | cut -f1").output.strip()
+        if not megabytes.isdigit() or int(megabytes) > MAX_KEPT_MB:
+            return
+        unfinished = file.with_suffix(".part")
+        with unfinished.open("wb") as target:
+            target.writelines(self._container.get_archive(CACHE)[0])
+        unfinished.replace(file)
+
     def stop(self) -> None:
         """Destroy the container and wait until it is gone. Until then it still accepts commands."""
         with suppress(APIError):
@@ -210,13 +219,17 @@ def _unpack(sandbox: DockerSandbox, sources: Sources) -> None:
     """Copy everything in and unpack it as the sandbox user, who then owns the files.
 
     The project becomes a git repository with one commit, because CI and many tools expect one.
+    Its branch isn't called main, because some hooks refuse to run there.
     """
     script = (
         "git config --global user.name runner; git config --global user.email runner@localhost;"
         f"tar -xf {HOME}/project.tar -C {WORKSPACE}; rm {HOME}/project.tar;"
-        "git init --quiet --initial-branch=main; git add --all --force;"
+        "git init --quiet --initial-branch=sandbox; git add --all --force;"
         "git commit --quiet --allow-empty --message=snapshot;"
     )
+    if sources.downloads and sources.downloads.exists():
+        with sources.downloads.open("rb") as archive:
+            sandbox.container.put_archive(HOME, archive)
     sandbox.container.put_archive(HOME, _tar_with("project.tar", sources.files))
     if sources.github_copies:
         sandbox.container.put_archive(HOME, _tar_with("copies.tar", sources.github_copies))

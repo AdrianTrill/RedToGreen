@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from contextlib import AbstractContextManager
+from pathlib import Path
 from typing import Protocol
 
 from redtogreen.sandbox.models import CommandResult, Limits, Sources
@@ -31,6 +32,12 @@ class Sandbox(Protocol):
 
     def download(self, path: str) -> bytes | None:
         """Read a file, or return None if it is missing, too large or not a regular file."""
+
+    def keep_downloads(self, file: Path) -> None:
+        """Save the packages that pip and uv downloaded, for the next sandboxes of the same run.
+
+        Only for sandboxes where no agent has worked. It could plant a manipulated package.
+        """
 
 
 class Sandboxes(Protocol):

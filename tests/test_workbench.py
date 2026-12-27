@@ -1,6 +1,6 @@
 """Checks what the agent may do with files."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from docker import DockerClient
@@ -38,6 +38,66 @@ def test_patch_holds_what_the_agent_did_even_if_it_commits(bench: Workbench) -> 
     assert "-one\n+ONE\n" in patch
     assert "+++ b/new/file.py" in patch
     assert "+++ b/build/wanted.py" in patch
+
+
+def _after_setup(
+    client: DockerClient, setup: str, change: Callable[[Workbench], object]
+) -> tuple[str, str]:
+    """Let a setup step and then the agent change files. Return the patch and the files with it."""
+    meter = Meter(Caps(), Prices(input=0, output=0), Spent())
+    with open_sandbox(client, sources_of(FILES)) as sandbox:
+        sandbox.run(setup)
+        bench = Workbench(sandbox, meter)
+        change(bench)
+        patch = bench.patch()
+    with open_sandbox(client, sources_of(FILES)) as sandbox:
+        sandbox.run(setup)
+        assert Workbench(sandbox, meter, patch).patch() == patch, "it can be continued later"
+    with open_sandbox(client, sources_of(FILES)) as sandbox:
+        sandbox.upload(f"{sandbox.scratch}/patch", patch.encode())
+        assert sandbox.run(f"git apply {sandbox.scratch}/patch").passed
+        return patch, sandbox.run("cat app.py").output
+
+
+def test_what_setup_steps_change_is_not_part_of_the_fix(docker_client: DockerClient) -> None:
+    _, fixed = _after_setup(
+        docker_client,
+        "sed -i 's/one/uno/' app.py; echo changed > .gitignore",
+        lambda bench: bench.replace_text("app.py", "two\ntwo\n", "two\nthree\n"),
+    )
+    assert fixed == "one\ntwo\nthree\n"
+
+
+def test_line_that_setup_and_agent_both_changed_is_kept(docker_client: DockerClient) -> None:
+    patch, fixed = _after_setup(
+        docker_client,
+        "sed -i 's/one/uno/' app.py; echo changed > .gitignore",
+        lambda bench: bench.replace_text("app.py", "uno", "1"),
+    )
+    assert fixed == "1\ntwo\ntwo\n"
+    assert ".gitignore" not in patch
+
+
+def test_deleted_and_new_files_survive_another_attempt(docker_client: DockerClient) -> None:
+    def change(bench: Workbench) -> None:
+        bench.run_command("git rm --quiet .gitignore")
+        bench.create_file("new.py", "new\n")
+
+    patch, _ = _after_setup(docker_client, "sed -i 's/one/uno/' app.py", change)
+
+    assert "deleted file" in patch
+    assert "+new" in patch
+
+
+def test_a_command_can_be_refused(docker_client: DockerClient) -> None:
+    meter = Meter(Caps(), Prices(input=0, output=0), Spent())
+    with open_sandbox(docker_client, sources_of(FILES)) as sandbox:
+        bench = Workbench(sandbox, meter, refuse=lambda command: "No." if "x" in command else "")
+
+        assert bench.run_command("echo fine") == "fine\n"
+        with pytest.raises(ToolInputError, match="No"):
+            bench.run_command("touch x")
+        assert bench.run_command("ls") == "app.py\n"
 
 
 def test_files_made_by_commands_are_left_out(bench: Workbench) -> None:

@@ -25,9 +25,23 @@ class StepRun(BaseModel):
         """
         if self.result.passed:
             return False
-        if not failed_tests or self.tests is None or not failed_tests <= self.tests.keys():
+        if not failed_tests or self.tests is None:
             return True
-        return any(self.tests[test].failed for test in failed_tests)
+        return any(_still_fails(test, self.tests) for test in failed_tests)
+
+
+def _still_fails(test: str, results: TestResults) -> bool:
+    """Look up a test that failed in CI. One that is missing hasn't been fixed.
+
+    A file that couldn't be loaded is listed as "::module". Once it loads, its tests are listed.
+    """
+    if test in results:
+        return results[test].failed > 0
+    module = test.removeprefix("::")
+    loads_now = module != test and any(
+        name.startswith((f"{module}::", f"{module}.")) for name in results
+    )
+    return not loads_now
 
 
 def run_step(sandbox: Sandbox, step: RunnableStep, seconds: float) -> StepRun:

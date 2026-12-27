@@ -5,6 +5,7 @@ Everything happens inside the sandbox. What the agent asks for is never opened o
 
 import re
 import shlex
+from collections.abc import Callable
 from pathlib import PurePosixPath
 
 from redtogreen.checks.patch import WORKFLOWS
@@ -16,6 +17,33 @@ MAX_LINES = 400
 MAX_OUTPUT = 10_000
 MAX_COMMAND_SECONDS = 300
 PROJECT_FOLDER = re.compile(r"^/(workspace|testbed|app|repo)/")
+DIFF = "git diff --no-renames --no-color --no-ext-diff --no-textconv --binary"
+
+# Setup steps can change files too, for example by formatting them. A three-way merge applies only
+# the agent's changes to the original. If both changed the same lines, the whole file is taken.
+WRITE_PATCH = """
+index=$(git rev-parse --git-dir)/index
+cp "$index" "$index-patch"
+final=$(export GIT_INDEX_FILE="$index-patch"; git add --update && git write-tree)
+commit=$(git commit-tree -p {start} -m final "$final")
+if git diff --quiet {original} {start}; then
+    {diff} {original} "$final" > {file}
+elif merged=$(git merge-tree --write-tree --merge-base={start} {original} "$commit"); then
+    {diff} {original} "$(echo "$merged" | head -n 1)" > {file}
+else
+    git diff --name-only -z {start} "$final" | xargs -0 {diff} {original} "$final" -- > {file}
+fi
+"""
+CONTINUE_FROM_PATCH = """
+export GIT_INDEX_FILE=$(git rev-parse --git-dir)/index-patch
+git read-tree {original}
+git apply --cached {file}
+earlier=$(git write-tree)
+unset GIT_INDEX_FILE
+changed="git diff --name-only -z --no-renames {original} $earlier"
+$changed --diff-filter=d | xargs -0 -r git checkout --quiet "$earlier" --
+$changed --diff-filter=D | xargs -0 -r git rm --quiet --force --
+"""
 
 
 class ToolInputError(Exception):
@@ -23,21 +51,28 @@ class ToolInputError(Exception):
 
 
 class Workbench:
-    def __init__(self, sandbox: Sandbox, meter: Meter, patch: str = "") -> None:
-        """Continue from an earlier patch, if there is one.
-
-        Files that the setup changed are saved first, so they don't count as part of the fix.
-        """
+    def __init__(
+        self,
+        sandbox: Sandbox,
+        meter: Meter,
+        patch: str = "",
+        refuse: Callable[[str], str] | None = None,
+    ) -> None:
+        """Continue from an earlier patch, if there is one."""
         self._sandbox = sandbox
         self._meter = meter
+        self._refuse = refuse
         self._patch_file = f"{sandbox.scratch}/patch"
+        self._original = sandbox.run("git rev-parse HEAD").output.strip()
         sandbox.run("git add --update; git commit --quiet --allow-empty --message=start")
         self._start = sandbox.run("git rev-parse HEAD").output.strip()
         if patch:
             sandbox.upload(self._patch_file, patch.encode())
-            applied = sandbox.run(f"git apply --index {self._patch_file}")
-            if not applied.passed:
-                raise RuntimeError(f"The earlier patch no longer applies: {applied.output}")
+            self._run_script(CONTINUE_FROM_PATCH)
+
+    @property
+    def folder(self) -> str:
+        return self._sandbox.workspace
 
     def read_file(self, path: str, first_line: int = 1) -> str:
         """Read a file with line numbers, 400 lines at a time. Start at first_line."""
@@ -77,13 +112,24 @@ class Workbench:
 
         Changes to existing files count as part of the fix, for example those of a formatter.
         """
+        reason = self._refuse(command) if self._refuse else ""
+        if reason:
+            raise ToolInputError(reason)
         return self._run(command)
 
     def patch(self) -> str:
         """Describe every change to files that existed before, and the files the agent created."""
-        options = "--no-renames --no-color --no-ext-diff --no-textconv --binary"
-        self._sandbox.run(f"git diff {options} {self._start} > {self._patch_file}")
+        self._run_script(WRITE_PATCH)
         return _decode(self._sandbox.download(self._patch_file), "The patch")
+
+    def _run_script(self, script: str) -> None:
+        done = self._sandbox.run(
+            script.format(
+                original=self._original, start=self._start, diff=DIFF, file=self._patch_file
+            )
+        )
+        if not done.passed:
+            raise RuntimeError(f"The agent's changes can't be handled: {done.output}")
 
     def _run(self, command: str) -> str:
         self._meter.check_time()

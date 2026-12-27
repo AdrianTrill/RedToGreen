@@ -30,10 +30,11 @@ HURRY_UP_CALLS = 8
 class _Guard(AgentMiddleware[Any, Any]):
     """Stops the agent at a cap, and turns impossible requests into answers it can learn from."""
 
-    def __init__(self, meter: Meter, finish: BaseTool) -> None:
+    def __init__(self, meter: Meter, finish: BaseTool, reserved_calls: int) -> None:
         super().__init__()
         self._meter = meter
         self._finish = finish
+        self._reserved_calls = reserved_calls
 
     def wrap_model_call(
         self,
@@ -41,10 +42,11 @@ class _Guard(AgentMiddleware[Any, Any]):
         handler: Callable[[ModelRequest[Any]], ModelResponse[Any]],
     ) -> ModelResponse[Any]:
         self._meter.check()
-        if self._meter.calls_left <= HURRY_UP_CALLS:
-            reminder = HumanMessage(prompts.hurry_up(self._meter.calls_left))
+        calls_left = max(1, self._meter.calls_left - self._reserved_calls)
+        if calls_left <= HURRY_UP_CALLS:
+            reminder = HumanMessage(prompts.hurry_up(calls_left))
             request = request.override(messages=[*request.messages, reminder])
-        if self._meter.calls_left <= 1:
+        if calls_left == 1:
             request = request.override(tools=[self._finish])
         response = handler(request)
         for message in response.result:
@@ -85,7 +87,10 @@ def work_on_fix(
 def work_on_test(
     model: BaseChatModel, meter: Meter, bench: Workbench, conversation: list[AnyMessage]
 ) -> tuple[TestProposal, list[AnyMessage]]:
-    """Continue the conversation until the agent hands in a failing test for an issue."""
+    """Continue the conversation until the agent hands in a failing test for an issue.
+
+    Half of all steps are kept for the fix.
+    """
     handed_in: list[tuple[str, str]] = []
 
     def finish(command: str, explanation: str) -> str:
@@ -94,7 +99,9 @@ def work_on_test(
         handed_in.append((command, explanation))
         return "Handed in."
 
-    messages = _converse(model, meter, bench, conversation, prompts.WRITE_TEST, finish)
+    messages = _converse(
+        model, meter, bench, conversation, prompts.WRITE_TEST, finish, meter.call_cap // 2
+    )
     command, explanation = handed_in[-1] if handed_in else ("", messages[-1].text)
     proposal = TestProposal(patch=bench.patch(), command=command, explanation=explanation)
     return proposal, messages
@@ -107,6 +114,7 @@ def _converse(
     conversation: list[AnyMessage],
     instructions: str,
     finish: Callable[..., str],
+    reserved_calls: int = 0,
 ) -> list[AnyMessage]:
     hand_in = StructuredTool.from_function(finish, return_direct=True)
     agent = create_agent(
@@ -119,17 +127,23 @@ def _converse(
             bench.run_command,
             hand_in,
         ],
-        system_prompt=instructions,
+        system_prompt=f"{instructions}\n\nCommands start in the project folder, {bench.folder}.",
         middleware=[
-            _Guard(meter, hand_in),
+            _Guard(meter, hand_in, reserved_calls),
             ContextEditingMiddleware(edits=[ClearToolUsesEdit(trigger=LONG_CONVERSATION_TOKENS)]),
         ],
     )
     messages = conversation
     try:
-        for state in agent.stream(InputAgentState(messages=[*conversation]), stream_mode="values"):
-            messages = state["messages"]
+        while True:
+            start = InputAgentState(messages=[*messages])
+            for state in agent.stream(start, stream_mode="values"):
+                messages = state["messages"]
+            handed_in = isinstance(messages[-1], ToolMessage)
+            if handed_in or meter.calls_left <= reserved_calls:
+                return messages
+            # The answer was cut off, or the model only talked about what it wants to do.
+            messages = [*messages, HumanMessage(prompts.NO_TOOL_CALLED)]
     except CapReachedError as error:
         error.conversation = messages
         raise
-    return messages

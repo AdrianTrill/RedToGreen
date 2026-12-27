@@ -16,6 +16,7 @@ from redtogreen.gitrepo import GitError, GitRepo
 from redtogreen.sandbox import Sources
 
 CONFIG = ".pre-commit-config.yaml"
+DOWNLOADS = "downloads.tar"
 ON_GITHUB = re.compile(r"https://github\.com/([\w-][\w.-]*)/([\w-][\w.-]*?)(?:\.git)?/?")
 REVISION = re.compile(r"\w[\w./+-]*")
 MAX_REPOSITORIES = 40
@@ -37,7 +38,7 @@ def with_hooks(repo: GitRepo, tree: str, cache: Path) -> Sources:
             continue
         hooks.append((f"{owner}/{name}", hook))
     env = {"SKIP": ",".join(skip)} if skip else {}
-    return Sources(files=files, github_copies=_bundle(hooks), env=env)
+    return Sources(files=files, github_copies=_bundle(hooks), env=env, downloads=cache / DOWNLOADS)
 
 
 def _wanted(repo: GitRepo, tree: str) -> list[tuple[str, str, str]]:

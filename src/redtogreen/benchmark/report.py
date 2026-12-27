@@ -13,6 +13,8 @@ NAMES = {
     System.FORMATTERS: "Formatters, no AI",
 }
 
+SECOND_TRY = "Fixed after a second try"
+
 Results = Mapping[System, Mapping[str, Attempt]]
 
 
@@ -31,23 +33,24 @@ def load_results(folder: Path) -> dict[System, dict[str, Attempt]]:
 
 def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
     """Write one table per group of cases, then the comparison and the flagged runs."""
-    parts: list[str] = []
-    for title, cases in groups.items():
-        rows = [_row(system, results[system], cases) for system in System if system in results]
-        parts.append(f"### {title} ({len(cases)} cases)\n\n{HEADER}\n" + "\n".join(rows))
+    parts = [
+        f"### {title} ({len(cases)})\n\n{_table(results, cases)}" for title, cases in groups.items()
+    ]
     everything = next(iter(groups.values()))
     parts.append("### Is the difference real?\n\n" + "\n".join(_comparisons(results, everything)))
     parts.append(_flagged(results, everything))
     return "\n\n".join(parts) + "\n"
 
 
-HEADER = (
-    "| System | Fixed | 95% interval | Fixed after a second try | Wrong fixes "
-    "| Median time | Cost per case |\n| --- | --- | --- | --- | --- | --- | --- |"
-)
+def _table(results: Results, cases: Sequence[str]) -> str:
+    rows = [_row(system, results[system], cases) for system in System if system in results]
+    tried_twice = any(len(known[case].tries) > 1 for known in results.values() for case in cases)
+    columns = [name for name in rows[0] if name != SECOND_TRY or tried_twice] if rows else []
+    lines = [columns, ["---"] * len(columns), *([row[name] for name in columns] for row in rows)]
+    return "\n".join(f"| {' | '.join(line)} |" for line in lines)
 
 
-def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) -> str:
+def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) -> dict[str, str]:
     known = [attempts[case] for case in cases]
     fixed = sum(attempt.fixed_at_once for attempt in known)
     low, high = wilson_interval(fixed, len(cases))
@@ -56,10 +59,15 @@ def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) 
     minutes = median(attempt.spent.seconds for attempt in known) / 60 if known else 0
     cost = sum(attempt.spent.cost_usd for attempt in known) / max(1, len(known))
     second = f"{later} ({_percent(later, len(cases))})" if system is System.REDTOGREEN else "-"
-    return (
-        f"| {NAMES[system]} | {fixed} ({_percent(fixed, len(cases))}) | {low:.0%} to {high:.0%} "
-        f"| {second} | {wrong} | {minutes:.1f} min | ${cost:.4f} |"
-    )
+    return {
+        "System": NAMES[system],
+        "Fixed": f"{fixed} ({_percent(fixed, len(cases))})",
+        "95% interval": f"{low:.0%} to {high:.0%}",
+        SECOND_TRY: second,
+        "Wrong fixes": str(wrong),
+        "Median time": f"{minutes:.1f} min",
+        "Cost each": f"${cost:.4f}",
+    }
 
 
 def _percent(count: int, total: int) -> str:

@@ -50,6 +50,7 @@ def reproduce(
     failed: RunnableStep,
     log: str = "",
     limits: Limits | None = None,
+    keep_downloads: bool = False,
 ) -> Reproduction:
     """Run a job up to its failed step, then repeat that step until its behavior is clear.
 
@@ -69,6 +70,8 @@ def reproduce(
             lambda: run_step(sandbox, failed, limits.command_seconds), known_failures
         )
         later = run_all([step for step in commands if step.number > failed.number])
+        if keep_downloads and sources.downloads:
+            sandbox.keep_downloads(sources.downloads)
     return Reproduction(setup=setup, attempts=attempts, later=later, failed_tests=known_failures)
 
 
@@ -86,11 +89,19 @@ def _repeat(run: Callable[[], StepRun], known_failures: set[str]) -> list[StepRu
 
 
 def run_until(
-    sandboxes: Sandboxes, sources: Sources, job: RunnableJob, last: RunnableStep, limits: Limits
+    sandboxes: Sandboxes,
+    sources: Sources,
+    job: RunnableJob,
+    last: RunnableStep,
+    limits: Limits,
+    keep_downloads: bool = False,
 ) -> StepRun:
     """Run a job up to and including one step, and return the run of that step."""
     with sandboxes.open(sources, python=job.python, limits=limits) as sandbox:
         for step in job.steps:
             if step.command is not None and step.number < last.number:
                 run_step(sandbox, step, limits.command_seconds)
-        return run_step(sandbox, last, limits.command_seconds)
+        run = run_step(sandbox, last, limits.command_seconds)
+        if keep_downloads and sources.downloads:
+            sandbox.keep_downloads(sources.downloads)
+        return run

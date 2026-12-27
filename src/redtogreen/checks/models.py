@@ -16,6 +16,7 @@ class Rule(StrEnum):
     STEP_BROKEN = "a step fails that worked before"
     TESTS_BROKEN = "tests fail that worked before"
     TESTS_MISSING = "tests that ran before no longer run"
+    TEST_PROVES_NOTHING = "the new test also passes without the fix"
 
 
 class Rejection(BaseModel):

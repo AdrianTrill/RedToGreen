@@ -21,3 +21,8 @@ def test_later_steps_see_what_earlier_ones_left(docker_client: DockerClient) -> 
 
     assert first.passed, first.output
     assert second.output == "a value with = and spaces|one\ntwo|x\nhello\n"
+
+
+def test_branch_is_not_one_that_hooks_protect(docker_client: DockerClient) -> None:
+    with open_sandbox(docker_client, sources_of({"README.md": "hello"})) as sandbox:
+        assert sandbox.run("git branch --show-current").output not in {"main\n", "master\n"}

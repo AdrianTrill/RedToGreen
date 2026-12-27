@@ -1,6 +1,6 @@
 """What the steps of a run work with, besides the state."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -44,10 +44,15 @@ class Services:
     publisher: Publisher | None = None
     ready_made: bool = False
     """Whether the sandboxes already have everything installed that the project needs."""
+    refuse: Callable[[str], str] | None = None
+    """Names a reason if the agent must not run a command. The benchmarks hide solutions with it."""
 
     @property
-    def hooks(self) -> Path:
-        return self.repos / "hooks"
+    def cache(self) -> Path:
+        """Holds pre-commit checks and packages, so that a run downloads them only once."""
+        folder = self.repos / "cache"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
 
     def repo(self, state: State) -> GitRepo:
         """Return the project as the agent finds it. For an issue, it includes the new test."""
@@ -58,6 +63,8 @@ class Services:
         self, repo: GitRepo, preferred: Sequence[str]
     ) -> tuple[RunnableJob, RunnableStep] | None:
         """Find the step that runs the full test suite in the project's workflows."""
+        if self.ready_made:
+            return _only_the_tests()
         return next(suite_steps(_workflows(repo), list(preferred)), None)
 
 
@@ -69,6 +76,13 @@ def limits_for(meter: Meter) -> Limits:
         command_seconds=min(defaults.command_seconds, seconds),
         lifetime_seconds=int(min(defaults.lifetime_seconds, seconds + 60)),
     )
+
+
+def _only_the_tests() -> tuple[RunnableJob, RunnableStep]:
+    """Where everything is installed, the setup steps of a workflow would only get in the way."""
+    step = RunnableStep(number=1, label="Run all tests", command="python -m pytest")
+    job = RunnableJob(id="tests", name="tests", python="3.12", runner="ubuntu-latest", steps=[step])
+    return job, step
 
 
 def _workflows(repo: GitRepo) -> list[Workflow]:

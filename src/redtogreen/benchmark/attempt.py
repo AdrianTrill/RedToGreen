@@ -1,7 +1,5 @@
 """What a system did with a case, and how it went."""
 
-import re
-import tomllib
 from enum import StrEnum
 from pathlib import Path
 
@@ -14,7 +12,7 @@ from redtogreen.flow.budget import Spent
 from redtogreen.flow.intake import find_problems
 from redtogreen.flow.state import Problem
 from redtogreen.github.workflow import parse_workflow
-from redtogreen.gitrepo import GitError, GitRepo
+from redtogreen.gitrepo import GitRepo
 
 
 class System(StrEnum):
@@ -58,6 +56,16 @@ class Attempt(BaseModel):
         return bool(self.tries) and self.tries[0].passes_sandbox and not self.fixed_at_once
 
 
+class Solution(BaseModel):
+    """What an agent tells Harbor. Whether it is right is decided later, by hidden tests."""
+
+    outcome: str
+    patch: str = ""
+    broken_rules: list[Rejection] = []
+    spent: Spent
+    downloaded_itself: bool = False
+
+
 def _is_fixed(attempt: Try) -> bool:
     return attempt.conclusion is Conclusion.PASSED and not attempt.broken_rules
 
@@ -68,26 +76,3 @@ def prepare(case: Case, folder: Path) -> tuple[GitRepo, list[Problem]]:
     workflow_file = {case.workflow_path: case.workflow.encode()}
     repo.start_from(repo.replace(repo.original_tree, workflow_file))
     return repo, find_problems(parse_workflow(case.workflow), case.logs)
-
-
-def package_name(repo: GitRepo, case: Case) -> str:
-    """Return the name of the project on PyPI, or the name of its repository as a guess."""
-    try:
-        settings = tomllib.loads(repo.read("pyproject.toml"))
-        name = settings.get("project", {}).get("name") or settings["tool"]["poetry"]["name"]
-    except (GitError, KeyError, tomllib.TOMLDecodeError):
-        name = case.name
-    return _normalized(str(name))
-
-
-def downloaded_itself(name: str, packages: set[str], commands: list[str]) -> bool:
-    """Tell whether a project was installed from PyPI, or an agent asked for it there."""
-    installed = {_normalized(package.rsplit("-", 1)[0]) for package in packages}
-    asks_for_it = re.compile(
-        rf"\b(pip3?|uv|curl|wget)\b.*(?<![\w./-]){re.escape(name)}(?![\w/-])", re.IGNORECASE
-    )
-    return name in installed or any(asks_for_it.search(_normalized(text)) for text in commands)
-
-
-def _normalized(name: str) -> str:
-    return re.sub(r"[-_.]+", "-", name).lower()

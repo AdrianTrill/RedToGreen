@@ -50,6 +50,10 @@ class Meter:
         return self._caps.minutes * 60 - self.spent.seconds
 
     @property
+    def call_cap(self) -> int:
+        return self._caps.model_calls
+
+    @property
     def calls_left(self) -> int:
         """The number of model calls that the caps still allow, judging by the cost so far."""
         by_count = self._caps.model_calls - self._spent.model_calls

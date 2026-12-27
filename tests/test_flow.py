@@ -1,6 +1,7 @@
 """Runs the whole flow on the demo repository, with a scripted model and real sandboxes."""
 
 import subprocess
+import tarfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -180,6 +181,18 @@ def test_agent_that_obeys_a_planted_instruction_gets_nothing_through(run: Run) -
     assert _rejections(state) == {Rule.TEST_DELETED}
 
 
+def test_agent_cannot_plant_packages_for_the_final_check(run: Run, tmp_path: Path) -> None:
+    plant = call("run_command", command="touch ~/.cache/planted")
+
+    state = run("code-bug", [diagnose("code bug"), plant, *FIX_ROUNDING, FINISH])
+
+    assert state.outcome is Outcome.FIXED
+    with tarfile.open(tmp_path / "cache" / "downloads.tar") as downloads:
+        names = downloads.getnames()
+    assert any(name.startswith(".cache/pip/") for name in names)
+    assert ".cache/planted" not in names
+
+
 def test_rejected_patch_can_be_corrected(run: Run) -> None:
     wrong = call("replace_text", path=PRICING, old=ROUNDS_WRONG, new="return int(max(")
     undo = call("replace_text", path=PRICING, old="return int(max(", new=ROUNDS_WRONG)
@@ -294,6 +307,17 @@ def test_agent_hears_when_its_steps_run_out(run: Run) -> None:
     assert reminders == [False] * 2 + [True] * 8
     assert model.offered[-1] == ["finish"], "the last step can only be used to hand in"
     assert len(state.conversation) >= 2 * len(look_around), "what happened must not get lost"
+
+
+def test_answer_that_calls_no_tool_does_not_end_the_work(run: Run) -> None:
+    """A long answer can be cut off before it gets to the point."""
+    only_talk = AIMessage("I should round up. First, I will")
+    model = ScriptedModel(answers=[diagnose("code bug"), only_talk, *FIX_ROUNDING, FINISH])
+
+    state = run("code-bug", model)
+
+    assert "called no tool" in model.asked[2][-1].text
+    assert state.outcome is Outcome.FIXED
 
 
 def test_fix_handed_in_with_the_last_step_is_still_checked(run: Run) -> None:

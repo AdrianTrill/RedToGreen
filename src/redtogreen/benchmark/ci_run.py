@@ -18,14 +18,13 @@ from redtogreen.benchmark.attempt import (
     Attempt,
     System,
     Try,
-    downloaded_itself,
-    package_name,
     prepare,
 )
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.formatters import run_formatters
 from redtogreen.benchmark.judge import Conclusion, Judge
 from redtogreen.benchmark.one_prompt import ask_once
+from redtogreen.benchmark.own_package import package_names, refusal, was_installed
 from redtogreen.checks.patch import check_patch
 from redtogreen.flow import nodes
 from redtogreen.flow.budget import Meter, Spent
@@ -105,7 +104,8 @@ class CiBenchmark:
         downloaded_packages.set(packages)
         repo, problems = prepare(case, folder)
         publisher = ForkPublisher(self._judge, case)
-        services = replace(self._services, repos=folder, publisher=publisher)
+        names = package_names(repo, case.name)
+        services = replace(self._services, repos=folder, publisher=publisher, refuse=refusal(names))
         graph = build_app_graph(InMemorySaver())
         config: RunnableConfig = {"configurable": {"thread_id": case.id}}
         graph.invoke(State(commit=case.commit, problems=problems), config, context=services)
@@ -115,18 +115,13 @@ class CiBenchmark:
         state = State.model_validate(graph.get_state(config).values)
         self._records.mkdir(parents=True, exist_ok=True)
         (self._records / f"{case.id}.json").write_text(state.model_dump_json())
-        commands = [
-            str(call["args"].get("command", ""))
-            for message in state.conversation
-            for call in getattr(message, "tool_calls", [])
-        ]
         return Attempt(
             case=case.id,
             system=System.REDTOGREEN,
             outcome=f"{state.outcome}: {state.note}".rstrip(": "),
             tries=publisher.tries,
             spent=state.spent,
-            downloaded_itself=downloaded_itself(package_name(repo, case), packages, commands),
+            downloaded_itself=was_installed(names, packages),
         )
 
     def _one_prompt(self, case: Case, folder: Path) -> Attempt:
@@ -165,7 +160,7 @@ class CiBenchmark:
         if not result.broken_rules:
             result.passes_sandbox = self._passes_sandbox(case, folder, repo, problems, patch)
         attempt.tries.append(result)
-        attempt.downloaded_itself = downloaded_itself(package_name(repo, case), packages, [])
+        attempt.downloaded_itself = was_installed(package_names(repo, case.name), packages)
         with contextlib.suppress(ValueError):
             result.pushed = self._judge.start(case, system, case.commit, patch)
             self._wait(case, result)
@@ -188,7 +183,7 @@ class CiBenchmark:
             lambda: nodes.measure_suite(state, services, meter),
             patch,
             Limits(),
-            services.hooks,
+            services.cache,
         )
         return not result.verdict.rejections
 

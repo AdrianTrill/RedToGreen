@@ -101,6 +101,9 @@ class GitRepo:
     def commit(self) -> str:
         return self._git("rev-parse", "HEAD").decode().strip()
 
+    def files(self) -> list[str]:
+        return self._git("ls-tree", "-r", "-z", "--name-only", self._original).decode().split("\0")
+
     def list_folder(self, path: str, tree: str = "") -> list[str]:
         names = self._git(
             "ls-tree", "--name-only", tree or self._original, "--", f"{path.rstrip('/')}/"

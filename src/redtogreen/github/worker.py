@@ -4,10 +4,11 @@ import logging
 import shutil
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import timedelta
 from pathlib import Path
 
+from githubkit.exception import GitHubException
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
@@ -22,7 +23,7 @@ from redtogreen.github.events import FailedRun, LabeledIssue, Start, fix_branch
 from redtogreen.github.logs import until_failure
 from redtogreen.github.project import Project
 from redtogreen.github.publisher import GitHubPublisher
-from redtogreen.github.store import Run, Store
+from redtogreen.github.store import Run, Status, Store
 from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import Sandboxes
@@ -33,6 +34,10 @@ log = logging.getLogger(__name__)
 IDLE_SECONDS = 2.0
 LONGEST_WAIT = timedelta(hours=2)
 CI_LOG_CHARACTERS = 20_000
+BROKEN = (
+    "I had to stop because of a problem on my side, so this failure still needs a person. "
+    "The details are in my server's log."
+)
 
 
 class Worker:
@@ -73,8 +78,16 @@ class Worker:
         except Exception:
             # Stays in the server's log. Errors can hold private addresses, so none is published.
             log.exception("run %s was interrupted", run.id)
-            self._store.retry_or_fail(run.id)
+            if self._store.retry_or_fail(run.id) is Status.FAILED:
+                self._apologize(run)
         return True
+
+    def _apologize(self, run: Run) -> None:
+        """Tell people that nothing more will come, in case GitHub itself isn't the problem."""
+        with suppress(GitHubException):
+            project = self._app.project(run.start.installation, run.start.repository)
+            commit = _failed_commit(run.start, project)
+            project.comment(BROKEN, _origin(run.start).thread, commit)
 
     def _continue(self, run: Run) -> None:
         """Start the run, or go on from the last step that was saved."""
@@ -146,14 +159,18 @@ def _failed_commit(start: Start, project: Project) -> str:
     return start.commit if isinstance(start, FailedRun) else project.newest_commit(start.branch)
 
 
-def _first_state(start: Start, project: Project, services: Services, commit: str) -> State:
-    origin = Origin(
+def _origin(start: Start) -> Origin:
+    return Origin(
         repository=start.repository,
         installation=start.installation,
         branch=start.branch,
         fix_branch=fix_branch(start),
         thread=start.pull_request if isinstance(start, FailedRun) else start.number,
     )
+
+
+def _first_state(start: Start, project: Project, services: Services, commit: str) -> State:
+    origin = _origin(start)
     if isinstance(start, LabeledIssue):
         issue = Issue(number=start.number, title=start.title, body=start.body)
         return State(commit=commit, issue=issue, origin=origin)

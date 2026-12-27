@@ -12,6 +12,8 @@ from pydantic import BaseModel
 from redtogreen.github.events import FailedRun, LabeledIssue, Resume, Start, run_id
 
 MAX_TRIES = 3
+RETRY_PAUSE = timedelta(minutes=5)
+"""An outage of the model or of GitHub often lasts minutes. The second pause is twice as long."""
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS deliveries (
@@ -25,6 +27,7 @@ CREATE TABLE IF NOT EXISTS runs (
     waiting_for text,
     waiting_since timestamptz,
     tries integer NOT NULL DEFAULT 0,
+    not_before timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 """
@@ -32,7 +35,7 @@ CREATE TABLE IF NOT EXISTS runs (
 CLAIM = """
 UPDATE runs SET status = 'running', tries = tries + 1, updated_at = now()
 WHERE id = (
-    SELECT id FROM runs WHERE status = 'queued'
+    SELECT id FROM runs WHERE status = 'queued' AND not_before <= now()
     ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED
 )
 RETURNING id, start, now() - waiting_since AS waited
@@ -55,8 +58,13 @@ class Run(BaseModel):
 
 
 class Store:
-    def __init__(self, pool: ConnectionPool[Connection[dict[str, Any]]]) -> None:
+    def __init__(
+        self,
+        pool: ConnectionPool[Connection[dict[str, Any]]],
+        retry_pause: timedelta = RETRY_PAUSE,
+    ) -> None:
         self._pool = pool
+        self._retry_pause = retry_pause
 
     def set_up(self) -> None:
         """Create the tables, and queue the runs that a restart interrupted."""
@@ -112,14 +120,16 @@ class Store:
     def finish(self, run: str) -> None:
         self._set(run, Status.DONE)
 
-    def retry_or_fail(self, run: str) -> None:
+    def retry_or_fail(self, run: str) -> Status:
         """Queue a run again after an error, unless it has failed too often."""
         with self._pool.connection() as connection:
-            connection.execute(
-                "UPDATE runs SET updated_at = now(),"
-                " status = CASE WHEN tries < %s THEN 'queued' ELSE 'failed' END WHERE id = %s",
-                [MAX_TRIES, run],
-            )
+            row = connection.execute(
+                "UPDATE runs SET updated_at = now(), not_before = now() + tries * %s,"
+                " status = CASE WHEN tries < %s THEN 'queued' ELSE 'failed' END"
+                " WHERE id = %s RETURNING status",
+                [self._retry_pause, MAX_TRIES, run],
+            ).fetchone()
+        return Status(row["status"]) if row else Status.FAILED
 
     def wake_waiting(self, older_than: timedelta) -> None:
         """Check on runs that have waited for a while, in case a webhook got lost."""

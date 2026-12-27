@@ -24,7 +24,7 @@ from redtogreen.github.app import App
 from redtogreen.github.events import FailedRun, LabeledIssue, Resume, understand
 from redtogreen.github.server import build_routes, catch_up
 from redtogreen.github.store import MAX_TRIES, Status, Store, connect_pool
-from redtogreen.github.worker import Worker
+from redtogreen.github.worker import BROKEN, Worker
 from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Caps
 from tests.fake_github import REPOSITORY, FakeGitHub
@@ -190,6 +190,11 @@ def _finish_ci(github: FakeGitHub, store: Store, run: int, conclusion: str) -> s
     event = _event(commit, FIX_BRANCH, {"id": run, "conclusion": conclusion})
     store.accept(f"ci-{run}", understand("workflow_run", event))
     return commit
+
+
+def _skip_the_pause(database: str) -> None:
+    with connect_pool(database) as pool, pool.connection() as connection:
+        connection.execute("UPDATE runs SET not_before = now()")
 
 
 def _remove_the_test_for_rounding(github: FakeGitHub) -> None:
@@ -382,30 +387,34 @@ class TestRuns:
         assert "couldn't match the failure" in text
 
     def test_run_goes_on_where_an_error_stopped_it(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: Store, new_worker: NewWorker, database: str
     ) -> None:
         """The scripted model has no more answers, which is an error in the middle of the fix."""
         _start(github, store)
         new_worker([diagnose("code bug")]).work_once()
         assert store.statuses() == {RUN_ID: Status.QUEUED}
+        _skip_the_pause(database)
 
         new_worker([*FIX_ROUNDING, FINISH]).work_once()
 
         assert store.statuses() == {RUN_ID: Status.WAITING}
 
-    def test_run_that_keeps_failing_is_given_up(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+    def test_run_that_keeps_failing_pauses_between_tries_and_is_given_up(
+        self, github: FakeGitHub, store: Store, new_worker: NewWorker, database: str
     ) -> None:
         _start(github, store)
-        github.failed_jobs.clear()
         github.git("update-ref", "-d", "refs/heads/code-bug")
         github.git("gc", "--quiet", "--prune=now")
 
         for _ in range(MAX_TRIES):
+            assert github.comments == []
             assert new_worker([]).work_once()
+            assert not new_worker([]).work_once()
+            _skip_the_pause(database)
 
         assert store.statuses() == {RUN_ID: Status.FAILED}
         assert store.claim() is None
+        assert [text for _, text in github.comments] == [BROKEN]
 
     def test_labeled_issue_becomes_a_pull_request_with_a_new_test(
         self, github: FakeGitHub, store: Store, new_worker: NewWorker
@@ -430,7 +439,7 @@ class TestRuns:
         assert pull["title"].startswith("Fix #12: Small parcels are too cheap")
         assert "@boss" not in pull["title"]
         assert pull["body"].startswith("Closes #12")
-        assert "+def test_rounds_up():" in pull["body"]
+        assert "It fails without the fix." in pull["body"]
         branch = pull["head"]
         assert "== 2" in github.git("show", f"{branch}:tests/test_rounding.py")
         assert "return ceil(" in github.git("show", f"{branch}:src/parcels/pricing.py")

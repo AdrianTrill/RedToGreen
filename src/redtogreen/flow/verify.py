@@ -27,7 +27,7 @@ def verify(
     """Read the patch, then run every failed job again, then the full test suite.
 
     `find_suite` runs the suite without the patch. That can take long, so it is only called for a
-    patch that has passed everything else.
+    patch that has passed everything else. A suite that doesn't finish in time can't be compared.
     """
     verdict = check_patch(repo, patch)
     if verdict.rejections:
@@ -49,7 +49,7 @@ def verify(
         still_failing += _still_failing(problem, runs)
         finished.append((problem.job, runs))
     suite = None if rejections else find_suite()
-    if suite:
+    if suite and not suite.before.result.timed_out:
         same_job = [runs[suite.step.number] for job, runs in finished if job == suite.job]
         suite_after = (
             same_job[0]

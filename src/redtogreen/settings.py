@@ -9,8 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Caps(BaseModel):
     """The most that one run may use. At the first cap it reaches, it reports and stops."""
 
-    model_calls: int = 40
-    minutes: float = 30
+    model_calls: int = 100
+    minutes: float = 60
     cost_usd: float = 0.5
 
 

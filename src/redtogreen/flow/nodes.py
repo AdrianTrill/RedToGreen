@@ -9,6 +9,7 @@ from redtogreen.flow import verify as verification
 from redtogreen.flow.agent import work_on_fix
 from redtogreen.flow.budget import Meter
 from redtogreen.flow.hooks import with_hooks
+from redtogreen.flow.issue import check_changed_test
 from redtogreen.flow.job import run_step
 from redtogreen.flow.reproduce import reproduce as reproduce_step
 from redtogreen.flow.reproduce import run_until
@@ -31,7 +32,7 @@ def reproduce(state: State, services: Services, meter: Meter) -> Update:
     if not state.problems:
         return {"outcome": Outcome.NOT_REPRODUCED}
     repo = services.repo(state)
-    sources = with_hooks(repo, repo.original_tree, services.hooks)
+    sources = with_hooks(repo, repo.original_tree, services.cache)
     problems: list[Problem] = []
     for problem in state.problems:
         meter.check_time()
@@ -43,6 +44,7 @@ def reproduce(state: State, services: Services, meter: Meter) -> Update:
                 problem.step,
                 problem.log,
                 limits_for(meter),
+                keep_downloads=True,
             )
             problem = problem.model_copy(update={"reproduction": result})
         problems.append(problem)
@@ -69,15 +71,16 @@ def fix(state: State, services: Services, meter: Meter) -> Update:
     meter.check()
     limits = limits_for(meter)
     repo = services.repo(state)
-    sources = with_hooks(repo, repo.original_tree, services.hooks)
+    sources = with_hooks(repo, repo.original_tree, services.cache)
     python = state.fixable[0].job.python
-    task = prompts.fix_task(state.fixable, state.issue, state.test_patch)
+    task = prompts.fix_task(state.fixable)
     with services.sandboxes.open(sources, python=python, limits=limits) as sandbox:
         for problem in state.fixable:
             for step in problem.job.steps:
                 if step.command is not None and step.number < problem.step.number:
                     run_step(sandbox, step, limits.command_seconds)
-        bench = Workbench(sandbox, meter, state.proposal.patch if state.proposal else "")
+        earlier = state.proposal.patch if state.proposal else ""
+        bench = Workbench(sandbox, meter, earlier, services.refuse)
         proposal, conversation = work_on_fix(
             services.model, meter, bench, state.conversation or [HumanMessage(task)]
         )
@@ -108,8 +111,13 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
         find_suite,
         state.proposal.patch if state.proposal else "",
         limits_for(meter),
-        services.hooks,
+        services.cache,
     )
+    if state.issue and not result.verdict.rejections:
+        found = check_changed_test(
+            services, services.repo(state), state.fixable[0], result.verdict.tree, limits_for(meter)
+        )
+        result.verdict = result.verdict.model_copy(update={"rejections": found})
     update: Update = {"verification": result, "suite": suite}
     if not result.verdict.rejections:
         update["outcome"] = Outcome.FIXED
@@ -126,7 +134,7 @@ def measure_suite(state: State, services: Services, meter: Meter) -> Suite | Non
     """Run the full test suite without any change, unless a failed job already did."""
     repo = services.repo(state)
     jobs = {problem.job.id: problem for problem in state.problems}
-    found = None if services.ready_made else services.find_suite_step(repo, list(jobs))
+    found = services.find_suite_step(repo, list(jobs))
     if found is None:
         return None
     job, step = found
@@ -138,8 +146,9 @@ def measure_suite(state: State, services: Services, meter: Meter) -> Suite | Non
         before = next(run for run in runs if run.step == step.label)
     else:
         meter.check_time()
-        sources = with_hooks(repo, repo.original_tree, services.hooks)
-        before = run_until(services.sandboxes, sources, job, step, limits_for(meter))
+        sources = with_hooks(repo, repo.original_tree, services.cache)
+        limits = limits_for(meter)
+        before = run_until(services.sandboxes, sources, job, step, limits, keep_downloads=True)
     return Suite(job=job, step=step, before=before)
 
 
