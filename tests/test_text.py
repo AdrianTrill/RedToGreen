@@ -81,15 +81,13 @@ def test_failure_is_a_new_one_if_every_known_error_is_gone(
 
 
 def test_file_that_loads_again_is_fixed_even_if_another_test_fails() -> None:
-    run = StepRun(
-        number=0,
-        step="Run pytest",
-        result=CommandResult(command="pytest", exit_code=1, output="", seconds=1),
-        tests={
-            "tests.test_a.TestCart::test_total": TestCounts(ran=1, failed=0),
-            "tests.test_b::test_internet": TestCounts(ran=1, failed=1),
-        },
-    )
+    error = {"::tests.test_b": TestCounts(failed=1)}
+    result = CommandResult(command="pytest", exit_code=1, output="", seconds=1)
+    interrupted = StepRun(number=0, step="Run pytest", result=result, tests=error)
+    internet = {"tests.test_a::test_internet": TestCounts(ran=1, failed=1)}
+    finished = interrupted.model_copy(update={"tests": internet})
 
-    assert not run.shows({"::tests.test_a"})
-    assert run.shows({"::tests.test_a", "::tests.test_c"}), "test_c still can't be loaded"
+    assert interrupted.shows({"::tests.test_a"}), "nothing ran, so it may not have been loaded"
+    assert interrupted.shows({"::tests.test_b"})
+    assert not finished.shows({"::tests.test_a"})
+    assert not finished.shows({"::tests.test_b"}), "it loads now, even if it has no tests"

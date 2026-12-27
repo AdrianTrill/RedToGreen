@@ -5,7 +5,7 @@ from typing import Self
 
 from pydantic import BaseModel
 
-from redtogreen.checks.results import TestResults, read_junit
+from redtogreen.checks.results import TestResults, any_ran, read_junit
 from redtogreen.github.logs import clean_log
 from redtogreen.github.workflow import RunnableStep
 from redtogreen.sandbox import CommandResult, Sandbox
@@ -58,15 +58,12 @@ class StepRun(BaseModel):
 def _still_fails(test: str, results: TestResults) -> bool:
     """Look up a test that failed in CI. One that is missing hasn't been fixed.
 
-    A file that couldn't be loaded is listed as "::module". Once it loads, its tests are listed.
+    A file that couldn't be loaded is listed as "::module". Pytest loads all files before it runs
+    the first test. So if any test ran and the file isn't listed, it loads now.
     """
     if test in results:
         return results[test].failed > 0
-    module = test.removeprefix("::")
-    loads_now = module != test and any(
-        name.startswith((f"{module}::", f"{module}.")) for name in results
-    )
-    return not loads_now
+    return not (test.startswith("::") and any_ran(results))
 
 
 def run_step(sandbox: Sandbox, step: RunnableStep, seconds: float) -> StepRun:

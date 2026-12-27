@@ -5,7 +5,7 @@ from pathlib import Path
 
 from redtogreen.checks.models import Rejection, Rule
 from redtogreen.checks.patch import check_patch
-from redtogreen.checks.results import broken_tests, missing_tests, reject_tests
+from redtogreen.checks.results import any_ran, broken_tests, missing_tests, reject_tests
 from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.job import StepRun, run_step
 from redtogreen.flow.reproduce import run_until
@@ -130,9 +130,9 @@ def _can_be_compared(suite: Suite, limits: Limits) -> bool:
 def _judge_suite(
     sandboxes: Sandboxes, sources: Sources, suite: Suite, after: StepRun, limits: Limits
 ) -> list[Rejection]:
-    """Compare every test with its result from before the patch."""
+    """Compare every test with its result from before the patch, if there is one."""
     before = suite.before
-    if before.tests is None:
+    if before.tests is None or not any_ran(before.tests):
         broken = before.result.passed and not after.result.passed
         return [Rejection(rule=Rule.TESTS_BROKEN, detail=after.step)] if broken else []
     if after.tests is None:

@@ -41,6 +41,11 @@ def read_junit(report: bytes) -> TestResults | None:
     return results
 
 
+def any_ran(results: TestResults | None) -> bool:
+    """Tell whether tests ran at all. If a file can't be loaded, pytest usually runs none."""
+    return any(counts.ran for counts in (results or {}).values())
+
+
 def broken_tests(before: TestResults, after: TestResults) -> set[str]:
     return {
         test
