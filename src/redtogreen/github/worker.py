@@ -175,7 +175,8 @@ def _first_state(start: Start, project: Project, services: Services, commit: str
         issue = Issue(number=start.number, title=start.title, body=start.body)
         return State(commit=commit, issue=issue, origin=origin)
     state = State(commit=commit, origin=origin)
-    workflow = parse_workflow(services.repo(state).read(start.workflow))
+    repo = services.repo(state)
+    workflow = parse_workflow(repo.read(start.workflow), repo.find)
     problems = find_problems(workflow, project.failed_logs(start.run))
     note = "" if problems else "I couldn't match the failure to a step that runs on Linux."
     return state.model_copy(update={"problems": problems, "note": note})

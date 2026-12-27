@@ -12,6 +12,7 @@ from pathlib import Path
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.types import Command
 
 from redtogreen.benchmark.attempt import (
@@ -30,7 +31,7 @@ from redtogreen.flow import nodes
 from redtogreen.flow.budget import Meter, Spent
 from redtogreen.flow.graph import build_app_graph
 from redtogreen.flow.services import Services
-from redtogreen.flow.state import CiResult, Problem, PullRequest, State
+from redtogreen.flow.state import SAVED_TYPES, CiResult, Problem, PullRequest, State
 from redtogreen.flow.verify import verify
 from redtogreen.github.logs import until_failure
 from redtogreen.gitrepo import GitRepo
@@ -106,7 +107,8 @@ class CiBenchmark:
         publisher = ForkPublisher(self._judge, case)
         names = package_names(repo, case.name)
         services = replace(self._services, repos=folder, publisher=publisher, refuse=refusal(names))
-        graph = build_app_graph(InMemorySaver())
+        serializer = JsonPlusSerializer(allowed_msgpack_modules=SAVED_TYPES)
+        graph = build_app_graph(InMemorySaver(serde=serializer))
         config: RunnableConfig = {"configurable": {"thread_id": case.id}}
         graph.invoke(State(commit=case.commit, problems=problems), config, context=services)
         while graph.get_state(config).interrupts:

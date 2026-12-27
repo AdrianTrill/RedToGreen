@@ -6,6 +6,7 @@ the sandbox, so a repository can't use links, hooks or filters to reach the host
 
 import base64
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -16,6 +17,8 @@ from typing import Literal, Self, cast
 
 HEAD = "HEAD^{tree}"
 NO_BLOB = "0" * 40
+DOWNLOAD_ATTEMPTS = 3
+CONNECTION_LOST = re.compile(r"RPC failed|early EOF|unexpected disconnect|unable to access")
 
 
 def _login(token: str) -> dict[str, str]:
@@ -56,7 +59,13 @@ class GitRepo:
         if url.startswith("-") or revision.startswith("-"):
             raise GitError("A name that starts with a dash could be read as an option")
         repo = cls._create(path)
-        repo._git("fetch", "--quiet", "--no-tags", "--depth=1", url, revision, token=token)
+        for attempts_left in reversed(range(DOWNLOAD_ATTEMPTS)):
+            try:
+                repo._git("fetch", "--quiet", "--no-tags", "--depth=1", url, revision, token=token)
+                break
+            except GitError as error:
+                if not attempts_left or not CONNECTION_LOST.search(str(error)):
+                    raise
         # A tag can be an object of its own that points to the commit.
         commit = repo._git("rev-parse", "FETCH_HEAD^{commit}").decode().strip()
         repo._git("update-ref", "HEAD", commit)
@@ -112,6 +121,13 @@ class GitRepo:
 
     def read(self, path: str, tree: str = "") -> str:
         return self._git("cat-file", "blob", f"{tree or self._original}:{path}").decode()
+
+    def find(self, path: str) -> str | None:
+        """Read a text file, or return None if there is none with this path."""
+        try:
+            return self.read(path)
+        except (GitError, UnicodeDecodeError):
+            return None
 
     def archive(self, tree: str = "") -> bytes:
         return self._git("archive", "--format=tar", tree or self._original)

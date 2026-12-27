@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 
 from redtogreen.github.actions import as_command
 from redtogreen.github.expressions import Context, fill_in, is_true
+from redtogreen.github.local_actions import ReadFile, unfold
 from redtogreen.github.matrix import Combination, combinations
+from redtogreen.github.step import Step
 
 FOLDER = ".github/workflows/"
 DEFAULT_PYTHON = "3.12"
@@ -23,18 +25,6 @@ ON_THE_RUNNER: Context = {
     "runner": {"os": "Linux", "arch": "X64", "temp": "/tmp"},
     "github": {"workspace": "/workspace", "event_name": "push", "actor": "redtogreen"},
 }
-
-
-class Step(BaseModel):
-    """A step as the workflow file describes it."""
-
-    name: str | None = None
-    condition: str | bool = Field(default=True, alias="if")
-    run: str | None = None
-    uses: str | None = None
-    inputs: dict[str, Any] = Field(default_factory=dict, alias="with")
-    env: dict[str, Any] = Field(default_factory=dict)
-    folder: str | None = Field(default=None, alias="working-directory")
 
 
 class Job(BaseModel):
@@ -102,13 +92,17 @@ class Workflow(BaseModel):
         folder = job.defaults.get("run", {}).get("working-directory") or self.defaults.get(
             "run", {}
         ).get("working-directory", "")
-        steps = [step for step in enumerate(job.steps) if is_true(step[1].condition, context)]
+        steps = [
+            (number, step, inner)
+            for number, step in enumerate(job.steps)
+            if (inner := _inside(step, context)) is not None
+        ]
         return RunnableJob(
             id=job_id,
             name=_shown_name(job_id, job, matrix, context),
             python=_python(job, context),
             runner=_runner(job.runs_on, context),
-            steps=[_runnable_step(number, step, context, folder) for number, step in steps],
+            steps=[_runnable_step(number, step, inner, folder) for number, step, inner in steps],
         )
 
     @cached_property
@@ -138,8 +132,12 @@ class Workflow(BaseModel):
         return matrix, job
 
 
-def parse_workflow(text: str) -> Workflow:
-    return Workflow.model_validate(yaml.safe_load(text))
+def parse_workflow(text: str, read: ReadFile = lambda _: None) -> Workflow:
+    """Read a workflow. `read` returns another file of the project, or None if it doesn't exist."""
+    workflow = Workflow.model_validate(yaml.safe_load(text))
+    for job in workflow.jobs.values():
+        job.steps = unfold(job.steps, read)
+    return workflow
 
 
 def suite_steps(
@@ -151,6 +149,15 @@ def suite_steps(
         for step in job.steps:
             if step.runs_tests:
                 yield job, step
+
+
+def _inside(step: Step, context: Context) -> Context | None:
+    """Return the values that a step can use, or None if it is skipped."""
+    for call in step.calls:
+        if not is_true(call.condition, context):
+            return None
+        context = {**context, "inputs": _filled(call.inputs, context)}
+    return context if is_true(step.condition, context) else None
 
 
 def _runnable_step(number: int, step: Step, context: Context, folder: str) -> RunnableStep:
@@ -200,8 +207,9 @@ def _runner(asked: object, context: Context) -> str:
 def _python(job: Job, context: Context) -> str:
     """The Python version that a setup action asks for, such as "3.12"."""
     for step in job.steps:
-        if step.uses and SETS_UP_PYTHON.match(step.uses):
-            asked = fill_in(_plain(step.inputs.get("python-version")), context)
+        inner = _inside(step, context)
+        if inner is not None and step.uses and SETS_UP_PYTHON.match(step.uses):
+            asked = fill_in(_plain(step.inputs.get("python-version")), inner)
             version = re.match(r"3\.\d+", asked)
             if version:
                 return version.group()

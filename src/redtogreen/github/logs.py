@@ -5,6 +5,7 @@ of the steps in the workflow file failed. The command itself always comes from t
 """
 
 import re
+from difflib import SequenceMatcher
 
 from redtogreen.github.workflow import RunnableJob, RunnableStep
 
@@ -39,8 +40,24 @@ def failed_step(log: str, job: RunnableJob) -> tuple[RunnableStep, str] | None:
     error_line = log[end.start() :].split("\n")[0]
     starts = list(STEP_START.finditer(log, 0, end.start()))
     for start in reversed(starts):
-        title = start[1].strip()
-        for step in job.steps:
-            if title in {step.action, step.first_line} - {None, ""}:
-                return step, log[start.start() : end.start()] + error_line
+        part = log[start.start() : end.start()]
+        step = _find_step(job, start[1].strip(), part)
+        if step:
+            return step, part + error_line
     return None
+
+
+def _find_step(job: RunnableJob, title: str, part: str) -> RunnableStep | None:
+    """Find the step that a part of a log belongs to.
+
+    GitHub names a step after its first line, which several steps can share, for example to
+    activate an environment. But it also prints the whole script, so the most similar one wins.
+    """
+    printed = part.partition("\nshell: ")[0].splitlines()[1:]
+
+    def similarity(step: RunnableStep) -> float:
+        script = (step.command or "").strip().splitlines()
+        return SequenceMatcher(None, script, printed).ratio()
+
+    named = [step for step in job.steps if title in {step.action, step.first_line} - {None, ""}]
+    return max(named, key=similarity, default=None)

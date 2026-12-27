@@ -14,7 +14,11 @@ from pydantic import ValidationError
 from redtogreen.benchmark.attempt import Attempt, System, Try, prepare
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.forks import Forks, ProjectGoneError
-from redtogreen.benchmark.formatters import fixing_commands, run_formatters
+from redtogreen.benchmark.formatters import (
+    configured_tools,
+    fixing_commands,
+    run_formatters,
+)
 from redtogreen.benchmark.judge import Conclusion
 from redtogreen.benchmark.one_prompt import ask_about_issue, ask_once
 from redtogreen.benchmark.report import write_tables
@@ -30,6 +34,7 @@ from redtogreen.checks.models import Rejection, Rule
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Issue
+from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import DockerSandboxes, Limits
 from redtogreen.settings import Caps
 from tests.fake_github import serve
@@ -171,12 +176,29 @@ class TestBaselines:
     def test_checks_become_fixes(self, script: str, expected: list[str]) -> None:
         assert fixing_commands(script) == expected
 
+    def test_configured_tools_are_used_if_ci_hides_them_in_a_script(
+        self, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        repo = GitRepo.fetch(tmp_path / "repo.git", str(demo_repo), "lint")
+        (command,) = configured_tools(repo)
+        assert command.endswith("ruff check --fix .; ruff format .")
+
+        repo.start_from(repo.replace(repo.original_tree, {".pre-commit-config.yaml": b"repos: []"}))
+        assert configured_tools(repo)[-1] == "pre-commit run --all-files"
+
     @pytest.mark.docker
     @pytest.mark.usefixtures("local")
+    @pytest.mark.parametrize("tool_comes_from", ["an earlier step", "the same step"])
     def test_formatters_fix_style_without_a_model(
-        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path, tool_comes_from: str
     ) -> None:
         repo, problems = prepare(_case(demo_repo, "lint", "lint", "ruff check ."), tmp_path)
+        if tool_comes_from == "the same step":
+            (problem,) = problems
+            step = problem.step.model_copy(update={"command": "pip install ruff\nruff check ."})
+            later = [other for other in problem.job.steps if other.number > step.number]
+            job = problem.job.model_copy(update={"steps": [step, *later]})
+            problems = [problem.model_copy(update={"job": job, "step": step})]
 
         patch, spent = run_formatters(_services(docker_client, tmp_path), repo, problems, Limits())
 

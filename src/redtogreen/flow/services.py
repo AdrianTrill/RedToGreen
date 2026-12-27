@@ -91,7 +91,7 @@ def _workflows(repo: GitRepo) -> list[Workflow]:
     for path in repo.list_folder(FOLDER):
         if path.endswith((".yml", ".yaml")):
             try:
-                workflows.append(parse_workflow(repo.read(path)))
+                workflows.append(parse_workflow(repo.read(path), repo.find))
             except (yaml.YAMLError, ValidationError, UnicodeDecodeError):
                 continue
     return workflows

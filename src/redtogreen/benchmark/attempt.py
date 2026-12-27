@@ -75,4 +75,4 @@ def prepare(case: Case, folder: Path) -> tuple[GitRepo, list[Problem]]:
     repo = GitRepo.fetch(folder / f"{case.commit}.git", case.url, case.commit)
     workflow_file = {case.workflow_path: case.workflow.encode()}
     repo.start_from(repo.replace(repo.original_tree, workflow_file))
-    return repo, find_problems(parse_workflow(case.workflow), case.logs)
+    return repo, find_problems(parse_workflow(case.workflow, repo.find), case.logs)

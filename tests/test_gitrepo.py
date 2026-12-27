@@ -1,4 +1,6 @@
 import io
+import os
+import shutil
 import subprocess
 import tarfile
 from pathlib import Path
@@ -46,6 +48,25 @@ def test_archive_keeps_files_that_releases_leave_out(origin: Path, tmp_path: Pat
 
     with tarfile.open(fileobj=io.BytesIO(repo.archive())) as archive:
         assert "tests/test_app.py" in archive.getnames()
+
+
+def test_dropped_connection_is_tried_again(
+    origin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first two downloads break off, as they do on a bad connection."""
+    script = tmp_path / "bin" / "git"
+    script.parent.mkdir()
+    script.write_text(f"""#!/bin/sh
+case "$1" in fetch)
+    echo x >> {tmp_path}/downloads
+    [ "$(wc -l < {tmp_path}/downloads)" -gt 2 ] || {{ echo "fatal: early EOF" >&2; exit 128; }}
+esac
+exec {shutil.which("git")} "$@"
+""")
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{script.parent}:{os.environ['PATH']}")
+
+    assert GitRepo.fetch(tmp_path / "repo.git", str(origin), "main").read("app.py") == "fixed\n"
 
 
 def test_missing_revision_is_reported(origin: Path, tmp_path: Path) -> None:

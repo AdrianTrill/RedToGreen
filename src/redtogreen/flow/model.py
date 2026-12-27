@@ -48,7 +48,8 @@ def connect(settings: Settings) -> ChatModel:
         model=settings.llm_model,
         temperature=0,
         timeout=900,
-        max_retries=4,
+        # Enough for about a minute without a connection.
+        max_retries=10,
         use_responses_api=False,
         # Not every compatible provider knows the newer name that langchain-openai would send.
         extra_body={"max_tokens": MAX_ANSWER_TOKENS},

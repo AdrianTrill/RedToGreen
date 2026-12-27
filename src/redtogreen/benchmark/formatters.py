@@ -3,12 +3,12 @@
 import re
 
 from redtogreen.flow.budget import Meter, Prices, Spent
-from redtogreen.flow.hooks import with_hooks
+from redtogreen.flow.hooks import CONFIG, with_hooks
 from redtogreen.flow.job import run_step
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Problem
 from redtogreen.flow.workbench import Workbench
-from redtogreen.gitrepo import GitError, GitRepo
+from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import Limits, Sandbox
 
 # How to turn a command that only checks into one that also fixes.
@@ -24,9 +24,9 @@ FIXERS = [
     (re.compile(r"\bpre-commit\s+run\b"), [], ""),
 ]
 CONFIGURED = {
-    "[tool.isort]": "isort .",
-    "[tool.black]": "black .",
-    "[tool.ruff": "ruff check --fix .; ruff format .",
+    "[tool.isort]": ("isort", "isort ."),
+    "[tool.black]": ("black", "black ."),
+    "[tool.ruff": ("ruff", "ruff check --fix .; ruff format ."),
 }
 
 
@@ -51,12 +51,21 @@ def run_formatters(
 
 
 def _fix_with_tools(sandbox: Sandbox, repo: GitRepo, problem: Problem) -> None:
-    steps = [step for step in problem.job.steps if step.number >= problem.step.number]
-    commands = [(step, fixed) for step in steps for fixed in fixing_commands(step.command or "")]
-    for step, command in commands:
-        sandbox.run(command, env=step.env, folder=step.folder)
-    if not commands:
-        for command in _configured_tools(repo):
+    """Fix what the failed step and those after it complain about.
+
+    Each step first runs as it is, because it may also install the tool that it uses.
+    """
+    known = False
+    for step in problem.job.steps:
+        commands = fixing_commands(step.command or "")
+        if step.number < problem.step.number or not commands:
+            continue
+        known = True
+        sandbox.run(step.command or "", env=step.env, folder=step.folder)
+        for command in commands:
+            sandbox.run(command, env=step.env, folder=step.folder)
+    if not known:
+        for command in configured_tools(repo):
             sandbox.run(command)
 
 
@@ -73,10 +82,13 @@ def fixing_commands(script: str) -> list[str]:
     return commands
 
 
-def _configured_tools(repo: GitRepo) -> list[str]:
-    """Fall back to the tools that pyproject.toml configures, for example if CI calls `make`."""
-    try:
-        settings = repo.read("pyproject.toml")
-    except GitError:
-        return []
-    return [command for section, command in CONFIGURED.items() if section in settings]
+def configured_tools(repo: GitRepo) -> list[str]:
+    """Fall back to the tools that the project configures, for example if CI calls `make`."""
+    if repo.find(CONFIG) is not None:
+        return ["pip install pre-commit", "pre-commit run --all-files"]
+    settings = repo.find("pyproject.toml") or ""
+    return [
+        f"command -v {tool} || pip install {tool}; {command}"
+        for section, (tool, command) in CONFIGURED.items()
+        if section in settings
+    ]

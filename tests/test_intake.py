@@ -57,3 +57,32 @@ def test_jobs_that_cannot_be_repeated_are_left_out() -> None:
     logs = {"windows": LOG, "unknown": LOG, "test (3.11)": "the log ends without an error"}
 
     assert find_problems(WORKFLOW, logs) == []
+
+
+def test_steps_with_the_same_first_line_are_told_apart() -> None:
+    workflow = parse_workflow("""
+jobs:
+  test:
+    steps:
+      - name: Install
+        run: |
+          source .venv/bin/activate
+          pip install .
+      - name: Check
+        run: |
+          source .venv/bin/activate
+          make check
+""")
+    log = """\
+2026-12-26T18:14:31.1Z ##[group]Run source .venv/bin/activate
+2026-12-26T18:14:31.2Z \x1b[36;1msource .venv/bin/activate\x1b[0m
+2026-12-26T18:14:31.3Z \x1b[36;1mmake check\x1b[0m
+2026-12-26T18:14:31.4Z shell: /usr/bin/bash -e {0}
+2026-12-26T18:14:31.5Z ##[endgroup]
+2026-12-26T18:14:32.1Z pip install .
+2026-12-26T18:14:33.2Z ##[error]Process completed with exit code 1.
+"""
+
+    (problem,) = find_problems(workflow, {"test": log})
+
+    assert problem.step.label == "Check"

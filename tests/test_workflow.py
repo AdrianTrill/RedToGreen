@@ -135,3 +135,58 @@ def test_matrix_that_is_computed_in_ci_is_left_empty() -> None:
 )
 def test_installing_a_test_tool_is_not_running_tests(script: str, expected: bool) -> None:
     assert RunnableStep(number=0, label="", command=script).runs_tests is expected
+
+
+ACTIONS = {
+    ".github/actions/install/action.yml": """
+inputs:
+  python: {required: true}
+  extra: {default: dev}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with: {python-version: "${{ inputs.python }}"}
+    - run: pip install .[${{ inputs.extra }}]
+    - if: inputs.extra == 'docs'
+      run: pip install sphinx
+    - uses: ./.github/actions/report
+      with: {text: "Python ${{ inputs.python }}"}
+""",
+    ".github/actions/report/action.yaml": """
+inputs: {text: {required: true}}
+runs: {using: composite, steps: [{run: "echo '${{ inputs.text }}'"}]}
+""",
+    ".github/actions/script/action.yml": "runs: {using: node24, main: index.js}",
+}
+
+
+def test_the_project_s_own_actions_are_unfolded() -> None:
+    workflow = parse_workflow(
+        """
+jobs:
+  test:
+    strategy: {matrix: {python: ["3.11"]}}
+    steps:
+      - uses: ./.github/actions/install
+        with: {python: "${{ matrix.python }}"}
+      - if: runner.os == 'Windows'
+        uses: ./.github/actions/install
+      - uses: ./.github/actions/script
+      - uses: ./.github/actions/missing
+      - run: pytest
+""",
+        ACTIONS.get,
+    )
+
+    job = workflow.runnable("test", {"python": "3.11"})
+
+    assert job.python == "3.11"
+    assert [step.command or step.action for step in job.steps] == [
+        "actions/setup-python@v7",
+        "pip install .[dev]",
+        "echo 'Python 3.11'",
+        "./.github/actions/script",
+        "./.github/actions/missing",
+        "pytest",
+    ]

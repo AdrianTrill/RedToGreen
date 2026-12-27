@@ -122,7 +122,7 @@ def _checkout(repo: str, revision: str) -> Iterator[tuple[GitRepo, Path]]:
 
 
 def _find(checkout: GitRepo, workflow: str, job_id: str, label: str) -> Problem:
-    for _, job in parse_workflow(checkout.read(workflow)).all_runnable:
+    for _, job in parse_workflow(checkout.read(workflow), checkout.find).all_runnable:
         for step in job.steps:
             if job.id == job_id and step.label == label:
                 return Problem(job=job, step=step)
