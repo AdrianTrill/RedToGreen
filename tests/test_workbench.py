@@ -40,6 +40,16 @@ def test_patch_holds_what_the_agent_did_even_if_it_commits(bench: Workbench) -> 
     assert "+++ b/build/wanted.py" in patch
 
 
+def test_change_in_the_same_second_in_which_git_wrote_the_file_is_noticed(bench: Workbench) -> None:
+    """It has the same size and date, so git only looks inside if it knows how old its index is."""
+    bench.run_command(
+        "rm app.py; git checkout --quiet HEAD -- app.py\n"
+        "printf '%s\\n' ONE two two > app.py; sleep 1.1"
+    )
+
+    assert "-one\n+ONE\n" in bench.patch()
+
+
 def _after_setup(
     client: DockerClient, setup: str, change: Callable[[Workbench], object]
 ) -> tuple[str, str]:

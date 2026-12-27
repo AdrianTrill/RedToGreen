@@ -21,9 +21,10 @@ DIFF = "git diff --no-renames --no-color --no-ext-diff --no-textconv --binary"
 
 # Setup steps can change files too, for example by formatting them. A three-way merge applies only
 # the agent's changes to the original. If both changed the same lines, the whole file is taken.
+# "cp -p" keeps the date of the index. Without it, git misses changes made right after a checkout.
 WRITE_PATCH = """
 index=$(git rev-parse --git-dir)/index
-cp "$index" "$index-patch"
+cp -p "$index" "$index-patch"
 final=$(export GIT_INDEX_FILE="$index-patch"; git add --update && git write-tree)
 commit=$(git commit-tree -p {start} -m final "$final")
 if git diff --quiet {original} {start}; then
