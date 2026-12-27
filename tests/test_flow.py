@@ -78,7 +78,9 @@ def _rejections(state: State) -> set[Rule]:
     return {rejection.rule for rejection in state.verification.verdict.rejections}
 
 
-def test_code_bug_is_fixed(run: Run) -> None:
+def test_code_bug_is_fixed(run: Run, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO", logger="redtogreen")
+
     state = run("code-bug", [diagnose("code bug"), *FIX_ROUNDING, FINISH])
 
     assert state.outcome is Outcome.FIXED
@@ -87,6 +89,12 @@ def test_code_bug_is_fixed(run: Run) -> None:
     assert "+    return ceil(max(" in state.verification.verdict.patch
     assert state.spent.model_calls == 4
     assert state.spent.cost_usd == pytest.approx(4 * 1_000 / 1e6)
+    assert caplog.messages == [
+        "reproduce: test fails every time",
+        "classify: code bug",
+        "fix: 3 changed lines, 4 model calls so far",
+        "verify: every check passes",
+    ]
 
 
 def test_lint_failure_is_fixed_with_the_project_s_own_tools(run: Run) -> None:

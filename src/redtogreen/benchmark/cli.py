@@ -57,7 +57,7 @@ Task = Annotated[str, typer.Option(help="Only this task. By default, all of them
 def main() -> None:
     """Measure how often RedToGreen really fixes a problem."""
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(message)s")
-    logging.getLogger("redtogreen").setLevel(logging.INFO)
+    logging.getLogger("redtogreen.benchmark").setLevel(logging.INFO)
 
 
 @ci.command("select")

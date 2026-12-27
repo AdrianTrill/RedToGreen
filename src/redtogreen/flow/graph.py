@@ -4,6 +4,7 @@ LangGraph saves the state after every step. So a run can wait for hours until CI
 it survives a restart.
 """
 
+import logging
 from collections.abc import Callable
 from typing import Protocol
 
@@ -15,8 +16,11 @@ from langgraph.runtime import Runtime
 from redtogreen.flow import nodes
 from redtogreen.flow.budget import CapReachedError, Meter
 from redtogreen.flow.issue import write_test
+from redtogreen.flow.progress import describe
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Outcome, State, Update
+
+log = logging.getLogger(__name__)
 
 Node = Callable[[State, Services, Meter], Update]
 Graph = CompiledStateGraph[State, Services, State, State]
@@ -98,6 +102,8 @@ def _within_caps(node: Node, check: bool = True) -> _GraphNode:
             update = {"outcome": Outcome.CAPPED, "note": str(error)}
             if error.conversation:
                 update["conversation"] = list(error.conversation)
-        return {**update, "spent": meter.spent}
+        update["spent"] = meter.spent
+        log.info(describe(node.__name__, state.model_copy(update=update)))
+        return update
 
     return run

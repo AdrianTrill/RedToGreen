@@ -96,6 +96,7 @@ class Worker:
         state = State.model_validate(saved.values) if saved.values else None
         project = self._app.project(run.start.installation, run.start.repository)
         commit = state.commit if state else _failed_commit(run.start, project)
+        log.info("run %s %s", run.id, "goes on" if state else "starts")
         with self._services(run.start, project, commit, self._folder / run.id) as services:
             if state is None:
                 first = _first_state(run.start, project, services, commit)
