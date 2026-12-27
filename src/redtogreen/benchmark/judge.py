@@ -34,7 +34,8 @@ class Judge:
         """Push a commit of the project, with or without a patch, and return what CI runs on."""
         project = self._forks.project(case.owner, case.name)
         repo = GitRepo.open(self._folder / f"{commit}.git", case.url, commit)
-        tree = repo.apply(patch) if patch else repo.original_tree
+        given = case.starting_point(repo)
+        tree = GitRepo(repo.path, given).apply(patch) if patch else given
         tree = keep_one_workflow(repo, tree, case.workflow_path, case.workflow)
         return project.push(repo, tree, commit, f"case-{case.id}/{label}", f"Case {case.id}")
 

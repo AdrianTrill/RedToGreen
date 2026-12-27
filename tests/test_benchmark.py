@@ -2,6 +2,7 @@
 
 import subprocess
 from pathlib import Path
+from unittest.mock import create_autospec
 
 import pytest
 from docker import DockerClient
@@ -20,7 +21,7 @@ from redtogreen.benchmark.formatters import (
     fixing_commands,
     run_formatters,
 )
-from redtogreen.benchmark.judge import Conclusion
+from redtogreen.benchmark.judge import Conclusion, Judge
 from redtogreen.benchmark.one_prompt import ask_about_issue, ask_once
 from redtogreen.benchmark.report import write_tables
 from redtogreen.benchmark.select import (
@@ -86,6 +87,27 @@ class TestHiddenAnswers:
         assert subprocess.run(count, capture_output=True, text=True).stdout == "1\n"
         assert repo.commit != case.commit
         assert problem.step.label == "Run ruff check ."
+
+
+class TestJudge:
+    @pytest.mark.usefixtures("local")
+    def test_patch_fits_even_if_it_touches_the_workflow(
+        self, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        """The dataset's workflow differs from the project's, and the systems only saw the first."""
+        case = _case(demo_repo, "lint", "lint", "ruff check .")
+        case = case.model_copy(update={"workflow": case.workflow.replace("ruff check .", "ruff .")})
+        repo, _ = prepare(case, tmp_path)
+        edited = case.workflow.replace("ruff .", "true").encode()
+        patch = repo.diff(repo.replace(repo.original_tree, {case.workflow_path: edited, "a": b""}))
+        forks = create_autospec(Forks, instance=True)
+
+        Judge(forks, tmp_path / "judge").start(case, "test", case.commit, patch)
+
+        pushed, tree = forks.project.return_value.push.call_args.args[:2]
+        assert "a" in pushed.list_folder(".", tree)
+        assert "on: push\n" in pushed.read(case.workflow_path, tree)
+        assert "- run: ruff .\n" in pushed.read(case.workflow_path, tree), "not the edited one"
 
 
 class TestSelection:
@@ -196,7 +218,8 @@ class TestBaselines:
         repo, problems = prepare(_case(demo_repo, "lint", "lint", "ruff check ."), tmp_path)
         if tool_comes_from == "the same step":
             (problem,) = problems
-            step = problem.step.model_copy(update={"command": "pip install ruff\nruff check ."})
+            script = "pip install ruff && echo '# tidy' >> .github/workflows/ci.yml\nruff check ."
+            step = problem.step.model_copy(update={"command": script})
             later = [other for other in problem.job.steps if other.number > step.number]
             job = problem.job.model_copy(update={"steps": [step, *later]})
             problems = [problem.model_copy(update={"job": job, "step": step})]
@@ -205,6 +228,7 @@ class TestBaselines:
 
         assert "-import os" in patch
         assert "+def is_free(parcel: Parcel, order_cents: int) -> bool:" in patch
+        assert ".github/workflows" not in patch
         assert spent.model_calls == 0
 
     @pytest.mark.docker

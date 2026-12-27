@@ -2,6 +2,7 @@
 
 import re
 
+from redtogreen.checks.patch import WORKFLOWS
 from redtogreen.flow.budget import Meter, Prices, Spent
 from redtogreen.flow.hooks import CONFIG, with_hooks
 from redtogreen.flow.job import run_step
@@ -46,6 +47,8 @@ def run_formatters(
         bench = Workbench(sandbox, meter)
         for problem in problems:
             _fix_with_tools(sandbox, repo, problem)
+        # Some tools tidy up workflow files too. No system may change them.
+        sandbox.run(f"git checkout --quiet HEAD -- {WORKFLOWS}")
         return bench.patch(), meter.spent
 
 

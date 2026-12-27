@@ -73,6 +73,5 @@ def _is_fixed(attempt: Try) -> bool:
 def prepare(case: Case, folder: Path) -> tuple[GitRepo, list[Problem]]:
     """Set up what a system may see: one commit without history, the workflow and the logs."""
     repo = GitRepo.fetch(folder / f"{case.commit}.git", case.url, case.commit)
-    workflow_file = {case.workflow_path: case.workflow.encode()}
-    repo.start_from(repo.replace(repo.original_tree, workflow_file))
+    repo.start_from(case.starting_point(repo))
     return repo, find_problems(parse_workflow(case.workflow, repo.find), case.logs)

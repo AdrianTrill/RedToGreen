@@ -13,6 +13,8 @@ from urllib.request import urlretrieve
 import pyarrow.parquet as parquet
 from pydantic import BaseModel, ConfigDict
 
+from redtogreen.gitrepo import GitRepo
+
 REVISION = "62285dcd8a67ee7d1c8c1253f70e9a25a12b3aea"
 SOURCE = (
     "https://huggingface.co/datasets/ci-benchmark-user/ci-repair-bench/resolve/"
@@ -53,6 +55,10 @@ class Case(BaseModel):
     @property
     def url(self) -> str:
         return f"https://github.com/{self.owner}/{self.name}.git"
+
+    def starting_point(self, repo: GitRepo) -> str:
+        """Return what every system gets: the project with the workflow file from the dataset."""
+        return repo.replace(repo.original_tree, {self.workflow_path: self.workflow.encode()})
 
 
 class Answer(BaseModel):
