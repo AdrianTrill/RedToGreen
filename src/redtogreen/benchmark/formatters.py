@@ -55,16 +55,17 @@ def run_formatters(
 def _fix_with_tools(sandbox: Sandbox, repo: GitRepo, problem: Problem) -> None:
     """Fix what the failed step and those after it complain about.
 
-    Each step first runs as it is, because it may also install the tool that it uses.
+    Each step first runs as it is, because it may also install the tool that it uses. The failed
+    one may even fix files itself, for example if `make check` calls pre-commit.
     """
     known = False
     for step in problem.job.steps:
-        commands = fixing_commands(step.command or "")
-        if step.number < problem.step.number or not commands:
+        if step.command is None or step.number < problem.step.number:
             continue
-        known = True
-        sandbox.run(step.command or "", env=step.env, folder=step.folder)
-        for command in commands:
+        commands = fixing_commands(step.command)
+        known = known or bool(commands)
+        failed = step.number == problem.step.number and not step.runs_tests
+        for command in [step.command, *commands] if commands or failed else []:
             sandbox.run(command, env=step.env, folder=step.folder)
     if not known:
         for command in configured_tools(repo):

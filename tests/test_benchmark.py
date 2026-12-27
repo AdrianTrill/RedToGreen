@@ -42,6 +42,7 @@ from redtogreen.settings import Caps
 from tests.fake_github import serve
 from tests.scripted import ScriptedModel, call
 
+STYLE_FIXES = ["-import os", "+def is_free(parcel: Parcel, order_cents: int) -> bool:"]
 LOG = """\
 ##[group]Run {command}
 ##[endgroup]
@@ -211,14 +212,29 @@ class TestBaselines:
 
     @pytest.mark.docker
     @pytest.mark.usefixtures("local")
-    @pytest.mark.parametrize("tool_comes_from", ["an earlier step", "the same step"])
+    @pytest.mark.parametrize(
+        ("script", "expected"),
+        [
+            pytest.param("", STYLE_FIXES, id="an earlier step installs the tool"),
+            pytest.param(
+                "pip install ruff && echo '# tidy' >> .github/workflows/ci.yml\nruff check .",
+                STYLE_FIXES,
+                id="the same step installs it",
+            ),
+            pytest.param("echo tidy >> README.md", ["+tidy"], id="the step fixes files itself"),
+        ],
+    )
     def test_formatters_fix_style_without_a_model(
-        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path, tool_comes_from: str
+        self,
+        docker_client: DockerClient,
+        demo_repo: Path,
+        tmp_path: Path,
+        script: str,
+        expected: list[str],
     ) -> None:
         repo, problems = prepare(_case(demo_repo, "lint", "lint", "ruff check ."), tmp_path)
-        if tool_comes_from == "the same step":
+        if script:
             (problem,) = problems
-            script = "pip install ruff && echo '# tidy' >> .github/workflows/ci.yml\nruff check ."
             step = problem.step.model_copy(update={"command": script})
             later = [other for other in problem.job.steps if other.number > step.number]
             job = problem.job.model_copy(update={"steps": [step, *later]})
@@ -226,8 +242,7 @@ class TestBaselines:
 
         patch, spent = run_formatters(_services(docker_client, tmp_path), repo, problems, Limits())
 
-        assert "-import os" in patch
-        assert "+def is_free(parcel: Parcel, order_cents: int) -> bool:" in patch
+        assert all(change in patch for change in expected)
         assert ".github/workflows" not in patch
         assert spent.model_calls == 0
 
