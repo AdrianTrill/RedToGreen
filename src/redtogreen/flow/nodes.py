@@ -16,6 +16,7 @@ from redtogreen.flow import prompts
 from redtogreen.flow import verify as verification
 from redtogreen.flow.budget import Meter, Prices
 from redtogreen.flow.fix import work_on_fix
+from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.job import run_step
 from redtogreen.flow.reproduce import reproduce as reproduce_step
 from redtogreen.flow.reproduce import run_until
@@ -30,8 +31,8 @@ from redtogreen.flow.state import (
 )
 from redtogreen.flow.workbench import Workbench
 from redtogreen.github.workflow import FOLDER, Workflow, parse_workflow, suite_steps
-from redtogreen.gitrepo import GitRepo
-from redtogreen.sandbox import Limits, open_sandbox
+from redtogreen.gitrepo import ORIGINAL, GitRepo
+from redtogreen.sandbox import Limits, Sources, open_sandbox
 from redtogreen.settings import Caps
 
 MAX_PROPOSALS = 3
@@ -58,27 +59,33 @@ class Services:
     repos: Path
     publisher: Publisher | None = None
 
+    @property
+    def hooks(self) -> Path:
+        return self.repos / "hooks"
+
     def repo(self, commit: str) -> GitRepo:
         return GitRepo(self.repos / f"{commit}.git")
 
 
 def reproduce(state: State, services: Services, meter: Meter) -> Update:
+    if not state.problems:
+        return {"outcome": Outcome.NOT_REPRODUCED}
     repo = services.repo(state.commit)
-    project = repo.archive()
+    sources = with_hooks(repo, ORIGINAL, services.hooks)
     problems: list[Problem] = []
     for problem in state.problems:
         meter.check()
         if problem.step.command is not None:
             result = reproduce_step(
-                services.docker, project, problem.job, problem.step, problem.log, _limits(meter)
+                services.docker, sources, problem.job, problem.step, problem.log, _limits(meter)
             )
             problem = problem.model_copy(update={"reproduction": result})
         problems.append(problem)
-    return {"problems": problems, "suite": _first_suite(services, repo, problems, meter)}
+    return {"problems": problems, "suite": _first_suite(services, repo, sources, problems, meter)}
 
 
 def _first_suite(
-    services: Services, repo: GitRepo, problems: list[Problem], meter: Meter
+    services: Services, repo: GitRepo, sources: Sources, problems: list[Problem], meter: Meter
 ) -> Suite | None:
     """Run the full test suite before any change, unless a failed job just did."""
     jobs = {problem.job.id: problem for problem in problems}
@@ -94,7 +101,7 @@ def _first_suite(
         before = next(run for run in runs if run.step == step.label)
     else:
         meter.check()
-        before = run_until(services.docker, repo.archive(), job, step, _limits(meter))
+        before = run_until(services.docker, sources, job, step, _limits(meter))
     return Suite(job=job, step=step, before=before)
 
 
@@ -128,9 +135,9 @@ def classify(state: State, services: Services, meter: Meter) -> Update:
 
 def fix(state: State, services: Services, meter: Meter) -> Update:
     limits = _limits(meter)
-    project = services.repo(state.commit).archive()
+    sources = with_hooks(services.repo(state.commit), ORIGINAL, services.hooks)
     python = state.fixable[0].job.python
-    with open_sandbox(services.docker, project, python=python, limits=limits) as sandbox:
+    with open_sandbox(services.docker, sources, python=python, limits=limits) as sandbox:
         for problem in state.fixable:
             for step in problem.job.steps:
                 if step.command is not None and step.number < problem.step.number:
@@ -162,6 +169,7 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
         state.suite,
         state.proposal.patch if state.proposal else "",
         _limits(meter),
+        services.hooks,
     )
     update: Update = {"verification": result}
     if not result.verdict.rejections:

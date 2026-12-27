@@ -36,7 +36,7 @@ def _state(outcome: Outcome, **changes: object) -> State:
         file="tests/test_shop.py", test="test_total", before="assert 13\n", after="assert 30\n"
     )
     step = RunnableStep(number=0, label="Run pytest", command="pytest")
-    job = RunnableJob(id="test", name="test", python="3.12", on_linux=True, steps=[step])
+    job = RunnableJob(id="test", name="test", python="3.12", runner="ubuntu-latest", steps=[step])
     problem = Problem(
         job=job,
         step=step,

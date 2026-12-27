@@ -8,6 +8,7 @@ from docker import DockerClient
 from redtogreen.flow.reproduce import Behavior, Reproduction, reproduce
 from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
+from redtogreen.sandbox import Sources
 
 pytestmark = pytest.mark.docker
 
@@ -18,7 +19,7 @@ def _reproduce(
     repo = GitRepo.fetch(folder / "repo.git", str(demo), branch)
     job = parse_workflow(repo.read(".github/workflows/ci.yml")).runnable(job_id, {})
     failed = next(step for step in job.steps if step.label == label)
-    return reproduce(client, repo.archive(), job, failed)
+    return reproduce(client, Sources(files=repo.archive()), job, failed)
 
 
 @pytest.mark.parametrize(

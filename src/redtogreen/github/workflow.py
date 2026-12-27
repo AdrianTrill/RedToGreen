@@ -8,6 +8,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
+from redtogreen.github.actions import as_command
 from redtogreen.github.expressions import Context, fill_in, is_true
 from redtogreen.github.matrix import Combination, combinations
 
@@ -53,7 +54,8 @@ class RunnableStep(BaseModel):
     label: str
     """The name GitHub shows."""
     command: str | None
-    """None for an action, because actions can't run in the sandbox."""
+    """None for an action that can't be translated into a command."""
+    action: str | None = None
     env: dict[str, str] = {}
     folder: str = ""
 
@@ -73,8 +75,13 @@ class RunnableJob(BaseModel):
     id: str
     name: str
     python: str
-    on_linux: bool
+    runner: str
+    """The machine it asks for, such as "ubuntu-latest"."""
     steps: list[RunnableStep]
+
+    @property
+    def on_linux(self) -> bool:
+        return not re.search(r"windows|macos", self.runner)
 
     def step(self, number: int) -> RunnableStep:
         return next(step for step in self.steps if step.number == number)
@@ -98,7 +105,7 @@ class Workflow(BaseModel):
             id=job_id,
             name=_shown_name(job_id, job, matrix, context),
             python=_python(job, context),
-            on_linux=not re.search(r"windows|macos", fill_in(str(job.runs_on), context)),
+            runner=_runner(job.runs_on, context),
             steps=[_runnable_step(number, step, context, folder) for number, step in steps],
         )
 
@@ -147,12 +154,17 @@ def suite_steps(
 def _runnable_step(number: int, step: Step, context: Context, folder: str) -> RunnableStep:
     env = _filled(step.env, context)
     inner = {**context, "env": {**context["env"], **env}}
-    command = fill_in(step.run, inner) if step.run is not None else None
-    action = (command or "").strip().split("\n")[0] if step.run is not None else step.uses
+    if step.run is not None:
+        command: str | None = fill_in(step.run, inner)
+        shown = (command or "").strip().split("\n")[0]
+    else:
+        command = as_command(step.uses or "", _filled(step.inputs, inner))
+        shown = step.uses or ""
     return RunnableStep(
         number=number,
-        label=fill_in(step.name, inner) if step.name else f"Run {action}",
+        label=fill_in(step.name, inner) if step.name else f"Run {shown}",
         command=command,
+        action=step.uses,
         env=inner["env"],
         folder=fill_in(step.folder or folder, inner),
     )
@@ -174,6 +186,13 @@ def _shown_name(job_id: str, job: Job, matrix: Combination, context: Context) ->
     if not matrix or (job.name and "matrix." in job.name):
         return name
     return f"{name} ({', '.join(_plain(value) for value in matrix.values())})"
+
+
+def _runner(asked: object, context: Context) -> str:
+    """Read `runs-on`, which can be a name or a list with one name."""
+    if isinstance(asked, list) and len(asked) == 1:
+        asked = asked[0]
+    return fill_in(str(asked), context)
 
 
 def _python(job: Job, context: Context) -> str:

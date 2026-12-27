@@ -42,6 +42,15 @@ class Project:
         logs = {name: log for run in failed for name, log in self.failed_logs(run.id).items()}
         return not failed, logs
 
+    def cancel_ci(self, commit: str) -> None:
+        actions = self._github.rest.actions
+        runs = actions.list_workflow_runs_for_repo(
+            self._owner, self._name, head_sha=commit, per_page=100
+        ).parsed_data.workflow_runs
+        for run in runs:
+            if run.status != "completed":
+                actions.cancel_workflow_run(self._owner, self._name, run.id)
+
     def push(self, repo: GitRepo, tree: str, parent: str, branch: str, message: str) -> str:
         """Commit a tested tree on top of `parent` and point the branch at it.
 

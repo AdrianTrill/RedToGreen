@@ -9,7 +9,8 @@ import re
 from redtogreen.github.workflow import RunnableJob, RunnableStep
 
 ESCAPE_CODES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-TIMESTAMPS = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z ?", re.MULTILINE)
+# A log can start with a byte order mark, sometimes in the wrong encoding.
+TIMESTAMPS = re.compile(r"^(?:\ufeff|ï»¿)?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z ?", re.MULTILINE)
 FAILED = re.compile(
     r"^##\[error\](?:Process completed with exit code|The operation was canceled)", re.M
 )
@@ -40,7 +41,6 @@ def failed_step(log: str, job: RunnableJob) -> tuple[RunnableStep, str] | None:
     for start in reversed(starts):
         title = start[1].strip()
         for step in job.steps:
-            shown = step.first_line if step.command is not None else step.label.removeprefix("Run ")
-            if shown and shown == title:
+            if title in {step.action, step.first_line} - {None, ""}:
                 return step, log[start.start() : end.start()] + error_line
     return None

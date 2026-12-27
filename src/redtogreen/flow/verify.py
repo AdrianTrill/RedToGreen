@@ -1,16 +1,19 @@
 """Tries a proposed patch in fresh sandboxes and decides whether it is acceptable."""
 
+from pathlib import Path
+
 from docker import DockerClient
 
 from redtogreen.checks.models import Rejection, Rule
 from redtogreen.checks.patch import check_patch
 from redtogreen.checks.results import broken_tests, missing_tests, reject_tests
+from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.job import StepRun, run_step
 from redtogreen.flow.reproduce import run_until
 from redtogreen.flow.state import Problem, Suite, Verification
 from redtogreen.github.workflow import RunnableJob
 from redtogreen.gitrepo import GitRepo
-from redtogreen.sandbox import Limits, open_sandbox
+from redtogreen.sandbox import Limits, Sources, open_sandbox
 
 
 def verify(
@@ -20,19 +23,20 @@ def verify(
     suite: Suite | None,
     patch: str,
     limits: Limits,
+    cache: Path,
 ) -> Verification:
     """Read the patch, then run every failed job again, then the full test suite."""
     verdict = check_patch(repo, patch)
     if verdict.rejections:
         return Verification(verdict=verdict)
-    project = repo.archive(verdict.tree)
+    sources = with_hooks(repo, verdict.tree, cache)
     rejections: list[Rejection] = []
     checks: list[StepRun] = []
     broken: list[StepRun] = []
     still_failing: list[str] = []
     suite_after: StepRun | None = None
     for problem in problems:
-        runs = _run_job(client, project, problem.job, limits)
+        runs = _run_job(client, sources, problem.job, limits)
         check = runs[problem.step.number]
         checks.append(check)
         broken_here = _broken(problem, runs)
@@ -42,8 +46,8 @@ def verify(
         if suite and suite.job == problem.job:
             suite_after = runs[suite.step.number]
     if suite and not rejections:
-        suite_after = suite_after or run_until(client, project, suite.job, suite.step, limits)
-        rejections += _judge_suite(client, project, suite, suite_after, limits)
+        suite_after = suite_after or run_until(client, sources, suite.job, suite.step, limits)
+        rejections += _judge_suite(client, sources, suite, suite_after, limits)
     return Verification(
         verdict=verdict.model_copy(update={"rejections": rejections}),
         checks=checks,
@@ -54,9 +58,9 @@ def verify(
 
 
 def _run_job(
-    client: DockerClient, project: bytes, job: RunnableJob, limits: Limits
+    client: DockerClient, sources: Sources, job: RunnableJob, limits: Limits
 ) -> dict[int, StepRun]:
-    with open_sandbox(client, project, python=job.python, limits=limits) as sandbox:
+    with open_sandbox(client, sources, python=job.python, limits=limits) as sandbox:
         return {
             step.number: run_step(sandbox, step, limits.command_seconds)
             for step in job.steps
@@ -103,7 +107,7 @@ def _still_failing(problem: Problem, runs: dict[int, StepRun]) -> list[str]:
 
 
 def _judge_suite(
-    client: DockerClient, project: bytes, suite: Suite, after: StepRun, limits: Limits
+    client: DockerClient, sources: Sources, suite: Suite, after: StepRun, limits: Limits
 ) -> list[Rejection]:
     """Compare every test with its result from before the patch."""
     before = suite.before
@@ -115,7 +119,7 @@ def _judge_suite(
     broken_now = broken_tests(before.tests, after.tests)
     if broken_now:
         # A flaky test must not count against the patch, so it has to fail twice.
-        again = run_until(client, project, suite.job, suite.step, limits)
+        again = run_until(client, sources, suite.job, suite.step, limits)
         broken_now &= broken_tests(before.tests, again.tests or {})
     return [
         *reject_tests(Rule.TESTS_BROKEN, broken_now),

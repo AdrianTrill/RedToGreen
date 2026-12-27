@@ -14,6 +14,18 @@ class Limits(BaseModel):
     output_bytes: int = 1_000_000
 
 
+class Sources(BaseModel):
+    """What a sandbox is filled with."""
+
+    model_config = ConfigDict(frozen=True)
+
+    files: bytes
+    """The project, as a tar archive."""
+    github_copies: bytes = b""
+    """Repositories to use in place of GitHub, as a tar archive with folders like owner/name."""
+    env: dict[str, str] = {}
+
+
 class CommandResult(BaseModel):
     model_config = ConfigDict(frozen=True)
 

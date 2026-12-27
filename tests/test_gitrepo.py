@@ -51,3 +51,23 @@ def test_archive_keeps_files_that_releases_leave_out(origin: Path, tmp_path: Pat
 def test_missing_revision_is_reported(origin: Path, tmp_path: Path) -> None:
     with pytest.raises(GitError, match="missing"):
         GitRepo.fetch(tmp_path / "repo.git", str(origin), "missing")
+
+
+def test_files_are_replaced_without_a_checkout(origin: Path, tmp_path: Path) -> None:
+    repo = GitRepo.fetch(tmp_path / "repo.git", str(origin), "main")
+
+    tree = repo.replace("HEAD^{tree}", {"app.py": None, "new/file.py": b"new\n"})
+
+    assert [(file.path, file.content) for file in repo.changed_files(tree)] == [
+        ("app.py", None),
+        ("new/file.py", b"new\n"),
+    ]
+
+
+def test_project_can_start_from_a_changed_tree(origin: Path, tmp_path: Path) -> None:
+    repo = GitRepo.fetch(tmp_path / "repo.git", str(origin), "main")
+
+    repo.start_from(repo.replace("HEAD^{tree}", {"app.py": b"changed\n"}))
+
+    assert repo.read("app.py") == "changed\n"
+    assert repo.changed_files("HEAD^{tree}") == []

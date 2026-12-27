@@ -110,11 +110,10 @@ class _Parser:
             return float(text)
         if kind != "name":
             raise ValueError(text)
-        if self._next_is("("):
-            return self._call(text)
         if text in {"true", "false", "null"}:
             return {"true": True, "false": False, "null": None}[text]
-        value = _look_up(self._context, text.split("."))
+        is_call = self._next_is("(")
+        value = self._call(text) if is_call else _look_up(self._context, text.split("."))
         while self._next_is("["):
             self._take()
             value = _look_up(value, [_as_text(self._either())])

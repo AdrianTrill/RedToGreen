@@ -2,8 +2,10 @@ import io
 import tarfile
 from collections.abc import Mapping
 
+from redtogreen.sandbox import Sources
 
-def tar_of(files: Mapping[str, str]) -> bytes:
+
+def sources_of(files: Mapping[str, str]) -> Sources:
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as archive:
         for name, text in files.items():
@@ -11,4 +13,4 @@ def tar_of(files: Mapping[str, str]) -> bytes:
             entry = tarfile.TarInfo(name)
             entry.size = len(content)
             archive.addfile(entry, io.BytesIO(content))
-    return buffer.getvalue()
+    return Sources(files=buffer.getvalue())

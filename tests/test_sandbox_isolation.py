@@ -11,7 +11,7 @@ from docker import DockerClient
 from redtogreen.sandbox import Sandbox, open_sandbox
 from redtogreen.sandbox.container import ENVIRONMENT
 from redtogreen.sandbox.images import python_image
-from tests.helpers import tar_of
+from tests.helpers import sources_of
 
 pytestmark = pytest.mark.docker
 
@@ -29,7 +29,7 @@ BLOCKED_BY_PROXY = [
 
 @pytest.fixture(scope="module")
 def sandbox(docker_client: DockerClient) -> Iterator[Sandbox]:
-    with open_sandbox(docker_client, tar_of({"README.md": "hello"})) as sandbox:
+    with open_sandbox(docker_client, sources_of({"README.md": "hello"})) as sandbox:
         yield sandbox
 
 
@@ -80,7 +80,7 @@ def test_host_secrets_do_not_leak(
     for name in ("GITHUB_TOKEN", "LLM_API_KEY", "GITHUB_APP_PRIVATE_KEY"):
         monkeypatch.setenv(name, secret)
 
-    with open_sandbox(docker_client, tar_of({"README.md": "hello"})) as sandbox:
+    with open_sandbox(docker_client, sources_of({"README.md": "hello"})) as sandbox:
         environments = sandbox.run("cat /proc/[0-9]*/environ 2>/dev/null || true").output
         files = sandbox.run(
             f"grep -rl --exclude-dir=proc --exclude-dir=sys {secret} / 2>/dev/null || true"
@@ -135,7 +135,7 @@ def test_the_docker_host_is_unreachable(
 
 
 def test_sandboxes_cannot_reach_each_other(docker_client: DockerClient, sandbox: Sandbox) -> None:
-    with open_sandbox(docker_client, tar_of({"README.md": "hello"})) as other:
+    with open_sandbox(docker_client, sources_of({"README.md": "hello"})) as other:
         address = other.run("hostname -i").output.strip()
         other.run("python -m http.server 8000 >/dev/null 2>&1 & sleep 1")
         fetch = f"curl -s -m 3 --noproxy '*' http://{address}:8000/README.md"

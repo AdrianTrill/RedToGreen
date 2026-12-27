@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from redtogreen.flow.job import StepRun, failed_tests, run_step
 from redtogreen.github.workflow import RunnableJob, RunnableStep
-from redtogreen.sandbox import Limits, open_sandbox
+from redtogreen.sandbox import Limits, Sources, open_sandbox
 
 MAX_ATTEMPTS = 10
 MAX_RERUN_SECONDS = 180
@@ -46,7 +46,7 @@ class Reproduction(BaseModel):
 
 def reproduce(
     client: DockerClient,
-    project: bytes,
+    sources: Sources,
     job: RunnableJob,
     failed: RunnableStep,
     log: str = "",
@@ -59,7 +59,7 @@ def reproduce(
     """
     limits = limits or Limits()
     known_failures = failed_tests(log)
-    with open_sandbox(client, project, python=job.python, limits=limits) as sandbox:
+    with open_sandbox(client, sources, python=job.python, limits=limits) as sandbox:
 
         def run_all(steps: list[RunnableStep]) -> list[StepRun]:
             return [run_step(sandbox, step, limits.command_seconds) for step in steps]
@@ -87,10 +87,10 @@ def _repeat(run: Callable[[], StepRun], known_failures: set[str]) -> list[StepRu
 
 
 def run_until(
-    client: DockerClient, project: bytes, job: RunnableJob, last: RunnableStep, limits: Limits
+    client: DockerClient, sources: Sources, job: RunnableJob, last: RunnableStep, limits: Limits
 ) -> StepRun:
     """Run a job up to and including one step, and return the run of that step."""
-    with open_sandbox(client, project, python=job.python, limits=limits) as sandbox:
+    with open_sandbox(client, sources, python=job.python, limits=limits) as sandbox:
         for step in job.steps:
             if step.command is not None and step.number < last.number:
                 run_step(sandbox, step, limits.command_seconds)

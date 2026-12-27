@@ -8,11 +8,11 @@ from docker import DockerClient
 
 from redtogreen.sandbox import Limits, SandboxStoppedError, open_sandbox
 from redtogreen.sandbox.network import LABEL, PROXY_NAME, remove_leftovers
-from tests.helpers import tar_of
+from tests.helpers import sources_of
 
 pytestmark = pytest.mark.docker
 
-PROJECT = tar_of({"README.md": "hello"})
+PROJECT = sources_of({"README.md": "hello"})
 
 
 def test_memory_cpu_and_processes_are_limited(docker_client: DockerClient) -> None:

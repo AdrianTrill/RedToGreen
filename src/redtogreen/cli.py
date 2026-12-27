@@ -13,6 +13,7 @@ import uvicorn
 
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import build_graph
+from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.model import connect
 from redtogreen.flow.nodes import Services
 from redtogreen.flow.report import write_report
@@ -21,7 +22,7 @@ from redtogreen.flow.state import Outcome, Problem, State
 from redtogreen.github.register import register
 from redtogreen.github.server import create_server
 from redtogreen.github.workflow import parse_workflow
-from redtogreen.gitrepo import GitRepo
+from redtogreen.gitrepo import ORIGINAL, GitRepo
 from redtogreen.settings import ServerSettings, Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -48,9 +49,10 @@ def reproduce(
     workflow: WorkflowOption = CI,
 ) -> None:
     """Repeat a failed CI step in the sandbox and show how it behaves."""
-    with _checkout(repo, revision) as (checkout, _):
+    with _checkout(repo, revision) as (checkout, folder):
         problem = _find(checkout, workflow, job, step)
-        result = reproduce_step(docker.from_env(), checkout.archive(), problem.job, problem.step)
+        sources = with_hooks(checkout, ORIGINAL, folder / "hooks")
+        result = reproduce_step(docker.from_env(), sources, problem.job, problem.step)
     typer.echo(result.example.result.output)
     failures = sum(not attempt.result.passed for attempt in result.attempts)
     typer.echo(f"{step}: {result.behavior} ({failures} of {len(result.attempts)} runs failed)")

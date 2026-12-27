@@ -9,7 +9,7 @@ from redtogreen.flow.budget import Meter, Prices, Spent
 from redtogreen.flow.workbench import ToolInputError, Workbench
 from redtogreen.sandbox import open_sandbox
 from redtogreen.settings import Caps
-from tests.helpers import tar_of
+from tests.helpers import sources_of
 
 pytestmark = pytest.mark.docker
 
@@ -23,7 +23,7 @@ FILES = {
 @pytest.fixture
 def bench(docker_client: DockerClient) -> Iterator[Workbench]:
     meter = Meter(Caps(), Prices(input=0, output=0), Spent())
-    with open_sandbox(docker_client, tar_of(FILES)) as sandbox:
+    with open_sandbox(docker_client, sources_of(FILES)) as sandbox:
         yield Workbench(sandbox, meter)
 
 

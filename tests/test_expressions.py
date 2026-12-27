@@ -22,6 +22,7 @@ CONTEXT = {
         ("startsWith(matrix.os, 'ubuntu')", True),
         ('contains(fromJSON(\'["3.10", "3.11"]\'), matrix.python-version)', True),
         ("format('{0}-{1}', runner.os, 'x')", "Linux-x"),
+        ('fromJSON(\'{"ubuntu-latest": "ubuntu-24.04"}\')[matrix.os]', "ubuntu-24.04"),
         ("'it''s'", "it's"),
         ("1 < 2", True),
         ("null == ''", True),

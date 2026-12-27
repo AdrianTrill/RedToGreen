@@ -7,17 +7,19 @@ import threading
 import time
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 
 from docker import DockerClient
 from docker.errors import APIError, NotFound
 from docker.models.containers import Container
 
 from redtogreen.sandbox.images import python_image
-from redtogreen.sandbox.models import CommandResult, Limits
+from redtogreen.sandbox.models import CommandResult, Limits, Sources
 from redtogreen.sandbox.network import LABEL, PROXY_URL, private_network
 
 HOME = "/home/runner"
 WORKSPACE = "/workspace"
+COPIES = f"{HOME}/github"
 USER_ID = 1001
 KILLED = 137
 GRACE_SECONDS = 5
@@ -34,6 +36,19 @@ ENVIRONMENT = {
     "http_proxy": PROXY_URL,
     "https_proxy": PROXY_URL,
 }
+
+
+FROM_INDEX = r"""
+find / -xdev -name '*.dist-info' -type d ! -path '/usr/*' 2>/dev/null | while read -r folder; do
+    [ -e "$folder/direct_url.json" ] || basename "$folder" .dist-info
+done
+"""
+
+downloaded_packages: ContextVar[set[str] | None] = ContextVar("downloaded_packages", default=None)
+"""If a set is stored here, it collects the packages that sandboxes got from the registry.
+
+The benchmarks use this to notice when a project downloads itself in a later, fixed version.
+"""
 
 
 class SandboxStoppedError(Exception):
@@ -128,12 +143,12 @@ class Sandbox:
 @contextmanager
 def open_sandbox(
     client: DockerClient,
-    project: bytes,
+    sources: Sources,
     *,
     python: str = "3.12",
     limits: Limits | None = None,
 ) -> Iterator[Sandbox]:
-    """Start a container holding `project`, a tar archive, and destroy it afterwards.
+    """Start a container holding a project, and destroy it afterwards.
 
     No folder or socket from the host is mounted: files are copied in instead.
     """
@@ -148,7 +163,7 @@ def open_sandbox(
             auto_remove=True,
             init=True,
             user=str(USER_ID),
-            environment=ENVIRONMENT,
+            environment={**ENVIRONMENT, **sources.env},
             network=network.name,
             labels={LABEL: "sandbox"},
             mem_limit=f"{limits.memory_mb}m",
@@ -161,26 +176,42 @@ def open_sandbox(
         )
         sandbox = Sandbox(client, container, limits)
         try:
-            _unpack(sandbox, project)
+            _unpack(sandbox, sources)
             yield sandbox
+            _note_downloads(sandbox)
         finally:
             sandbox.stop()
 
 
-def _unpack(sandbox: Sandbox, project: bytes) -> None:
-    """Copy the archive in and unpack it as the sandbox user, who then owns the files.
+def _unpack(sandbox: Sandbox, sources: Sources) -> None:
+    """Copy everything in and unpack it as the sandbox user, who then owns the files.
 
     The project becomes a git repository with one commit, because CI and many tools expect one.
     """
-    sandbox.container.put_archive(HOME, _tar_with("project.tar", project))
-    unpacked = sandbox.run(
-        f"tar -xf {HOME}/project.tar -C {WORKSPACE}; rm {HOME}/project.tar;"
+    script = (
         "git config --global user.name runner; git config --global user.email runner@localhost;"
+        f"tar -xf {HOME}/project.tar -C {WORKSPACE}; rm {HOME}/project.tar;"
         "git init --quiet --initial-branch=main; git add --all --force;"
-        "git commit --quiet --allow-empty --message=snapshot"
+        "git commit --quiet --allow-empty --message=snapshot;"
     )
+    sandbox.container.put_archive(HOME, _tar_with("project.tar", sources.files))
+    if sources.github_copies:
+        sandbox.container.put_archive(HOME, _tar_with("copies.tar", sources.github_copies))
+        script += (
+            f"mkdir {COPIES}; tar -xf {HOME}/copies.tar -C {COPIES}; rm {HOME}/copies.tar;"
+            f"git config --global url.{COPIES}/.insteadOf https://github.com/"
+        )
+    unpacked = sandbox.run(script)
     if not unpacked.passed:
-        raise RuntimeError(f"Could not copy the project into the sandbox: {unpacked.output}")
+        raise RuntimeError(f"Could not fill the sandbox: {unpacked.output}")
+
+
+def _note_downloads(sandbox: Sandbox) -> None:
+    """List installed packages that didn't come from a local folder, as "name-version"."""
+    downloads = downloaded_packages.get()
+    if downloads is not None:
+        with suppress(SandboxStoppedError):
+            downloads.update(sandbox.run(FROM_INDEX).output.split())
 
 
 def _tar_with(name: str, content: bytes) -> bytes:
