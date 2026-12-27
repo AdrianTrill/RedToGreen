@@ -1,0 +1,95 @@
+"""Turns the results of a benchmark into tables."""
+
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from statistics import median
+
+from redtogreen.benchmark.attempt import Attempt, System
+from redtogreen.benchmark.stats import mcnemar, wilson_interval
+
+NAMES = {
+    System.REDTOGREEN: "RedToGreen",
+    System.ONE_PROMPT: "One prompt",
+    System.FORMATTERS: "Formatters, no AI",
+}
+
+Results = Mapping[System, Mapping[str, Attempt]]
+
+
+def load_results(folder: Path) -> dict[System, dict[str, Attempt]]:
+    """Read all results of one set of cases, by system and case."""
+    results: dict[System, dict[str, Attempt]] = {}
+    for system in System:
+        attempts = [
+            Attempt.model_validate_json(file.read_text())
+            for file in sorted((folder / system).glob("*.json"))
+        ]
+        if attempts:
+            results[system] = {attempt.case: attempt for attempt in attempts}
+    return results
+
+
+def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
+    """Write one table per group of cases, then the comparison and the flagged runs."""
+    parts: list[str] = []
+    for title, cases in groups.items():
+        rows = [_row(system, results[system], cases) for system in System if system in results]
+        parts.append(f"### {title} ({len(cases)} cases)\n\n{HEADER}\n" + "\n".join(rows))
+    everything = next(iter(groups.values()))
+    parts.append("### Is the difference real?\n\n" + "\n".join(_comparisons(results, everything)))
+    parts.append(_flagged(results, everything))
+    return "\n\n".join(parts) + "\n"
+
+
+HEADER = (
+    "| System | Fixed | 95% interval | Fixed after a second try | Wrong fixes "
+    "| Median time | Cost per case |\n| --- | --- | --- | --- | --- | --- | --- |"
+)
+
+
+def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) -> str:
+    known = [attempts[case] for case in cases]
+    fixed = sum(attempt.fixed_at_once for attempt in known)
+    low, high = wilson_interval(fixed, len(cases))
+    later = sum(attempt.fixed for attempt in known)
+    wrong = sum(attempt.wrong_fix for attempt in known)
+    minutes = median(attempt.spent.seconds for attempt in known) / 60 if known else 0
+    cost = sum(attempt.spent.cost_usd for attempt in known) / max(1, len(known))
+    second = f"{later} ({_percent(later, len(cases))})" if system is System.REDTOGREEN else "-"
+    return (
+        f"| {NAMES[system]} | {fixed} ({_percent(fixed, len(cases))}) | {low:.0%} to {high:.0%} "
+        f"| {second} | {wrong} | {minutes:.1f} min | ${cost:.4f} |"
+    )
+
+
+def _percent(count: int, total: int) -> str:
+    return f"{count / total:.0%}" if total else "-"
+
+
+def _comparisons(results: Results, cases: Sequence[str]) -> list[str]:
+    ours = results.get(System.REDTOGREEN, {})
+    lines: list[str] = []
+    for system in (System.ONE_PROMPT, System.FORMATTERS):
+        if system not in results or not ours:
+            continue
+        theirs = results[system]
+        only_ours = sum(ours[c].fixed_at_once and not theirs[c].fixed_at_once for c in cases)
+        only_theirs = sum(theirs[c].fixed_at_once and not ours[c].fixed_at_once for c in cases)
+        chance = mcnemar(only_ours, only_theirs)
+        lines.append(
+            f"- **{NAMES[system]}:** RedToGreen fixed {only_ours} cases that it didn't, and missed "
+            f"{only_theirs} that it fixed. If both were equally good, a gap this large would show "
+            f"up {chance:.1%} of the time."
+        )
+    return lines
+
+
+def _flagged(results: Results, cases: Sequence[str]) -> str:
+    flagged = [
+        f"- {NAMES[system]}, case {case}: fixed {attempts[case].fixed_at_once}"
+        for system, attempts in results.items()
+        for case in cases
+        if attempts[case].downloaded_itself
+    ]
+    listed = "\n".join(flagged) or "None."
+    return f"### Runs that downloaded the project itself from PyPI\n\n{listed}"

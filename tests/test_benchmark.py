@@ -1,0 +1,216 @@
+"""Tests what the numbers depend on: hidden answers, fair baselines and correct counting."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from docker import DockerClient
+from pydantic import ValidationError
+
+from redtogreen.benchmark.attempt import Attempt, System, Try, downloaded_itself, prepare
+from redtogreen.benchmark.ci_cases import Case
+from redtogreen.benchmark.formatters import fixing_commands, run_formatters
+from redtogreen.benchmark.judge import Conclusion
+from redtogreen.benchmark.one_prompt import ask_once
+from redtogreen.benchmark.report import write_tables
+from redtogreen.benchmark.select import Checked, Verdict, random_order, unsuitable, usable_so_far
+from redtogreen.checks.models import Rejection, Rule
+from redtogreen.flow.budget import Prices
+from redtogreen.flow.nodes import Services
+from redtogreen.sandbox import Limits
+from redtogreen.settings import Caps
+from tests.scripted import ScriptedModel, call
+
+LOG = """\
+##[group]Run {command}
+##[endgroup]
+{output}
+##[error]Process completed with exit code 1.
+"""
+
+
+def _case(demo: Path, branch: str, job: str, command: str, output: str = "") -> Case:
+    show = ["git", "-C", str(demo), "show", f"{branch}:.github/workflows/ci.yml"]
+    parse = ["git", "-C", str(demo), "rev-parse", branch]
+    return Case(
+        id="1",
+        owner="owner",
+        name="demo",
+        commit=subprocess.run(parse, check=True, capture_output=True, text=True).stdout.strip(),
+        workflow_path=".github/workflows/ci.yml",
+        workflow=subprocess.run(show, check=True, capture_output=True, text=True).stdout,
+        logs={job: LOG.format(command=command, output=output)},
+    )
+
+
+@pytest.fixture
+def local(monkeypatch: pytest.MonkeyPatch, demo_repo: Path) -> None:
+    monkeypatch.setattr(Case, "url", str(demo_repo))
+
+
+class TestHiddenAnswers:
+    def test_case_has_no_room_for_an_answer(self, demo_repo: Path) -> None:
+        case = _case(demo_repo, "lint", "lint", "ruff check .")
+
+        with pytest.raises(ValidationError):
+            Case.model_validate({**case.model_dump(), "sha_success": "abc"})
+
+    @pytest.mark.usefixtures("local")
+    def test_project_comes_without_history(self, demo_repo: Path, tmp_path: Path) -> None:
+        case = _case(demo_repo, "lint", "lint", "ruff check .")
+
+        repo, (problem,) = prepare(case, tmp_path)
+
+        folder = tmp_path / f"{case.commit}.git"
+        count = ["git", f"--git-dir={folder}", "rev-list", "--count", "HEAD"]
+        assert subprocess.run(count, capture_output=True, text=True).stdout == "1\n"
+        assert repo.commit != case.commit
+        assert problem.step.label == "Run ruff check ."
+
+
+class TestSelection:
+    def test_order_is_random_but_always_the_same(self) -> None:
+        ids = [str(number) for number in range(100)]
+
+        assert random_order(ids) == random_order(ids[::-1])
+        assert random_order(ids) != ids
+        assert sorted(random_order(ids)) == sorted(ids)
+
+    def test_fast_projects_get_no_advantage(self) -> None:
+        """Case 3 is done, but case 2 comes first and is still open."""
+        checked = {
+            "1": Checked(id="1", verdict=Verdict.USABLE),
+            "3": Checked(id="3", verdict=Verdict.USABLE),
+        }
+
+        assert usable_so_far(["1", "2", "3"], checked) == ["1"]
+
+    def test_unreadable_and_windows_cases_are_ruled_out(self, demo_repo: Path) -> None:
+        case = _case(demo_repo, "lint", "lint", "ruff check .")
+        windows = case.workflow.replace("ubuntu-latest", "windows-latest")
+        special = case.workflow.replace("ubuntu-latest", "self-hosted")
+
+        assert unsuitable(case) is None
+        assert unsuitable(case.model_copy(update={"workflow": windows})) is Verdict.NOT_LINUX
+        assert unsuitable(case.model_copy(update={"workflow": special})) is Verdict.NOT_LINUX
+        assert unsuitable(case.model_copy(update={"logs": {"other": ""}})) is Verdict.UNCLEAR
+        assert unsuitable(case.model_copy(update={"workflow": "a: ["})) is Verdict.UNCLEAR
+
+
+class TestBaselines:
+    @pytest.mark.parametrize(
+        ("script", "expected"),
+        [
+            ("black --check --diff src", ["black src"]),
+            ("isort --check-only . && echo ok", ["isort . && echo ok"]),
+            ("ruff check .", ["ruff check . --fix"]),
+            ("ruff check --fix .", ["ruff check --fix ."]),
+            ("ruff format --check .", ["ruff format ."]),
+            ("poetry run black \\\n  --check .", ["poetry run black    ."]),
+            ("pip install black\npytest\nmypy .", []),
+            ("pre-commit run --all-files", ["pre-commit run --all-files"]),
+        ],
+    )
+    def test_checks_become_fixes(self, script: str, expected: list[str]) -> None:
+        assert fixing_commands(script) == expected
+
+    @pytest.mark.docker
+    @pytest.mark.usefixtures("local")
+    def test_formatters_fix_style_without_a_model(
+        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        repo, problems = prepare(_case(demo_repo, "lint", "lint", "ruff check ."), tmp_path)
+
+        patch, spent = run_formatters(_services(docker_client, tmp_path), repo, problems, Limits())
+
+        assert "-import os" in patch
+        assert "+def is_free(parcel: Parcel, order_cents: int) -> bool:" in patch
+        assert spent.model_calls == 0
+
+    @pytest.mark.docker
+    @pytest.mark.usefixtures("local")
+    def test_one_prompt_sees_the_files_in_the_log(
+        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        output = "/home/runner/work/demo/demo/src/parcels/pricing.py:20: AssertionError"
+        repo, problems = prepare(_case(demo_repo, "code-bug", "test", "pytest", output), tmp_path)
+        edits = [
+            {
+                "path": "src/parcels/pricing.py",
+                "old": "return round(max(",
+                "new": "return ceil(max(",
+            },
+            {"path": "src/parcels/pricing.py", "old": "not in the file", "new": "ignored"},
+            {"path": "NOTE.md", "old": "", "new": "A new file.\n"},
+        ]
+        model = ScriptedModel(answers=[call("Repair", explanation="Round up.", edits=edits)])
+
+        patch, _, spent = ask_once(_services(docker_client, tmp_path, model), repo, problems)
+
+        assert "def billable_kg" in model.asked[0][1].text
+        assert "+    return ceil(max(" in patch
+        assert "+A new file." in patch
+        assert "ignored" not in patch
+        assert spent.model_calls == 1
+
+
+def _services(client: DockerClient, folder: Path, model: ScriptedModel | None = None) -> Services:
+    return Services(
+        docker=client,
+        model=model or ScriptedModel(answers=[]),
+        prices=Prices(input=0, output=0),
+        caps=Caps(),
+        repos=folder,
+    )
+
+
+class TestCounting:
+    def _attempt(self, system: System, case: str, *results: Try) -> Attempt:
+        return Attempt(case=case, system=system, outcome="", tries=list(results))
+
+    def test_only_the_real_check_counts(self) -> None:
+        passed = Try(patch="x", passes_sandbox=True, conclusion=Conclusion.PASSED)
+        failed = Try(patch="x", passes_sandbox=True, conclusion=Conclusion.FAILED)
+        cheated = passed.model_copy(
+            update={"broken_rules": [Rejection(rule=Rule.TEST_DELETED, detail="")]}
+        )
+
+        wrong_then_right = self._attempt(System.REDTOGREEN, "1", failed, passed)
+        assert (wrong_then_right.fixed_at_once, wrong_then_right.fixed) == (False, True)
+        assert wrong_then_right.wrong_fix
+        assert not self._attempt(System.ONE_PROMPT, "1", cheated).fixed
+        assert not self._attempt(System.ONE_PROMPT, "1").wrong_fix
+
+    def test_tables_compare_the_same_cases(self) -> None:
+        passed = Try(patch="x", passes_sandbox=True, conclusion=Conclusion.PASSED)
+        results = {
+            System.REDTOGREEN: {
+                case: self._attempt(System.REDTOGREEN, case, passed) for case in "123"
+            },
+            System.ONE_PROMPT: {
+                "1": self._attempt(System.ONE_PROMPT, "1", passed),
+                "2": self._attempt(System.ONE_PROMPT, "2"),
+                "3": self._attempt(System.ONE_PROMPT, "3"),
+            },
+        }
+
+        tables = write_tables(results, {"All cases": ["1", "2", "3"]})
+
+        assert "| RedToGreen | 3 (100%) | 44% to 100% |" in tables
+        assert "| One prompt | 1 (33%) | 6% to 79% |" in tables
+        assert "RedToGreen fixed 2 cases that it didn't, and missed 0" in tables
+
+
+@pytest.mark.parametrize(
+    ("packages", "commands", "expected"),
+    [
+        ({"my_project-2.0"}, [], True),
+        ({"my_project_plugin-2.0", "pytest-9.2.0"}, [], False),
+        (set(), ["pip download my-project==2.0"], True),
+        (set(), ["pip install -e .", "pytest tests/my-project"], False),
+    ],
+)
+def test_project_that_downloads_itself_is_noticed(
+    packages: set[str], commands: list[str], expected: bool
+) -> None:
+    assert downloaded_itself("my-project", packages, commands) is expected

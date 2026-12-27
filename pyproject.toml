@@ -24,6 +24,7 @@ dependencies = [
 
 [project.scripts]
 redtogreen = "redtogreen.cli:app"
+redtogreen-benchmark = "redtogreen.benchmark.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
@@ -43,12 +44,19 @@ packages = ["redtogreen", "tests"]
 mypy_path = ["src", "."]
 explicit_package_bases = true
 
+[[tool.mypy.overrides]]
+module = "pyarrow.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
 markers = ["docker: needs a running Docker daemon"]
 
 [dependency-groups]
+benchmark = [
+    "pyarrow>=27.0.0",
+]
 dev = [
     "mypy>=2.5.0",
     "pytest>=9.2.0",
@@ -56,3 +64,6 @@ dev = [
     "types-docker>=7.2.0.20261219",
     "types-pyyaml>=6.0.12.20261226",
 ]
+
+[tool.uv]
+default-groups = ["dev", "benchmark"]

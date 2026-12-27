@@ -1,0 +1,102 @@
+"""The simplest way to use the model: one question with the log and the files it names."""
+
+import re
+import time
+
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from pydantic import BaseModel, ValidationError
+
+from redtogreen.flow.budget import Meter, Spent
+from redtogreen.flow.nodes import Services
+from redtogreen.flow.state import Problem
+from redtogreen.flow.text import excerpt, untrusted
+from redtogreen.gitrepo import ORIGINAL, GitError, GitRepo
+
+MAX_LOG = 40_000
+MAX_FILE = 20_000
+MAX_FILES = 12
+FILE_NAME = re.compile(r"[\w./-]+\.(?:py|pyi|toml|cfg|ini|txt|ya?ml|json|md|rst)\b")
+WORK_FOLDER = re.compile(r"/home/runner/work/[^/]+/[^/]+/")
+
+TASK = """\
+You repair Python projects whose CI run failed. You see the failed commands, their logs and the
+files that the logs mention. Answer by calling the Repair tool once, with the smallest change that
+makes CI pass. Don't delete or skip tests, and don't change workflow files."""
+
+
+class Edit(BaseModel):
+    path: str
+    old: str
+    """Text that occurs exactly once in the file. Empty to create a new file."""
+    new: str
+
+
+class Repair(BaseModel):
+    """Change the project so that CI passes."""
+
+    explanation: str
+    edits: list[Edit]
+
+
+def ask_once(services: Services, repo: GitRepo, problems: list[Problem]) -> tuple[str, str, Spent]:
+    """Return a patch, what the model said about it, and what it cost."""
+    started = time.monotonic()
+    meter = Meter(services.caps, services.prices, Spent())
+    answer = services.model.bind_tools([Repair]).invoke(
+        [SystemMessage(TASK), HumanMessage(_question(repo, problems))]
+    )
+    if isinstance(answer, AIMessage):
+        meter.record(answer)
+    spent = meter.spent.model_copy(update={"seconds": time.monotonic() - started})
+    try:
+        repair = Repair.model_validate(answer.tool_calls[0]["args"])
+    except (AttributeError, IndexError, ValidationError):
+        return "", "The model gave no usable answer.", spent
+    return _apply(repo, repair.edits), repair.explanation, spent
+
+
+def _question(repo: GitRepo, problems: list[Problem]) -> str:
+    share = MAX_LOG // max(1, len(problems))
+    parts: list[str] = []
+    for problem in problems:
+        parts.append(f"The step {problem.step.label!r} of the job {problem.job.id!r} failed.")
+        parts.append(untrusted("command", problem.step.command or ""))
+        parts.append(untrusted("ci-log", excerpt(problem.log, share)))
+    for path, text in _mentioned_files(repo, "\n".join(problem.log for problem in problems)):
+        parts.append(f"File {path}:\n{untrusted('file', excerpt(text, MAX_FILE))}")
+    return "\n\n".join(parts)
+
+
+def _mentioned_files(repo: GitRepo, log: str) -> list[tuple[str, str]]:
+    """Return the project's files that a log names, those mentioned first come first."""
+    names = dict.fromkeys(
+        name.removeprefix("./") for name in FILE_NAME.findall(WORK_FOLDER.sub("", log))
+    )
+    files: list[tuple[str, str]] = []
+    for name in names:
+        try:
+            files.append((name, repo.read(name)))
+        except (GitError, UnicodeDecodeError):
+            continue
+        if len(files) == MAX_FILES:
+            break
+    return files
+
+
+def _apply(repo: GitRepo, edits: list[Edit]) -> str:
+    """Turn the edits into a patch. An edit that doesn't fit is left out."""
+    changed: dict[str, str] = {}
+    for edit in edits:
+        try:
+            text = changed.get(edit.path) or repo.read(edit.path)
+        except (GitError, UnicodeDecodeError):
+            text = ""
+        if not text and not edit.old:
+            changed[edit.path] = edit.new
+        elif edit.old and text.count(edit.old) == 1:
+            changed[edit.path] = text.replace(edit.old, edit.new)
+    try:
+        tree = repo.replace(ORIGINAL, {path: text.encode() for path, text in changed.items()})
+    except GitError:
+        return ""
+    return repo.diff(tree)
