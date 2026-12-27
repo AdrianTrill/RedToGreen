@@ -97,15 +97,14 @@ def run_cases(
 
 @ci.command("report")
 def report_cases(split: Annotated[Split, typer.Option(help="Which cases to report on.")]) -> None:
-    """Write the tables for the cases that all systems have finished."""
-    answers, results = load_answers(DATASET), load_results(CI_RESULTS / split)
-    finished = [case for case in _chosen(split) if all(case in done for done in results.values())]
+    """Write the tables, once every case has a result."""
+    answers, cases = load_answers(DATASET), _chosen(split)
     groups = {
-        "All cases": finished,
-        "Only formatting or linting": [case for case in finished if answers[case].only_style],
-        "Everything else": [case for case in finished if not answers[case].only_style],
+        "All cases": cases,
+        "Only formatting or linting": [case for case in cases if answers[case].only_style],
+        "Everything else": [case for case in cases if not answers[case].only_style],
     }
-    text = write_tables(results, groups)
+    text = write_tables(load_results(CI_RESULTS / split), groups)
     (CI_RESULTS / split / "README.md").write_text(f"# CI-REPAIR-BENCH: {split} cases\n\n{text}")
     typer.echo(text)
 
@@ -129,11 +128,9 @@ def run_tasks(
 
 @issues.command("report")
 def report_tasks() -> None:
-    """Write the tables for the tasks that all systems have finished."""
-    results = load_results(ISSUE_RESULTS)
-    usable = IssueBenchmark(DATA, ISSUE_RESULTS).usable
-    finished = [task for task in usable if all(task in done for done in results.values())]
-    text = write_tables(results, {"All tasks": finished})
+    """Write the tables, once every task has a result."""
+    tasks = IssueBenchmark(DATA, ISSUE_RESULTS).usable
+    text = write_tables(load_results(ISSUE_RESULTS), {"All tasks": tasks})
     (ISSUE_RESULTS / "README.md").write_text(f"# SWE-rebench, July 2026\n\n{text}")
     typer.echo(text)
 

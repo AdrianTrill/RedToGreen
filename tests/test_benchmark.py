@@ -13,7 +13,7 @@ from githubkit.exception import RateLimitExceeded
 from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
-from redtogreen.benchmark.attempt import Attempt, System, Try, prepare
+from redtogreen.benchmark.attempt import Attempt, System, Try, is_open, prepare, save
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.forks import Forks, ProjectGoneError
 from redtogreen.benchmark.formatters import (
@@ -305,6 +305,10 @@ def _services(client: DockerClient, folder: Path, model: ScriptedModel | None = 
     )
 
 
+def _crash() -> Attempt:
+    raise RuntimeError("a bug, or an outage")
+
+
 class TestCounting:
     def _attempt(self, system: System, case: str, *results: Try) -> Attempt:
         return Attempt(case=case, system=system, outcome="", tries=list(results))
@@ -340,3 +344,27 @@ class TestCounting:
         assert "| RedToGreen | 3 (100%) | 44% to 100% |" in tables
         assert "| One prompt | 1 (33%) | 6% to 79% |" in tables
         assert "RedToGreen fixed 2 cases that it didn't, and missed 0" in tables
+        del results[System.ONE_PROMPT]["3"]
+        with pytest.raises(ValueError, match="no result yet: one-prompt 3"):
+            write_tables(results, {"All cases": ["1", "2", "3"]})
+
+    def test_crash_counts_as_not_fixed_after_three_tries(self, tmp_path: Path) -> None:
+        file = tmp_path / "1.json"
+
+        for _ in range(3):
+            assert is_open(file)
+            save(file, "1", System.REDTOGREEN, _crash)
+
+        assert not is_open(file)
+        saved = Attempt.model_validate_json(file.read_text())
+        assert (saved.outcome, saved.fixed) == ("crashed: RuntimeError", False)
+
+    def test_case_that_crashed_can_still_be_fixed(self, tmp_path: Path) -> None:
+        file = tmp_path / "1.json"
+        save(file, "1", System.REDTOGREEN, _crash)
+        passed = Try(patch="x", passes_sandbox=True, conclusion=Conclusion.PASSED)
+
+        save(file, "1", System.REDTOGREEN, lambda: self._attempt(System.REDTOGREEN, "1", passed))
+
+        assert Attempt.model_validate_json(file.read_text()).fixed
+        assert not is_open(file)

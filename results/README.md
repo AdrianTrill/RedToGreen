@@ -8,6 +8,8 @@ These rules were written and committed before the final tests were run.
 
 **What counts as fixed.** The real check passes, and the patch doesn't break a rule, for example by deleting a test. A case without a patch counts as not fixed.
 
+**Crashes.** The network, GitHub or the model can fail for a while, so a case is repeated if a system crashes. If that happens three times, it counts as not fixed. No case is left out.
+
 **Wrong fixes** are patches that a system handed in as a solution, but that fail the real check.
 
 **No looking up the solution.** Projects often publish the fix in a later release. In an early trial, the agent downloaded the next release from PyPI and copied the fix. So its command tool now refuses to download the project itself. Some projects still get their own release in another way, for example through their own setup steps. Those runs are listed below the results.
@@ -36,7 +38,7 @@ These rules were written and committed before the final tests were run.
 
 **The systems**
 
-- *RedToGreen* runs the same code as the App. It only pushes to a fork instead of opening a pull request.
+- *RedToGreen* runs the same code as the App. It only pushes to a fork instead of opening a pull request. Its patches have to pass in the sandbox first. The only exception is a step that needs something the sandbox doesn't have, such as Docker. Then every error from CI must be gone, and the agent has to explain the rest.
 - *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention. If the model doesn't give a usable answer, it is asked once more.
 - *Formatters, no AI* runs the project's own formatters and linters so that they fix what they can.
 

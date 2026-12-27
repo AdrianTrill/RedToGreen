@@ -1,13 +1,12 @@
 """Lets a system work on the cases of benchmark 1 and has every patch checked by the real CI."""
 
 import contextlib
-import logging
 import tempfile
 import time
-from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 
 from langchain_core.runnables import RunnableConfig
@@ -15,12 +14,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.types import Command
 
-from redtogreen.benchmark.attempt import (
-    Attempt,
-    System,
-    Try,
-    prepare,
-)
+from redtogreen.benchmark.attempt import Attempt, System, Try, is_open, prepare, save
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.formatters import run_formatters
 from redtogreen.benchmark.judge import Conclusion, Judge
@@ -37,8 +31,6 @@ from redtogreen.github.logs import until_failure
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import Limits
 from redtogreen.sandbox.container import downloaded_packages
-
-log = logging.getLogger(__name__)
 
 POLL_SECONDS = 30
 LONGEST_CI = timedelta(hours=2)
@@ -73,7 +65,7 @@ class CiBenchmark:
         """Everything that happened in a run, to learn from. Too large to publish."""
 
     def run(self, system: System, cases: list[Case], at_once: int) -> None:
-        """Work on all cases that have no result yet."""
+        """Work on all cases that have no result yet, or that crashed."""
         folder = self._results / system
         folder.mkdir(parents=True, exist_ok=True)
         run_one = {
@@ -81,23 +73,16 @@ class CiBenchmark:
             System.ONE_PROMPT: self._one_prompt,
             System.FORMATTERS: self._formatters,
         }[system]
-        open_cases = [case for case in cases if not (folder / f"{case.id}.json").exists()]
-        with ThreadPoolExecutor(max_workers=at_once) as pool:
-            for case in open_cases:
-                pool.submit(self._save, folder / f"{case.id}.json", case, run_one)
 
-    def _save(self, file: Path, case: Case, run_one: Callable[[Case, Path], Attempt]) -> None:
-        """Save a result. After an error there is none, so the next run tries the case again."""
-        with tempfile.TemporaryDirectory() as folder:
-            try:
-                attempt = run_one(case, Path(folder))
-            except Exception:
-                log.exception("case %s was interrupted", case.id)
-                return
-        file.write_text(attempt.model_dump_json(indent=2) + "\n")
-        log.info(
-            "%s, case %s: %s, fixed: %s", attempt.system, case.id, attempt.outcome, attempt.fixed
-        )
+        def run_in_new_folder(case: Case) -> Attempt:
+            with tempfile.TemporaryDirectory() as work:
+                return run_one(case, Path(work))
+
+        with ThreadPoolExecutor(max_workers=at_once) as pool:
+            for case in cases:
+                file = folder / f"{case.id}.json"
+                if is_open(file):
+                    pool.submit(save, file, case.id, system, partial(run_in_new_folder, case))
 
     def _redtogreen(self, case: Case, folder: Path) -> Attempt:
         """Run the same graph as the App, with a fork in place of the pull request."""

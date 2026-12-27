@@ -33,6 +33,15 @@ def load_results(folder: Path) -> dict[System, dict[str, Attempt]]:
 
 def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
     """Write one table per group of cases, then the comparison and the flagged runs."""
+    missing = [
+        f"{system} {case}"
+        for system, attempts in results.items()
+        for cases in groups.values()
+        for case in cases
+        if case not in attempts
+    ]
+    if missing:
+        raise ValueError(f"These cases have no result yet: {', '.join(dict.fromkeys(missing))}")
     parts = [
         f"### {title} ({len(cases)})\n\n{_table(results, cases)}" for title, cases in groups.items()
     ]

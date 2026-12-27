@@ -5,11 +5,12 @@ import logging
 import shutil
 import subprocess
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 
 from pydantic import BaseModel
 
-from redtogreen.benchmark.attempt import Attempt, Solution, System, Try
+from redtogreen.benchmark.attempt import Attempt, Solution, System, Try, is_open, save
 from redtogreen.benchmark.judge import Conclusion
 
 log = logging.getLogger(__name__)
@@ -107,16 +108,17 @@ class IssueBenchmark:
             log.info("%s: %s", task, verdict)
 
     def run(self, system: System, tasks: list[str]) -> None:
-        """Let a system work on all tasks that have no result yet."""
+        """Let a system work on all tasks that have no result yet, or that crashed."""
         folder = self._results / system
         folder.mkdir(parents=True, exist_ok=True)
+
+        def run_one(task: str) -> Attempt:
+            return _to_attempt(task, system, self._run(task, AGENTS[system]))
+
         for task in tasks:
             file = folder / f"{task}.json"
-            if file.exists():
-                continue
-            attempt = _to_attempt(task, system, self._run(task, AGENTS[system]))
-            file.write_text(attempt.model_dump_json(indent=2) + "\n")
-            log.info("%s, %s: %s, fixed: %s", system, task, attempt.outcome, attempt.fixed)
+            if is_open(file):
+                save(file, task, system, partial(run_one, task))
 
     def _checked(self) -> list[CheckedTask]:
         if not self._checked_file.exists():
