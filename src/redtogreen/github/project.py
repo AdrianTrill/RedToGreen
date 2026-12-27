@@ -24,9 +24,15 @@ class Project:
         self._github = github
         self._owner, self._name = repository.split("/")
 
-    def newest_commit(self, branch: str) -> str:
-        branch_data = self._github.rest.repos.get_branch(self._owner, self._name, branch)
-        return branch_data.parsed_data.commit.sha
+    def newest_commit(self, branch: str) -> str | None:
+        """Return the commit that a branch points to, or None if the branch is gone."""
+        try:
+            found = self._github.rest.repos.get_branch(self._owner, self._name, branch)
+        except RequestFailed as error:
+            if error.response.status_code == MISSING:
+                return None
+            raise
+        return found.parsed_data.commit.sha
 
     def failed_logs(self, run: int) -> dict[str, str]:
         """Return the logs of all failed jobs, by the name that GitHub shows."""

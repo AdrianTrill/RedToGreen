@@ -103,7 +103,10 @@ class FakeGitHub:
 
         @app.get(REPO + "/branches/{branch}")
         def read_branch(branch: str) -> dict[str, Any]:
-            commit = example(models.Commit, sha=self.git("rev-parse", branch))
+            found = self.git("for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}")
+            if not found:
+                raise HTTPException(404)
+            commit = example(models.Commit, sha=found)
             return example(models.BranchWithProtection, name=branch, commit=commit)
 
         @app.post(REPO + "/git/blobs", status_code=201)

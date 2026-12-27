@@ -86,8 +86,9 @@ class Worker:
         """Tell people that nothing more will come, in case GitHub itself isn't the problem."""
         with suppress(GitHubException):
             project = self._app.project(run.start.installation, run.start.repository)
-            commit = _failed_commit(run.start, project)
-            project.comment(BROKEN, _origin(run.start).thread, commit)
+            commit = _commit_to_work_on(run.start, project)
+            if commit:
+                project.comment(BROKEN, _origin(run.start).thread, commit)
 
     def _continue(self, run: Run) -> None:
         """Start the run, or go on from the last step that was saved."""
@@ -95,7 +96,11 @@ class Worker:
         saved = self._graph.get_state(config)
         state = State.model_validate(saved.values) if saved.values else None
         project = self._app.project(run.start.installation, run.start.repository)
-        commit = state.commit if state else _failed_commit(run.start, project)
+        commit = state.commit if state else _commit_to_work_on(run.start, project)
+        if commit is None:
+            log.info("run %s is out of date", run.id)
+            self._store.finish(run.id)
+            return
         log.info("run %s %s", run.id, "goes on" if state else "starts")
         with self._services(run.start, project, commit, self._folder / run.id) as services:
             if state is None:
@@ -156,8 +161,14 @@ class Worker:
         return CiResult(status="passed" if passed else "failed", logs=text)
 
 
-def _failed_commit(start: Start, project: Project) -> str:
-    return start.commit if isinstance(start, FailedRun) else project.newest_commit(start.branch)
+def _commit_to_work_on(start: Start, project: Project) -> str | None:
+    """Return the newest commit of the branch, or None if it isn't the one that failed.
+
+    Then somebody has moved on in the meantime, and may have fixed the problem already.
+    """
+    newest = project.newest_commit(start.branch)
+    outdated = isinstance(start, FailedRun) and newest != start.commit
+    return None if outdated else newest
 
 
 def _origin(start: Start) -> Origin:

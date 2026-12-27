@@ -399,12 +399,27 @@ class TestRuns:
 
         assert store.statuses() == {RUN_ID: Status.WAITING}
 
+    @pytest.mark.parametrize("what_happened", ["new commit", "deleted"])
+    def test_branch_that_has_moved_on_is_left_alone(
+        self, github: FakeGitHub, store: Store, new_worker: NewWorker, what_happened: str
+    ) -> None:
+        _start(github, store)
+        if what_happened == "deleted":
+            github.git("update-ref", "-d", "refs/heads/code-bug")
+        else:
+            github.git("update-ref", "refs/heads/code-bug", github.git("rev-parse", "main"))
+
+        assert new_worker([]).work_once()
+
+        assert store.statuses() == {RUN_ID: Status.DONE}
+        assert github.comments == []
+        assert github.pull_requests == []
+
     def test_run_that_keeps_failing_pauses_between_tries_and_is_given_up(
         self, github: FakeGitHub, store: Store, new_worker: NewWorker, database: str
     ) -> None:
+        """The scripted model has no answers, as if its server was down for a long time."""
         _start(github, store)
-        github.git("update-ref", "-d", "refs/heads/code-bug")
-        github.git("gc", "--quiet", "--prune=now")
 
         for _ in range(MAX_TRIES):
             assert github.comments == []
