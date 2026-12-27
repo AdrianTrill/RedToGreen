@@ -6,6 +6,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir --root-user-action=ignore uv==0.14.0
 
+# GitHub's machines have Node.js as well. The type checker pyright needs it.
+COPY --from=node:24-trixie-slim /usr/local/bin/node /usr/local/bin/node
+
 # The same user ID as GitHub's Linux runners.
 RUN useradd --create-home --uid 1001 runner \
     && install --directory --owner=runner --group=runner /workspace
