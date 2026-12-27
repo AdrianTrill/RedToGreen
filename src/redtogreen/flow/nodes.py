@@ -76,9 +76,8 @@ def fix(state: State, services: Services, meter: Meter) -> Update:
     task = prompts.fix_task(state.fixable)
     with services.sandboxes.open(sources, python=python, limits=limits) as sandbox:
         for problem in state.fixable:
-            for step in problem.job.steps:
-                if step.command is not None and step.number < problem.step.number:
-                    run_step(sandbox, step, limits.command_seconds)
+            for step in problem.job.preparation(before=problem.step.number):
+                run_step(sandbox, step, limits.command_seconds)
         earlier = state.proposal.patch if state.proposal else ""
         bench = Workbench(sandbox, meter, earlier, services.refuse)
         proposal, conversation = work_on_fix(

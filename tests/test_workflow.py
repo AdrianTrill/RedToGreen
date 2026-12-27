@@ -79,6 +79,22 @@ def test_values_are_filled_in() -> None:
     assert (step.folder, job.step(4).folder) == ("backend", "tools")
 
 
+def test_running_the_tests_is_not_part_of_the_preparation() -> None:
+    workflow = parse_workflow("""
+jobs:
+  test:
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install tox pytest
+      - run: tox -e py
+      - run: tox -e style
+""")
+
+    job = workflow.runnable("test", {})
+
+    assert [step.command for step in job.preparation(before=3)] == ["pip install tox pytest"]
+
+
 def test_test_suite_is_found_but_not_its_installation() -> None:
     found = [
         (job.id, step.number) for job, step in suite_steps([parse_workflow(WORKFLOW)], ["lint"])

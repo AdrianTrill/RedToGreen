@@ -41,9 +41,8 @@ def run_formatters(
     sources = with_hooks(repo, repo.original_tree, services.cache)
     with services.sandboxes.open(sources, python=python, limits=limits) as sandbox:
         for problem in problems:
-            for step in problem.job.steps:
-                if step.command is not None and step.number < problem.step.number:
-                    run_step(sandbox, step, limits.command_seconds)
+            for step in problem.job.preparation(before=problem.step.number):
+                run_step(sandbox, step, limits.command_seconds)
         bench = Workbench(sandbox, meter)
         for problem in problems:
             _fix_with_tools(sandbox, repo, problem)

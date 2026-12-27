@@ -74,7 +74,7 @@ def _prepared_job(services: Services, repo: GitRepo) -> RunnableJob:
             id="issue", name="issue", python="3.12", runner="ubuntu-latest", steps=[]
         )
     job, suite = found
-    setup = [step for step in job.steps if step.number < suite.number and step.command is not None]
+    setup = job.preparation(before=suite.number)
     return job.model_copy(update={"id": "issue", "name": "issue", "steps": setup})
 
 

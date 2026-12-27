@@ -78,6 +78,14 @@ class RunnableJob(BaseModel):
     def step(self, number: int) -> RunnableStep:
         return next(step for step in self.steps if step.number == number)
 
+    def preparation(self, before: int) -> list[RunnableStep]:
+        """The commands that set everything up for a step. Running the tests isn't part of that."""
+        return [
+            step
+            for step in self.steps
+            if step.number < before and step.command is not None and not step.runs_tests
+        ]
+
 
 class Workflow(BaseModel):
     env: dict[str, Any] = Field(default_factory=dict)

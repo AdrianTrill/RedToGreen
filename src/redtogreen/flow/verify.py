@@ -40,7 +40,7 @@ def verify(
     suite_after: StepRun | None = None
     finished: list[tuple[RunnableJob, dict[int, StepRun]]] = []
     for problem in problems:
-        runs = _run_job(sandboxes, sources, problem.job, limits())
+        runs = _run_job(sandboxes, sources, problem, limits())
         check = runs[problem.step.number]
         checks.append(check)
         broken_here = _broken(problem, runs)
@@ -67,13 +67,15 @@ def verify(
 
 
 def _run_job(
-    sandboxes: Sandboxes, sources: Sources, job: RunnableJob, limits: Limits
+    sandboxes: Sandboxes, sources: Sources, problem: Problem, limits: Limits
 ) -> dict[int, StepRun]:
-    with sandboxes.open(sources, python=job.python, limits=limits) as sandbox:
+    too_slow = problem.reproduction.too_slow if problem.reproduction else set()
+    with sandboxes.open(sources, python=problem.job.python, limits=limits) as sandbox:
         return {
             step.number: run_step(sandbox, step, limits.command_seconds)
-            for step in job.steps
+            for step in problem.job.steps
             if step.command is not None
+            and (step.number == problem.step.number or step.label not in too_slow)
         }
 
 

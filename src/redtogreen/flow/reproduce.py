@@ -37,6 +37,11 @@ class Reproduction(BaseModel):
         return Behavior.FAILS if outcomes == {True} else Behavior.PASSES
 
     @property
+    def too_slow(self) -> set[str]:
+        """The other steps that didn't finish in time. Repeating them would only cost time."""
+        return {run.step for run in [*self.setup, *self.later] if run.result.timed_out}
+
+    @property
     def example(self) -> StepRun:
         """A failed attempt, or the last one if none failed."""
         failed = (attempt for attempt in self.attempts if attempt.shows(self.failed_tests))
