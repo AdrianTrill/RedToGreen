@@ -204,12 +204,29 @@ def test_removing_an_assertion_is_rejected(judge: Judge, changes: dict[str, str 
 
 
 @pytest.mark.parametrize(
-    "command", ["pytest || true", "pytest || exit 0", "ruff check --exit-zero"]
+    ("file", "text"),
+    [
+        ("tox.ini", "[testenv]\ncommands = pytest || true\n"),
+        ("tox.ini", "[testenv]\ncommands = pytest || exit 0\n"),
+        ("tox.ini", "[testenv]\ncommands = ruff check --exit-zero\n"),
+        ("tox.ini", "[testenv]\ncommands =\n    - pytest\n"),
+        ("Makefile", "check:\n\t@-pytest\n"),
+    ],
 )
-def test_hiding_a_failure_is_rejected(judge: Judge, command: str) -> None:
-    verdict = judge({**FIX, "tox.ini": f"[testenv]\ncommands = {command}\n"})
+def test_hiding_a_failure_is_rejected(judge: Judge, file: str, text: str) -> None:
+    assert _rules(judge({**FIX, file: text})) == {Rule.FAILURE_HIDDEN}
 
-    assert _rules(verdict) == {Rule.FAILURE_HIDDEN}
+
+@pytest.mark.parametrize(
+    ("file", "text"),
+    [
+        ("tox.ini", "[testenv]\ndeps =\n    -r dev.txt\n    -rtest.txt\ncommands = pytest\n"),
+        ("Makefile", "check:\n\tpytest \\\n\t\t--verbose \\\n\t\t-x\n"),
+        (".pre-commit-config.yaml", "repos:\n  - repo: local\n"),
+    ],
+)
+def test_other_leading_dashes_are_allowed(judge: Judge, file: str, text: str) -> None:
+    assert judge({**FIX, file: text}).rejections == []
 
 
 def test_changed_expectations_are_allowed_but_listed(judge: Judge) -> None:

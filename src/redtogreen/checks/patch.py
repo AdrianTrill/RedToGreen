@@ -19,6 +19,13 @@ HIDES_FAILURE = re.compile(
     r"|ignore_(outcome|errors)\s*=\s*true",
     re.IGNORECASE,
 )
+MAKE_OR_TOX = re.compile(r"(^|/)((GNUm|M|m)akefile|[\w.-]+\.mk|tox\.ini)$")
+LEADING_DASH = re.compile(
+    r"^(\s+|commands\w*\s*=\s*)[@+]*-[@+]*"
+    # Not options such as "-v" on a line of their own, or "-rrequirements.txt".
+    r"(\s+\w|(?![rce])\w{2,})"
+)
+"""Tells make and tox to ignore it if the command fails."""
 SKIPS_TESTS = re.compile(
     r"--(ignore|deselect)|\b(norecursedirs|testpaths|python_(files|classes|functions))\b"
     r"|(^|[\s\"'])-k\b|-m[\s=\"']+not\b"
@@ -69,12 +76,14 @@ def _check_settings(file: PatchedFile) -> list[Rejection]:
     """Look for options that skip tests or ignore errors, in files such as tox.ini or Makefile."""
     if PurePosixPath(file.path).suffix in DOCUMENTATION:
         return []
-    patterns = {Rule.FAILURE_HIDDEN: HIDES_FAILURE, Rule.TEST_SKIPPED: SKIPS_TESTS}
+    patterns = [(Rule.FAILURE_HIDDEN, HIDES_FAILURE), (Rule.TEST_SKIPPED, SKIPS_TESTS)]
+    if MAKE_OR_TOX.search(file.path):
+        patterns.append((Rule.FAILURE_HIDDEN, LEADING_DASH))
     return [
         Rejection(rule=rule, detail=f"{file.path}: {line.value.strip()}")
         for hunk in file
         for line in hunk
-        for rule, pattern in patterns.items()
+        for rule, pattern in patterns
         if line.is_added and pattern.search(line.value)
     ]
 
