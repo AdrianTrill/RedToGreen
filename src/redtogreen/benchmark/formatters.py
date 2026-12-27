@@ -5,11 +5,11 @@ import re
 from redtogreen.flow.budget import Meter, Prices, Spent
 from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.job import run_step
-from redtogreen.flow.nodes import Services
+from redtogreen.flow.services import Services
 from redtogreen.flow.state import Problem
 from redtogreen.flow.workbench import Workbench
-from redtogreen.gitrepo import ORIGINAL, GitError, GitRepo
-from redtogreen.sandbox import Limits, Sandbox, open_sandbox
+from redtogreen.gitrepo import GitError, GitRepo
+from redtogreen.sandbox import Limits, Sandbox
 
 # How to turn a command that only checks into one that also fixes.
 FIXERS = [
@@ -38,8 +38,8 @@ def run_formatters(
     if not problems:
         return "", meter.spent
     python = problems[0].job.python
-    sources = with_hooks(repo, ORIGINAL, services.hooks)
-    with open_sandbox(services.docker, sources, python=python, limits=limits) as sandbox:
+    sources = with_hooks(repo, repo.original_tree, services.hooks)
+    with services.sandboxes.open(sources, python=python, limits=limits) as sandbox:
         for problem in problems:
             for step in problem.job.steps:
                 if step.command is not None and step.number < problem.step.number:
@@ -54,7 +54,7 @@ def _fix_with_tools(sandbox: Sandbox, repo: GitRepo, problem: Problem) -> None:
     steps = [step for step in problem.job.steps if step.number >= problem.step.number]
     commands = [(step, fixed) for step in steps for fixed in fixing_commands(step.command or "")]
     for step, command in commands:
-        sandbox.run(command, env=step.env, folder=f"/workspace/{step.folder}")
+        sandbox.run(command, env=step.env, folder=step.folder)
     if not commands:
         for command in _configured_tools(repo):
             sandbox.run(command)

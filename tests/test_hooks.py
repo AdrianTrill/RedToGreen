@@ -8,7 +8,7 @@ from docker import DockerClient
 
 from redtogreen.flow.hooks import CONFIG, with_hooks
 from redtogreen.github.workflow import parse_workflow
-from redtogreen.gitrepo import ORIGINAL, GitError, GitRepo
+from redtogreen.gitrepo import GitError, GitRepo
 from redtogreen.sandbox import open_sandbox
 
 HOOKS = """
@@ -36,7 +36,8 @@ def _project(folder: Path, config: str) -> GitRepo:
 
 @pytest.mark.docker
 def test_checks_run_without_access_to_github(docker_client: DockerClient, tmp_path: Path) -> None:
-    sources = with_hooks(_project(tmp_path, HOOKS), ORIGINAL, tmp_path / "cache")
+    repo = _project(tmp_path, HOOKS)
+    sources = with_hooks(repo, repo.original_tree, tmp_path / "cache")
 
     with open_sandbox(docker_client, sources) as sandbox:
         assert not sandbox.run("curl -s -m 5 https://github.com").passed
@@ -66,7 +67,7 @@ def test_only_plain_github_addresses_are_downloaded(
     repo = _project(tmp_path, f"repos: [{{repo: '{url}', rev: '{revision}', hooks: []}}]")
     monkeypatch.setattr(GitRepo, "open", lambda *_: pytest.fail("this must not be downloaded"))
 
-    assert with_hooks(repo, ORIGINAL, tmp_path / "cache").github_copies == b""
+    assert with_hooks(repo, repo.original_tree, tmp_path / "cache").github_copies == b""
 
 
 def test_names_that_look_like_options_are_refused(tmp_path: Path) -> None:

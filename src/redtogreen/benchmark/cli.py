@@ -12,15 +12,21 @@ import typer
 from githubkit import GitHub
 
 from redtogreen.benchmark.attempt import System
-from redtogreen.benchmark.ci_cases import download, load_answers, load_cases
+from redtogreen.benchmark.ci_cases import (
+    download,
+    load_answers,
+    load_cases,
+    with_todays_logs,
+)
 from redtogreen.benchmark.ci_run import CiBenchmark
 from redtogreen.benchmark.forks import Forks
 from redtogreen.benchmark.judge import Judge
 from redtogreen.benchmark.report import load_results, write_tables
-from redtogreen.benchmark.select import DEVELOPMENT, SEED, Selection
+from redtogreen.benchmark.select import Selection
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.model import connect
-from redtogreen.flow.nodes import Services
+from redtogreen.flow.services import Services
+from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -53,14 +59,8 @@ def select(organization: Organization = "redtogreen-bench") -> None:
     selection = Selection(
         load_cases(DATASET), load_answers(DATASET), _judge(organization), RESULTS, DATA
     )
-    usable = selection.run()
-    chosen = {
-        "seed": SEED,
-        "development": usable[:DEVELOPMENT],
-        "test": usable[DEVELOPMENT:],
-    }
-    (RESULTS / "cases.json").write_text(json.dumps(chosen, indent=2) + "\n")
-    typer.echo(f"{len(usable)} cases are in {RESULTS / 'cases.json'}")
+    selection.run(RESULTS / "cases.json")
+    typer.echo(f"The cases are in {RESULTS / 'cases.json'}")
 
 
 @app.command()
@@ -74,14 +74,16 @@ def run(
     download(DATASET)
     cases, settings = load_cases(DATASET), Settings()
     services = Services(
-        docker=docker.from_env(),
+        sandboxes=DockerSandboxes(docker.from_env()),
         model=connect(settings),
         prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
         caps=settings.caps,
         repos=DATA,
     )
-    benchmark = CiBenchmark(services, _judge(organization), RESULTS / split)
-    benchmark.run(system, [cases[case] for case in _chosen(split)], at_once)
+    records = DATA / "records" / split
+    benchmark = CiBenchmark(services, _judge(organization), RESULTS / split, records)
+    chosen = [with_todays_logs(cases[case], DATA / "logs") for case in _chosen(split)]
+    benchmark.run(system, chosen, at_once)
 
 
 @app.command()

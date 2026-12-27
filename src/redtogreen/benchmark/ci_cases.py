@@ -5,6 +5,8 @@ usable and for writing the report.
 """
 
 import hashlib
+import json
+from collections.abc import Mapping
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -75,6 +77,21 @@ def load_cases(file: Path) -> dict[str, Case]:
         )
         for row in parquet.read_table(file, columns=VISIBLE).to_pylist()
     }
+
+
+def save_logs(folder: Path, case_id: str, logs: Mapping[str, str]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{case_id}.json").write_text(json.dumps(logs))
+
+
+def with_todays_logs(case: Case, folder: Path) -> Case:
+    """Replace the logs of the dataset by those of the run that failed today.
+
+    The dataset's workflows were updated after its logs were recorded. So its logs can show other
+    failures than the ones that a system has to fix now.
+    """
+    logs = json.loads((folder / f"{case.id}.json").read_text())
+    return case.model_copy(update={"logs": logs})
 
 
 def load_answers(file: Path) -> dict[str, Answer]:

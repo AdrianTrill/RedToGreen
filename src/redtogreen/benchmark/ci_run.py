@@ -30,9 +30,10 @@ from redtogreen.checks.patch import check_patch
 from redtogreen.flow import nodes
 from redtogreen.flow.budget import Meter, Spent
 from redtogreen.flow.graph import build_app_graph
-from redtogreen.flow.nodes import Services
-from redtogreen.flow.state import CiResult, Outcome, Problem, PullRequest, State, Suite
+from redtogreen.flow.services import Services
+from redtogreen.flow.state import CiResult, Problem, PullRequest, State
 from redtogreen.flow.verify import verify
+from redtogreen.github.logs import until_failure
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import Limits
 from redtogreen.sandbox.container import downloaded_packages
@@ -64,10 +65,12 @@ class ForkPublisher:
 
 
 class CiBenchmark:
-    def __init__(self, services: Services, judge: Judge, results: Path) -> None:
+    def __init__(self, services: Services, judge: Judge, results: Path, records: Path) -> None:
         self._services = services
         self._judge = judge
         self._results = results
+        self._records = records
+        """Everything that happened in a run, to learn from. Too large to publish."""
 
     def run(self, system: System, cases: list[Case], at_once: int) -> None:
         """Work on all cases that have no result yet."""
@@ -110,6 +113,8 @@ class CiBenchmark:
             result = self._wait(case, publisher.tries[-1])
             graph.invoke(Command(resume=result), config, context=services)
         state = State.model_validate(graph.get_state(config).values)
+        self._records.mkdir(parents=True, exist_ok=True)
+        (self._records / f"{case.id}.json").write_text(state.model_dump_json())
         commands = [
             str(call["args"].get("command", ""))
             for message in state.conversation
@@ -171,33 +176,35 @@ class CiBenchmark:
     ) -> bool:
         services = replace(self._services, repos=folder)
         meter = Meter(services.caps, services.prices, Spent())
-        before = nodes.reproduce(State(commit=case.commit, problems=problems), services, meter)
-        reproduced = before.get("problems")
-        suite = before.get("suite")
-        if not isinstance(reproduced, list) or before.get("outcome") is Outcome.NOT_REPRODUCED:
+        state = State(commit=case.commit, problems=problems)
+        state = state.model_copy(update=nodes.reproduce(state, services, meter))
+        checkable = [problem for problem in state.problems if problem.reproduction]
+        if not checkable:
             return False
-        checkable = [problem for problem in reproduced if problem.reproduction]
         result = verify(
-            services.docker,
+            services.sandboxes,
             repo,
             checkable,
-            suite if isinstance(suite, Suite) else None,
+            lambda: nodes.measure_suite(state, services, meter),
             patch,
             Limits(),
             services.hooks,
         )
-        return bool(checkable) and not result.verdict.rejections
+        return not result.verdict.rejections
 
     def _wait(self, case: Case, attempt: Try) -> CiResult:
         """Wait for the real CI and note its conclusion."""
         deadline = time.monotonic() + LONGEST_CI.total_seconds()
-        conclusion, logs = Conclusion.RUNNING, dict[str, str]()
+        conclusion = Conclusion.RUNNING
         while conclusion is Conclusion.RUNNING and time.monotonic() < deadline:
             time.sleep(POLL_SECONDS)
-            conclusion, logs = self._judge.conclusion(case, attempt.pushed)
+            conclusion = self._judge.conclusion(case, attempt.pushed)
         if conclusion is Conclusion.RUNNING:
             self._judge.give_up(case, attempt.pushed)
         passed = conclusion is Conclusion.PASSED
         attempt.conclusion = Conclusion.PASSED if passed else Conclusion.FAILED
-        text = "\n\n".join(f"{name}:\n{log[-CI_LOG_CHARACTERS:]}" for name, log in logs.items())
+        logs = {} if passed else self._judge.failed_logs(case, attempt.pushed)
+        text = "\n\n".join(
+            f"{name}:\n{until_failure(log)[-CI_LOG_CHARACTERS:]}" for name, log in logs.items()
+        )
         return CiResult(status="passed" if passed else "failed", logs=text)

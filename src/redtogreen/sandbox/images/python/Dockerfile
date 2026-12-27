@@ -10,8 +10,12 @@ RUN apt-get update \
 RUN useradd --create-home --uid 1001 runner \
     && install --directory --owner=runner --group=runner /workspace
 
+COPY runner-files.sh /opt/runner-files.sh
+
 USER runner
-RUN python -m venv /home/runner/venv
+RUN python -m venv /home/runner/venv \
+    && mkdir /home/runner/ci \
+    && touch /home/runner/ci/env /home/runner/ci/path /home/runner/ci/output /home/runner/ci/summary
 ENV PATH=/home/runner/venv/bin:$PATH \
     VIRTUAL_ENV=/home/runner/venv
 WORKDIR /workspace

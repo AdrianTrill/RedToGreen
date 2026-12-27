@@ -21,6 +21,9 @@ class Category(StrEnum):
     INFRASTRUCTURE = "infrastructure"
 
 
+Update = dict[str, object]
+"""What a step changed in the state."""
+
 NOTHING_TO_FIX = {Category.FLAKY, Category.INFRASTRUCTURE}
 
 
@@ -59,6 +62,22 @@ class Suite(BaseModel):
     job: RunnableJob
     step: RunnableStep
     before: StepRun
+
+
+class Issue(BaseModel):
+    number: int
+    title: str
+    body: str
+
+
+class TestProposal(BaseModel):
+    """A test that should show the problem of an issue. Nothing in it has been checked yet."""
+
+    __test__ = False
+
+    patch: str
+    command: str
+    explanation: str
 
 
 class Proposal(BaseModel):
@@ -101,8 +120,8 @@ class Origin(BaseModel):
     branch: str
     """The branch that failed, which the pull request wants to change."""
     fix_branch: str
-    pull_request: int | None = None
-    """The pull request that failed, if the branch has one."""
+    thread: int | None = None
+    """The issue or pull request where the answer goes. Without one, it goes to the commit."""
 
 
 class PullRequest(BaseModel):
@@ -119,7 +138,13 @@ class CiResult(BaseModel):
 
 class State(BaseModel):
     commit: str
-    problems: list[Problem]
+    problems: list[Problem] = []
+    """What failed in CI. For an issue, it is the test that the agent wrote."""
+    issue: Issue | None = None
+    test_proposal: TestProposal | None = None
+    test_patch: str = ""
+    """The new test, once it is confirmed that it fails."""
+    tests_tried: int = 0
     origin: Origin | None = None
     pull_request: PullRequest | None = None
     ci_failures: int = 0
@@ -140,6 +165,7 @@ class State(BaseModel):
 SAVED_TYPES = (
     Category,
     CiResult,
+    Issue,
     Origin,
     Outcome,
     Problem,
@@ -148,6 +174,7 @@ SAVED_TYPES = (
     Rule,
     Spent,
     Suite,
+    TestProposal,
     Verification,
 )
 """The only types that LangGraph may create when it reads a saved run from the database."""

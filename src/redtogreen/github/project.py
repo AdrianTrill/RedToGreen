@@ -24,6 +24,10 @@ class Project:
         self._github = github
         self._owner, self._name = repository.split("/")
 
+    def newest_commit(self, branch: str) -> str:
+        branch_data = self._github.rest.repos.get_branch(self._owner, self._name, branch)
+        return branch_data.parsed_data.commit.sha
+
     def failed_logs(self, run: int) -> dict[str, str]:
         """Return the logs of all failed jobs, by the name that GitHub shows."""
         jobs = self._github.rest.actions.list_jobs_for_workflow_run(
@@ -31,16 +35,15 @@ class Project:
         ).parsed_data.jobs
         return {job.name: self._log(job.id) for job in jobs if job.conclusion == "failure"}
 
-    def ci_status(self, commit: str) -> tuple[bool, dict[str, str]] | None:
-        """Return whether CI passed and the logs of failed jobs, or None if it isn't finished."""
+    def ci_status(self, commit: str) -> tuple[bool, list[int]] | None:
+        """Return whether CI passed and which runs failed, or None if it isn't finished."""
         runs = self._github.rest.actions.list_workflow_runs_for_repo(
             self._owner, self._name, head_sha=commit, per_page=100
         ).parsed_data.workflow_runs
         if not runs or any(run.status != "completed" for run in runs):
             return None
-        failed = [run for run in runs if run.conclusion not in NOT_A_FAILURE]
-        logs = {name: log for run in failed for name, log in self.failed_logs(run.id).items()}
-        return not failed, logs
+        failed = [run.id for run in runs if run.conclusion not in NOT_A_FAILURE]
+        return not failed, failed
 
     def cancel_ci(self, commit: str) -> None:
         actions = self._github.rest.actions
@@ -101,11 +104,11 @@ class Project:
             data={"title": title, "body": body, "head": branch, "base": base, "draft": True},
         ).parsed_data.number
 
-    def comment(self, body: str, pull_request: int | None, commit: str) -> None:
-        """Comment on the pull request, or on the commit if there is none."""
-        if pull_request:
+    def comment(self, body: str, thread: int | None, commit: str) -> None:
+        """Comment on an issue or pull request, or on the commit if there is none."""
+        if thread:
             self._github.rest.issues.create_comment(
-                self._owner, self._name, pull_request, data={"body": body}
+                self._owner, self._name, thread, data={"body": body}
             )
         else:
             self._github.rest.repos.create_commit_comment(

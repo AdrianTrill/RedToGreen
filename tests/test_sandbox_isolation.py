@@ -8,7 +8,7 @@ from ipaddress import ip_network
 import pytest
 from docker import DockerClient
 
-from redtogreen.sandbox import Sandbox, open_sandbox
+from redtogreen.sandbox import DockerSandbox, open_sandbox
 from redtogreen.sandbox.container import ENVIRONMENT
 from redtogreen.sandbox.images import python_image
 from tests.helpers import sources_of
@@ -28,7 +28,7 @@ BLOCKED_BY_PROXY = [
 
 
 @pytest.fixture(scope="module")
-def sandbox(docker_client: DockerClient) -> Iterator[Sandbox]:
+def sandbox(docker_client: DockerClient) -> Iterator[DockerSandbox]:
     with open_sandbox(docker_client, sources_of({"README.md": "hello"})) as sandbox:
         yield sandbox
 
@@ -49,7 +49,7 @@ def _accept_forever(server: socket.socket) -> None:
             return
 
 
-def test_code_runs_without_privileges(sandbox: Sandbox) -> None:
+def test_code_runs_without_privileges(sandbox: DockerSandbox) -> None:
     status = sandbox.run("grep -E '^(Uid|CapEff|CapBnd|NoNewPrivs)' /proc/self/status").output
 
     assert dict(line.split(":\t") for line in status.splitlines()) == {
@@ -60,12 +60,12 @@ def test_code_runs_without_privileges(sandbox: Sandbox) -> None:
     }
 
 
-def test_nothing_from_the_host_is_mounted(sandbox: Sandbox) -> None:
+def test_nothing_from_the_host_is_mounted(sandbox: DockerSandbox) -> None:
     assert sandbox.container.attrs["Mounts"] == []
     assert sandbox.run("find / -name 'docker*.sock' 2>/dev/null || true").output == ""
 
 
-def test_environment_holds_only_known_variables(sandbox: Sandbox) -> None:
+def test_environment_holds_only_known_variables(sandbox: DockerSandbox) -> None:
     names = {line.split("=")[0] for line in sandbox.run("env").output.splitlines()}
 
     from_base_image = {"GPG_KEY", "LANG", "PYTHON_SHA256", "PYTHON_VERSION", "VIRTUAL_ENV"}
@@ -91,12 +91,12 @@ def test_host_secrets_do_not_leak(
     assert files == ""
 
 
-def test_packages_can_be_installed(sandbox: Sandbox) -> None:
+def test_packages_can_be_installed(sandbox: DockerSandbox) -> None:
     assert sandbox.run("pip install --quiet six && python -c 'import six'").passed
 
 
 @pytest.mark.parametrize("url", BLOCKED_BY_PROXY)
-def test_proxy_refuses_everything_but_the_registry(sandbox: Sandbox, url: str) -> None:
+def test_proxy_refuses_everything_but_the_registry(sandbox: DockerSandbox, url: str) -> None:
     status = "%{http_connect} %{http_code}"
     reply = sandbox.run(f"curl -s -m 10 -o /dev/null -w '{status}' {url} || true").output
 
@@ -104,18 +104,18 @@ def test_proxy_refuses_everything_but_the_registry(sandbox: Sandbox, url: str) -
 
 
 @pytest.mark.parametrize("target", ["https://1.1.1.1", "https://pypi.org"])
-def test_nothing_is_reachable_without_the_proxy(sandbox: Sandbox, target: str) -> None:
+def test_nothing_is_reachable_without_the_proxy(sandbox: DockerSandbox, target: str) -> None:
     assert not sandbox.run(f"curl -s -m 5 --noproxy '*' {target}").passed
 
 
-def test_outside_names_do_not_resolve(sandbox: Sandbox) -> None:
+def test_outside_names_do_not_resolve(sandbox: DockerSandbox) -> None:
     """Name lookups can smuggle data out, even when connections are blocked."""
     assert sandbox.run("getent hosts proxy").passed
     assert not sandbox.run("getent hosts example.com").passed
 
 
 def test_the_docker_host_is_unreachable(
-    docker_client: DockerClient, sandbox: Sandbox, host_port: int
+    docker_client: DockerClient, sandbox: DockerSandbox, host_port: int
 ) -> None:
     connect = f"</dev/tcp/host.docker.internal/{host_port}"
     ordinary_container = docker_client.containers.run(
@@ -134,7 +134,9 @@ def test_the_docker_host_is_unreachable(
         assert not sandbox.run(f"timeout 3 bash -c '</dev/tcp/{host}/{host_port}'").passed
 
 
-def test_sandboxes_cannot_reach_each_other(docker_client: DockerClient, sandbox: Sandbox) -> None:
+def test_sandboxes_cannot_reach_each_other(
+    docker_client: DockerClient, sandbox: DockerSandbox
+) -> None:
     with open_sandbox(docker_client, sources_of({"README.md": "hello"})) as other:
         address = other.run("hostname -i").output.strip()
         other.run("python -m http.server 8000 >/dev/null 2>&1 & sleep 1")

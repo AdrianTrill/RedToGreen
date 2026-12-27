@@ -11,10 +11,12 @@ from langchain_core.messages import AIMessage
 from redtogreen.checks.models import Rule
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import build_graph
-from redtogreen.flow.nodes import MAX_PROPOSALS, Services
+from redtogreen.flow.nodes import MAX_PROPOSALS
+from redtogreen.flow.services import Services
 from redtogreen.flow.state import Category, Outcome, Problem, State
 from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
+from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Caps
 from tests.scripted import FINISH, ScriptedModel, call, diagnose
 
@@ -42,7 +44,7 @@ Run = Callable[..., State]
 def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
     def run(
         branch: str,
-        answers: list[AIMessage],
+        answers: list[AIMessage] | ScriptedModel,
         steps: tuple[tuple[str, str], ...] = (("test", "Run pytest"),),
         caps: Caps | None = None,
     ) -> State:
@@ -56,8 +58,8 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
             if (job.id, step.label) in steps
         ]
         services = Services(
-            docker=docker_client,
-            model=ScriptedModel(answers=answers),
+            sandboxes=DockerSandboxes(docker_client),
+            model=ScriptedModel(answers=answers) if isinstance(answers, list) else answers,
             prices=Prices(input=1, output=1),
             caps=caps or Caps(),
             repos=tmp_path,
@@ -280,3 +282,23 @@ def test_run_stops_at_a_cap(run: Run, caps: Caps, reason: str) -> None:
 
     assert state.outcome is Outcome.CAPPED
     assert reason in state.note
+
+
+def test_agent_hears_when_its_steps_run_out(run: Run) -> None:
+    look_around = [call("search", pattern="ceil")] * 9
+    model = ScriptedModel(answers=[diagnose("code bug"), *look_around])
+
+    state = run("code-bug", model, caps=Caps(model_calls=10))
+
+    reminders = ["steps are left" in asked[-1].text for asked in model.asked]
+    assert reminders == [False] * 2 + [True] * 8
+    assert model.offered[-1] == ["finish"], "the last step can only be used to hand in"
+    assert len(state.conversation) >= 2 * len(look_around), "what happened must not get lost"
+
+
+def test_fix_handed_in_with_the_last_step_is_still_checked(run: Run) -> None:
+    answers = [diagnose("code bug"), *FIX_ROUNDING, FINISH]
+
+    state = run("code-bug", answers, caps=Caps(model_calls=len(answers)))
+
+    assert state.outcome is Outcome.FIXED

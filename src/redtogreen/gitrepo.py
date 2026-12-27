@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self, cast
 
-ORIGINAL = "HEAD^{tree}"
+HEAD = "HEAD^{tree}"
 NO_BLOB = "0" * 40
 
 
@@ -45,24 +45,39 @@ class ChangedFile:
 
 
 class GitRepo:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, original: str = HEAD) -> None:
         self._path = path
+        self._original = original
+        """The tree that patches are compared with."""
 
     @classmethod
     def fetch(cls, path: Path, url: str, revision: str, token: str = "") -> Self:
         """Download a single commit without its history, which could contain a later fix."""
         if url.startswith("-") or revision.startswith("-"):
             raise GitError("A name that starts with a dash could be read as an option")
+        repo = cls._create(path)
+        repo._git("fetch", "--quiet", "--no-tags", "--depth=1", url, revision, token=token)
+        # A tag can be an object of its own that points to the commit.
+        commit = repo._git("rev-parse", "FETCH_HEAD^{commit}").decode().strip()
+        repo._git("update-ref", "HEAD", commit)
+        return repo
+
+    @classmethod
+    def from_pack(cls, path: Path, pack: bytes, tree: str) -> Self:
+        """Create a repository from the files of a tree, as `git pack-objects` packs them."""
+        repo = cls._create(path)
+        repo._git("index-pack", "--stdin", stdin=pack)
+        repo.start_from(tree)
+        return repo
+
+    @classmethod
+    def _create(cls, path: Path) -> Self:
         path.mkdir(parents=True)
         repo = cls(path)
         repo._git("init", "--bare", "--quiet")
         # Keep every file in archives, even those the project leaves out of its releases.
         (path / "info").mkdir(exist_ok=True)
         (path / "info" / "attributes").write_text("* -export-ignore -export-subst\n")
-        repo._git("fetch", "--quiet", "--no-tags", "--depth=1", url, revision, token=token)
-        # A tag can be an object of its own that points to the commit.
-        commit = repo._git("rev-parse", "FETCH_HEAD^{commit}").decode().strip()
-        repo._git("update-ref", "HEAD", commit)
         return repo
 
     @classmethod
@@ -86,15 +101,17 @@ class GitRepo:
     def commit(self) -> str:
         return self._git("rev-parse", "HEAD").decode().strip()
 
-    def list_folder(self, path: str, tree: str = ORIGINAL) -> list[str]:
-        names = self._git("ls-tree", "--name-only", tree, "--", f"{path.rstrip('/')}/")
+    def list_folder(self, path: str, tree: str = "") -> list[str]:
+        names = self._git(
+            "ls-tree", "--name-only", tree or self._original, "--", f"{path.rstrip('/')}/"
+        )
         return names.decode().splitlines()
 
-    def read(self, path: str, tree: str = ORIGINAL) -> str:
-        return self._git("cat-file", "blob", f"{tree}:{path}").decode()
+    def read(self, path: str, tree: str = "") -> str:
+        return self._git("cat-file", "blob", f"{tree or self._original}:{path}").decode()
 
-    def archive(self, tree: str = ORIGINAL) -> bytes:
-        return self._git("archive", "--format=tar", tree)
+    def archive(self, tree: str = "") -> bytes:
+        return self._git("archive", "--format=tar", tree or self._original)
 
     def apply(self, patch: str) -> str:
         """Apply a patch to the fetched commit and return the ID of the resulting tree.
@@ -104,9 +121,13 @@ class GitRepo:
         """
         with tempfile.TemporaryDirectory() as folder:
             index = f"{folder}/index"
-            self._git("read-tree", ORIGINAL, index=index)
+            self._git("read-tree", self._original, index=index)
             self._git("apply", "--cached", "-", index=index, stdin=patch.encode())
             return self._git("write-tree", index=index).decode().strip()
+
+    def with_patch(self, patch: str) -> Self:
+        """Return a view of this repository in which the patch belongs to the original project."""
+        return type(self)(self._path, self.apply(patch))
 
     def replace(self, tree: str, files: Mapping[str, bytes | None]) -> str:
         """Return the ID of a tree with some files written, or deleted if they are None."""
@@ -132,15 +153,17 @@ class GitRepo:
 
     def diff(self, tree: str) -> str:
         """Describe the changes from the fetched commit to a tree. Renames count as delete + add."""
-        return self._git("diff", "--no-renames", "--no-color", ORIGINAL, tree).decode()
+        return self._git("diff", "--no-renames", "--no-color", self._original, tree).decode()
 
     @property
     def original_tree(self) -> str:
-        return self._git("rev-parse", ORIGINAL).decode().strip()
+        return self._git("rev-parse", self._original).decode().strip()
 
     def changed_files(self, tree: str) -> list[ChangedFile]:
         """List the files that differ between the fetched commit and a tree."""
-        fields = self._git("diff-tree", "-r", "-z", "--no-renames", ORIGINAL, tree).split(b"\0")
+        fields = self._git("diff-tree", "-r", "-z", "--no-renames", self._original, tree).split(
+            b"\0"
+        )
         changes: list[ChangedFile] = []
         for details, path in zip(fields[::2], fields[1::2], strict=False):
             old_mode, mode, _, blob, status = details.decode().removeprefix(":").split(" ")

@@ -21,10 +21,11 @@ from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import build_app_graph
 from redtogreen.flow.state import SAVED_TYPES
 from redtogreen.github.app import App
-from redtogreen.github.events import Resume, Start, understand
+from redtogreen.github.events import FailedRun, LabeledIssue, Resume, understand
 from redtogreen.github.server import build_routes, catch_up
 from redtogreen.github.store import MAX_TRIES, Status, Store, connect_pool
 from redtogreen.github.worker import Worker
+from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Caps
 from tests.fake_github import REPOSITORY, FakeGitHub
 from tests.scripted import FINISH, ScriptedModel, call, diagnose
@@ -43,6 +44,13 @@ LOG = """\
 2026-12-26T18:14:33.2Z ##[error]Process completed with exit code 1.
 """
 FAILED_LOG = LOG.format(test="test_pricing.py::test_every_started_kilogram_counts")
+NEW_TEST = """\
+from parcels.pricing import Parcel, billable_kg
+
+
+def test_rounds_up():
+    assert billable_kg(Parcel(1, 1, 1, 1.2)) == 2
+"""
 FLAKY_LOG = LOG.format(test="test_carriers.py::test_fan_is_the_first_carrier_for_romania")
 
 
@@ -117,7 +125,7 @@ def new_worker(
                 app=app,
                 store=store,
                 graph=build_app_graph(checkpoints),
-                docker=docker_client,
+                sandboxes=DockerSandboxes(docker_client),
                 model=ScriptedModel(answers=answers),
                 prices=Prices(input=0, output=0),
                 caps=Caps(),
@@ -149,6 +157,21 @@ def _event(
     }
 
 
+def _issue_event(label: str = "redtogreen") -> dict[str, Any]:
+    return {
+        "action": "labeled",
+        "label": {"name": label},
+        "issue": {
+            "number": 12,
+            "title": "Small parcels are too cheap, says @boss",
+            "body": "A parcel of 1.2 kg is billed as 1 kg. Every started kilogram should count.",
+            "updated_at": "2026-12-27T10:00:00Z",
+        },
+        "repository": {"full_name": REPOSITORY, "default_branch": "no-test"},
+        "installation": {"id": 1},
+    }
+
+
 def _start(
     github: FakeGitHub,
     store: Store,
@@ -167,6 +190,22 @@ def _finish_ci(github: FakeGitHub, store: Store, run: int, conclusion: str) -> s
     event = _event(commit, FIX_BRANCH, {"id": run, "conclusion": conclusion})
     store.accept(f"ci-{run}", understand("workflow_run", event))
     return commit
+
+
+def _remove_the_test_for_rounding(github: FakeGitHub) -> None:
+    """Make a branch with the bug from code-bug that no test notices."""
+    path = "tests/test_pricing.py"
+    source = github.git("show", f"code-bug:{path}")
+    start = source.index("def test_every_started_kilogram")
+    end = source.index("def test_large_light")
+    text = (source[:start] + source[end:] + "\n").encode()
+    blob = github.git("hash-object", "-w", "--stdin", stdin=text)
+    index = str(github.repository / "edit-index")
+    github.git("read-tree", "code-bug", index=index)
+    github.git("update-index", "--cacheinfo", f"100644,{blob},{path}", index=index)
+    tree = github.git("write-tree", index=index)
+    commit = github.git("commit-tree", tree, "-m", "Remove a test")
+    github.git("update-ref", "refs/heads/no-test", commit)
 
 
 class TestWebhooks:
@@ -206,7 +245,7 @@ class TestEvents:
             "workflow_run", _event("abc", changes={"pull_requests": [{"number": 3}]})
         )
 
-        assert isinstance(wanted, Start)
+        assert isinstance(wanted, FailedRun)
         assert (wanted.branch, wanted.commit, wanted.pull_request) == ("code-bug", "abc", 3)
 
     @pytest.mark.parametrize(
@@ -230,6 +269,12 @@ class TestEvents:
         store.accept("one", Resume(repository=REPOSITORY, commit="abc"))
 
         assert store.claim() is None
+
+    @pytest.mark.parametrize(("label", "wanted"), [("redtogreen", True), ("bug", False)])
+    def test_only_the_right_label_starts_work_on_an_issue(self, label: str, wanted: bool) -> None:
+        understood = understand("issues", _issue_event(label))
+
+        assert isinstance(understood, LabeledIssue) is wanted
 
     def test_missed_webhooks_are_fetched_once(
         self, github: FakeGitHub, app: App, store: Store
@@ -361,6 +406,50 @@ class TestRuns:
 
         assert store.statuses() == {RUN_ID: Status.FAILED}
         assert store.claim() is None
+
+    def test_labeled_issue_becomes_a_pull_request_with_a_new_test(
+        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+    ) -> None:
+        _remove_the_test_for_rounding(github)
+        store.accept("first", understand("issues", _issue_event()))
+        passing = NEW_TEST.replace("== 2", "== 1")
+        answers = [
+            call("create_file", path="tests/test_rounding.py", text=passing),
+            call("finish", command="pytest tests/test_rounding.py", explanation="Too cheap."),
+            call("replace_text", path="tests/test_rounding.py", old="== 1", new="== 2"),
+            call("finish", command="pytest tests/test_rounding.py", explanation="Too cheap."),
+            *FIX_ROUNDING,
+            FINISH,
+        ]
+
+        new_worker(answers).work_once()
+
+        assert store.statuses() == {f"{REPOSITORY}/issue-12-20261227100000": Status.WAITING}
+        (pull,) = github.pull_requests
+        assert (pull["base"], pull["draft"]) == ("no-test", True)
+        assert pull["title"].startswith("Fix #12: Small parcels are too cheap")
+        assert "@boss" not in pull["title"]
+        assert pull["body"].startswith("Closes #12")
+        assert "+def test_rounds_up():" in pull["body"]
+        branch = pull["head"]
+        assert "== 2" in github.git("show", f"{branch}:tests/test_rounding.py")
+        assert "return ceil(" in github.git("show", f"{branch}:src/parcels/pricing.py")
+
+    def test_issue_without_a_failing_test_is_explained_on_the_issue(
+        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+    ) -> None:
+        _remove_the_test_for_rounding(github)
+        store.accept("first", understand("issues", _issue_event()))
+        no_test = call("finish", command="true", explanation="I can't reproduce it.")
+        fixes_instead = call("run_command", command="echo >> src/parcels/pricing.py")
+
+        new_worker([no_test, fixes_instead, no_test, no_test]).work_once()
+
+        ((where, text),) = github.comments
+        assert where == "#12"
+        assert "I couldn't write a test that shows the problem" in text
+        assert "changes files that are not tests: src/parcels/pricing.py" in text
+        assert github.pull_requests == []
 
     def test_download_token_can_only_read_this_repository(
         self, github: FakeGitHub, store: Store, new_worker: NewWorker

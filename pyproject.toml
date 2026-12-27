@@ -45,8 +45,13 @@ mypy_path = ["src", "."]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = "pyarrow.*"
+module = ["harbor.*", "pyarrow.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Harbor is only there while benchmark 2 runs, so its classes have no types here.
+module = "redtogreen.benchmark.harbor_agents"
+disallow_subclassing_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

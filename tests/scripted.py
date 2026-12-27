@@ -17,6 +17,8 @@ TOKENS_PER_ANSWER = 1_000
 class ScriptedModel(BaseChatModel):
     answers: list[AIMessage]
     asked: list[list[BaseMessage]] = Field(default_factory=list)
+    offered: list[list[str]] = Field(default_factory=list)
+    """The names of the tools that it could use for each answer."""
 
     @property
     def _llm_type(self) -> str:
@@ -25,6 +27,9 @@ class ScriptedModel(BaseChatModel):
     def bind_tools(
         self, tools: Sequence[dict[str, Any] | type | Any | BaseTool], **kwargs: object
     ) -> Runnable[Any, AIMessage]:
+        self.offered.append(
+            [getattr(tool, "name", getattr(tool, "__name__", "")) for tool in tools]
+        )
         return self
 
     def _generate(

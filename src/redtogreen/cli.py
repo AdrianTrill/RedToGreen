@@ -15,14 +15,15 @@ from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import build_graph
 from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.model import connect
-from redtogreen.flow.nodes import Services
 from redtogreen.flow.report import write_report
 from redtogreen.flow.reproduce import reproduce as reproduce_step
+from redtogreen.flow.services import Services
 from redtogreen.flow.state import Outcome, Problem, State
 from redtogreen.github.register import register
 from redtogreen.github.server import create_server
 from redtogreen.github.workflow import parse_workflow
-from redtogreen.gitrepo import ORIGINAL, GitRepo
+from redtogreen.gitrepo import GitRepo
+from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import ServerSettings, Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -51,8 +52,10 @@ def reproduce(
     """Repeat a failed CI step in the sandbox and show how it behaves."""
     with _checkout(repo, revision) as (checkout, folder):
         problem = _find(checkout, workflow, job, step)
-        sources = with_hooks(checkout, ORIGINAL, folder / "hooks")
-        result = reproduce_step(docker.from_env(), sources, problem.job, problem.step)
+        sources = with_hooks(checkout, checkout.original_tree, folder / "hooks")
+        result = reproduce_step(
+            DockerSandboxes(docker.from_env()), sources, problem.job, problem.step
+        )
     typer.echo(result.example.result.output)
     failures = sum(not attempt.result.passed for attempt in result.attempts)
     typer.echo(f"{step}: {result.behavior} ({failures} of {len(result.attempts)} runs failed)")
@@ -70,7 +73,7 @@ def fix(
     settings = Settings()
     with _checkout(repo, revision) as (checkout, folder):
         services = Services(
-            docker=docker.from_env(),
+            sandboxes=DockerSandboxes(docker.from_env()),
             model=connect(settings),
             prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
             caps=settings.caps,

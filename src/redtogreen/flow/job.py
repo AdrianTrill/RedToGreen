@@ -8,7 +8,7 @@ from redtogreen.checks.results import TestResults, read_junit
 from redtogreen.github.workflow import RunnableStep
 from redtogreen.sandbox import CommandResult, Sandbox
 
-REPORT = "/home/runner/report.xml"
+REPORT = "report.xml"
 PYTEST_FAILURE = re.compile(r"^(?:FAILED|ERROR) (\S+?\.py(?:::\S+)?)", re.MULTILINE)
 
 
@@ -34,17 +34,18 @@ def run_step(sandbox: Sandbox, step: RunnableStep, seconds: float) -> StepRun:
     """Run one step. Pytest writes a report on the side, whatever command starts it."""
     if step.command is None:
         raise ValueError(f"{step.label} is an action, not a command, so it can't run here")
-    options = f"{step.env.get('PYTEST_ADDOPTS', '')} --junitxml={REPORT}".strip()
+    report_file = f"{sandbox.scratch}/{REPORT}"
+    options = f"{step.env.get('PYTEST_ADDOPTS', '')} --junitxml={report_file}".strip()
     result = sandbox.run(
         step.command,
         env={**step.env, "PYTEST_ADDOPTS": options},
-        folder=f"/workspace/{step.folder}",
+        folder=step.folder,
         seconds=seconds,
     )
-    report = sandbox.download(REPORT)
+    report = sandbox.download(report_file)
     if report is None:
         return StepRun(step=step.label, result=result)
-    sandbox.run(f"rm -f {REPORT}")
+    sandbox.run(f"rm -f {report_file}")
     return StepRun(step=step.label, result=result, tests=read_junit(report))
 
 

@@ -9,7 +9,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 
-from redtogreen.github.events import Resume, Start
+from redtogreen.github.events import FailedRun, LabeledIssue, Resume, Start, run_id
 
 MAX_TRIES = 3
 
@@ -69,7 +69,7 @@ class Store:
             found = connection.execute("SELECT 1 FROM deliveries WHERE id = %s", [delivery])
             return found.fetchone() is not None
 
-    def accept(self, delivery: str, request: Start | Resume | None) -> bool:
+    def accept(self, delivery: str, request: FailedRun | LabeledIssue | Resume | None) -> bool:
         """Note a webhook and act on it, both or neither. Return False if it was handled before."""
         with self._pool.connection() as connection, connection.transaction():
             new = connection.execute(
@@ -77,11 +77,11 @@ class Store:
             ).rowcount
             if not new:
                 return False
-            if isinstance(request, Start):
+            if isinstance(request, FailedRun | LabeledIssue):
                 connection.execute(
                     "INSERT INTO runs (id, status, start) VALUES (%s, 'queued', %s)"
                     " ON CONFLICT DO NOTHING",
-                    [request.id, request.model_dump_json()],
+                    [run_id(request), request.model_dump_json()],
                 )
             if isinstance(request, Resume):
                 connection.execute(

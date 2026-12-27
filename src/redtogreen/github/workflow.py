@@ -16,6 +16,7 @@ FOLDER = ".github/workflows/"
 DEFAULT_PYTHON = "3.12"
 SETS_UP_PYTHON = re.compile(r"(actions/setup-python|astral-sh/setup-uv)@")
 RUNS_TESTS = re.compile(r"\b(pytest|py\.test|unittest|tox|nox)\b|\bmake\s+\S*test")
+SEPARATORS = re.compile(r"\n|&&|\|\||;")
 INSTALLS = re.compile(r"\binstall\b|\buv\s+(add|sync)\b")
 
 ON_THE_RUNNER: Context = {
@@ -65,8 +66,9 @@ class RunnableStep(BaseModel):
 
     @property
     def runs_tests(self) -> bool:
-        lines = (self.command or "").splitlines()
-        return any(RUNS_TESTS.search(line) and not INSTALLS.search(line) for line in lines)
+        script = (self.command or "").replace("\\\n", " ")
+        commands = SEPARATORS.split(script)
+        return any(RUNS_TESTS.search(part) and not INSTALLS.search(part) for part in commands)
 
 
 class RunnableJob(BaseModel):

@@ -49,6 +49,17 @@ def test_files_made_by_commands_are_left_out(bench: Workbench) -> None:
     assert "coverage.xml" not in patch
 
 
+def test_windows_line_endings_survive_an_edit(bench: Workbench) -> None:
+    bench.run_command("printf 'one\\r\\ntwo\\r\\nthree\\r\\n' > app.py")
+
+    bench.replace_text("app.py", "one\ntwo\n", "1\n2\n")
+
+    assert bench.run_command("od -c app.py | head -1").split()[1:9] == [
+        *("1", "\\r", "\\n", "2", "\\r", "\\n"),
+        *("t", "h"),
+    ]
+
+
 def test_impossible_requests_are_refused_with_a_reason(bench: Workbench) -> None:
     with pytest.raises(ToolInputError, match="occurs 2 times"):
         bench.replace_text("app.py", "two", "2")

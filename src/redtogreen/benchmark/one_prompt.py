@@ -7,10 +7,10 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, ValidationError
 
 from redtogreen.flow.budget import Meter, Spent
-from redtogreen.flow.nodes import Services
-from redtogreen.flow.state import Problem
+from redtogreen.flow.services import Services
+from redtogreen.flow.state import Issue, Problem
 from redtogreen.flow.text import excerpt, untrusted
-from redtogreen.gitrepo import ORIGINAL, GitError, GitRepo
+from redtogreen.gitrepo import GitError, GitRepo
 
 MAX_LOG = 40_000
 MAX_FILE = 20_000
@@ -22,6 +22,12 @@ TASK = """\
 You repair Python projects whose CI run failed. You see the failed commands, their logs and the
 files that the logs mention. Answer by calling the Repair tool once, with the smallest change that
 makes CI pass. Don't delete or skip tests, and don't change workflow files."""
+
+
+ISSUE_TASK = """\
+You solve issues of Python projects. You see an issue and the files that it mentions. Answer by
+calling the Repair tool once, with the smallest change that solves the issue. Don't delete or skip
+tests."""
 
 
 class Edit(BaseModel):
@@ -40,10 +46,20 @@ class Repair(BaseModel):
 
 def ask_once(services: Services, repo: GitRepo, problems: list[Problem]) -> tuple[str, str, Spent]:
     """Return a patch, what the model said about it, and what it cost."""
+    return _ask(services, repo, TASK, _question(repo, problems))
+
+
+def ask_about_issue(services: Services, repo: GitRepo, issue: Issue) -> tuple[str, str, Spent]:
+    text = f"{issue.title}\n{issue.body}"
+    parts = [untrusted("issue", excerpt(text, MAX_LOG)), *_shown_files(repo, text)]
+    return _ask(services, repo, ISSUE_TASK, "\n\n".join(parts))
+
+
+def _ask(services: Services, repo: GitRepo, task: str, question: str) -> tuple[str, str, Spent]:
     started = time.monotonic()
     meter = Meter(services.caps, services.prices, Spent())
     answer = services.model.bind_tools([Repair]).invoke(
-        [SystemMessage(TASK), HumanMessage(_question(repo, problems))]
+        [SystemMessage(task), HumanMessage(question)]
     )
     if isinstance(answer, AIMessage):
         meter.record(answer)
@@ -62,9 +78,15 @@ def _question(repo: GitRepo, problems: list[Problem]) -> str:
         parts.append(f"The step {problem.step.label!r} of the job {problem.job.id!r} failed.")
         parts.append(untrusted("command", problem.step.command or ""))
         parts.append(untrusted("ci-log", excerpt(problem.log, share)))
-    for path, text in _mentioned_files(repo, "\n".join(problem.log for problem in problems)):
-        parts.append(f"File {path}:\n{untrusted('file', excerpt(text, MAX_FILE))}")
+    parts += _shown_files(repo, "\n".join(problem.log for problem in problems))
     return "\n\n".join(parts)
+
+
+def _shown_files(repo: GitRepo, text: str) -> list[str]:
+    return [
+        f"File {path}:\n{untrusted('file', excerpt(content, MAX_FILE))}"
+        for path, content in _mentioned_files(repo, text)
+    ]
 
 
 def _mentioned_files(repo: GitRepo, log: str) -> list[tuple[str, str]]:
@@ -96,7 +118,9 @@ def _apply(repo: GitRepo, edits: list[Edit]) -> str:
         elif edit.old and text.count(edit.old) == 1:
             changed[edit.path] = text.replace(edit.old, edit.new)
     try:
-        tree = repo.replace(ORIGINAL, {path: text.encode() for path, text in changed.items()})
+        tree = repo.replace(
+            repo.original_tree, {path: text.encode() for path, text in changed.items()}
+        )
     except GitError:
         return ""
     return repo.diff(tree)

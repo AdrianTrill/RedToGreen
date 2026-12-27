@@ -14,8 +14,9 @@ from langgraph.runtime import Runtime
 
 from redtogreen.flow import nodes
 from redtogreen.flow.budget import CapReachedError, Meter
-from redtogreen.flow.nodes import Services, Update
-from redtogreen.flow.state import Outcome, State
+from redtogreen.flow.issue import write_test
+from redtogreen.flow.services import Services
+from redtogreen.flow.state import Outcome, State, Update
 
 Node = Callable[[State, Services, Meter], Update]
 Graph = CompiledStateGraph[State, Services, State, State]
@@ -51,7 +52,16 @@ def _find_a_fix(after_fix: str, without_fix: str) -> StateGraph[State, Services]
     graph.add_node("classify", _within_caps(nodes.classify))
     graph.add_node("fix", _within_caps(nodes.fix))
     graph.add_node("verify", _within_caps(nodes.verify))
-    graph.add_edge(START, "reproduce")
+    graph.add_node("write_test", _within_caps(write_test))
+    graph.add_conditional_edges(
+        START,
+        lambda state: "write_test" if state.issue else "reproduce",
+        ["write_test", "reproduce"],
+    )
+    graph.add_conditional_edges(
+        "write_test",
+        lambda state: without_fix if state.outcome else "fix" if state.problems else "write_test",
+    )
     for node, next_node in (
         ("reproduce", "classify"),
         ("classify", "fix"),
@@ -82,10 +92,12 @@ def _within_caps(node: Node, check: bool = True) -> _GraphNode:
         meter = Meter(services.caps, services.prices, state.spent)
         try:
             if check:
-                meter.check()
+                meter.check_time()
             update = node(state, services, meter)
         except CapReachedError as error:
             update = {"outcome": Outcome.CAPPED, "note": str(error)}
+            if error.conversation:
+                update["conversation"] = list(error.conversation)
         return {**update, "spent": meter.spent}
 
     return run

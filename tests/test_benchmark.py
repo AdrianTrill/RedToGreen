@@ -5,20 +5,33 @@ from pathlib import Path
 
 import pytest
 from docker import DockerClient
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from githubkit import GitHub
+from githubkit.exception import RateLimitExceeded
 from pydantic import ValidationError
 
 from redtogreen.benchmark.attempt import Attempt, System, Try, downloaded_itself, prepare
 from redtogreen.benchmark.ci_cases import Case
+from redtogreen.benchmark.forks import Forks, ProjectGoneError
 from redtogreen.benchmark.formatters import fixing_commands, run_formatters
 from redtogreen.benchmark.judge import Conclusion
 from redtogreen.benchmark.one_prompt import ask_once
 from redtogreen.benchmark.report import write_tables
-from redtogreen.benchmark.select import Checked, Verdict, random_order, unsuitable, usable_so_far
+from redtogreen.benchmark.select import (
+    Checked,
+    Verdict,
+    check_failed_jobs,
+    random_order,
+    unsuitable,
+    usable_so_far,
+)
 from redtogreen.checks.models import Rejection, Rule
 from redtogreen.flow.budget import Prices
-from redtogreen.flow.nodes import Services
-from redtogreen.sandbox import Limits
+from redtogreen.flow.services import Services
+from redtogreen.sandbox import DockerSandboxes, Limits
 from redtogreen.settings import Caps
+from tests.fake_github import serve
 from tests.scripted import ScriptedModel, call
 
 LOG = """\
@@ -85,16 +98,59 @@ class TestSelection:
 
         assert usable_so_far(["1", "2", "3"], checked) == ["1"]
 
-    def test_unreadable_and_windows_cases_are_ruled_out(self, demo_repo: Path) -> None:
+    def test_unreadable_and_special_cases_are_ruled_out(self, demo_repo: Path) -> None:
         case = _case(demo_repo, "lint", "lint", "ruff check .")
-        windows = case.workflow.replace("ubuntu-latest", "windows-latest")
         special = case.workflow.replace("ubuntu-latest", "self-hosted")
 
         assert unsuitable(case) is None
-        assert unsuitable(case.model_copy(update={"workflow": windows})) is Verdict.NOT_LINUX
-        assert unsuitable(case.model_copy(update={"workflow": special})) is Verdict.NOT_LINUX
-        assert unsuitable(case.model_copy(update={"logs": {"other": ""}})) is Verdict.UNCLEAR
+        assert unsuitable(case.model_copy(update={"workflow": special})) is Verdict.SPECIAL_MACHINE
         assert unsuitable(case.model_copy(update={"workflow": "a: ["})) is Verdict.UNCLEAR
+
+    def test_only_failures_on_linux_are_usable(self, demo_repo: Path) -> None:
+        case = _case(demo_repo, "lint", "lint", "ruff check .")
+        workflow = case.workflow.replace("ubuntu-latest", "windows-latest", 1)
+        windows_lint = case.model_copy(update={"workflow": workflow})
+
+        assert check_failed_jobs(case, ["lint", "test"]) is Verdict.USABLE
+        assert check_failed_jobs(windows_lint, ["lint", "test"]) is Verdict.NOT_LINUX
+        assert check_failed_jobs(windows_lint, ["test"]) is Verdict.USABLE
+        assert check_failed_jobs(case, ["unknown"]) is Verdict.UNCLEAR
+        assert check_failed_jobs(case, []) is Verdict.UNCLEAR
+
+
+class TestForks:
+    """Trouble on GitHub's side must not count against a project."""
+
+    def _requests(self, *answers: JSONResponse) -> list[str]:
+        """Ask for a fork while GitHub gives these answers, and return what was requested."""
+        app = FastAPI()
+        requests: list[str] = []
+        left = iter(answers)
+
+        @app.api_route("/{path:path}", methods=["GET", "PUT", "POST"])
+        def answer(request: Request) -> JSONResponse:
+            requests.append(f"{request.method} {request.url.path}")
+            return next(left)
+
+        with serve(app) as address:
+            github = GitHub("token", base_url=address, auto_retry=False)
+            Forks(github, "forks").project("owner", "project")
+        return requests
+
+    def test_deleted_project_is_gone(self) -> None:
+        with pytest.raises(ProjectGoneError):
+            self._requests(JSONResponse({}, 404))
+
+    def test_rate_limit_does_not_look_like_a_deleted_project(self) -> None:
+        headers = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1"}
+        with pytest.raises(RateLimitExceeded):
+            self._requests(JSONResponse({}, 403, headers))
+
+    def test_ci_is_switched_on_even_if_creating_the_fork_was_interrupted(self) -> None:
+        original = {"name": "project", "full_name": "owner/project"}
+        fork = {"name": "project", "source": original}
+        requests = self._requests(JSONResponse(original), JSONResponse(fork), JSONResponse(None))
+        assert requests[-1] == "PUT /repos/forks/project/actions/permissions"
 
 
 class TestBaselines:
@@ -156,7 +212,7 @@ class TestBaselines:
 
 def _services(client: DockerClient, folder: Path, model: ScriptedModel | None = None) -> Services:
     return Services(
-        docker=client,
+        sandboxes=DockerSandboxes(client),
         model=model or ScriptedModel(answers=[]),
         prices=Prices(input=0, output=0),
         caps=Caps(),

@@ -1,7 +1,7 @@
 import pytest
 
 from redtogreen.github.matrix import combinations
-from redtogreen.github.workflow import parse_workflow, suite_steps
+from redtogreen.github.workflow import RunnableStep, parse_workflow, suite_steps
 
 WORKFLOW = """
 on: push
@@ -121,3 +121,17 @@ def test_matrix_follows_include_and_exclude() -> None:
 
 def test_matrix_that_is_computed_in_ci_is_left_empty() -> None:
     assert combinations("${{ fromJSON(needs.setup.outputs.matrix) }}") == [{}]
+
+
+@pytest.mark.parametrize(
+    ("script", "expected"),
+    [
+        ("pip install -e . && pytest", True),
+        ("python -m unittest discover", True),
+        ("make unit-tests", True),
+        ("pip install \\\n  ruff \\\n  pytest", False),
+        ("uv sync --group pytest; ruff check .", False),
+    ],
+)
+def test_installing_a_test_tool_is_not_running_tests(script: str, expected: bool) -> None:
+    assert RunnableStep(number=0, label="", command=script).runs_tests is expected

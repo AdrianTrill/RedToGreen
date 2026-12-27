@@ -14,7 +14,7 @@ from redtogreen.flow.budget import Spent
 from redtogreen.flow.intake import find_problems
 from redtogreen.flow.state import Problem
 from redtogreen.github.workflow import parse_workflow
-from redtogreen.gitrepo import ORIGINAL, GitError, GitRepo
+from redtogreen.gitrepo import GitError, GitRepo
 
 
 class System(StrEnum):
@@ -66,7 +66,7 @@ def prepare(case: Case, folder: Path) -> tuple[GitRepo, list[Problem]]:
     """Set up what a system may see: one commit without history, the workflow and the logs."""
     repo = GitRepo.fetch(folder / f"{case.commit}.git", case.url, case.commit)
     workflow_file = {case.workflow_path: case.workflow.encode()}
-    repo.start_from(repo.replace(ORIGINAL, workflow_file))
+    repo.start_from(repo.replace(repo.original_tree, workflow_file))
     return repo, find_problems(parse_workflow(case.workflow), case.logs)
 
 

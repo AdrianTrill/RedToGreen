@@ -11,7 +11,7 @@ from pathlib import Path
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.forks import Forks
 from redtogreen.github.workflow import FOLDER
-from redtogreen.gitrepo import ORIGINAL, GitRepo
+from redtogreen.gitrepo import GitRepo
 
 TRIGGERS = re.compile(
     r"^(?P<quote>['\"]?)on(?P=quote)[ \t]*:.*\n(?:(?:[ \t]+.*|[ \t]*|#.*|-.*)\n)*", re.MULTILINE
@@ -34,17 +34,22 @@ class Judge:
         """Push a commit of the project, with or without a patch, and return what CI runs on."""
         project = self._forks.project(case.owner, case.name)
         repo = GitRepo.open(self._folder / f"{commit}.git", case.url, commit)
-        tree = repo.apply(patch) if patch else ORIGINAL
+        tree = repo.apply(patch) if patch else repo.original_tree
         tree = keep_one_workflow(repo, tree, case.workflow_path, case.workflow)
         return project.push(repo, tree, commit, f"case-{case.id}/{label}", f"Case {case.id}")
 
-    def conclusion(self, case: Case, pushed: str) -> tuple[Conclusion, dict[str, str]]:
-        """Return how CI went, with the logs of the jobs that failed."""
+    def conclusion(self, case: Case, pushed: str) -> Conclusion:
         status = self._forks.project(case.owner, case.name).ci_status(pushed)
         if status is None:
-            return Conclusion.RUNNING, {}
-        passed, logs = status
-        return (Conclusion.PASSED if passed else Conclusion.FAILED), logs
+            return Conclusion.RUNNING
+        return Conclusion.PASSED if status[0] else Conclusion.FAILED
+
+    def failed_logs(self, case: Case, pushed: str) -> dict[str, str]:
+        """Return the logs of the jobs that failed, by the name GitHub shows."""
+        project = self._forks.project(case.owner, case.name)
+        status = project.ci_status(pushed)
+        failed_runs = status[1] if status else []
+        return {name: log for run in failed_runs for name, log in project.failed_logs(run).items()}
 
     def give_up(self, case: Case, pushed: str) -> None:
         """Stop a run that takes too long, so that it doesn't block the others."""

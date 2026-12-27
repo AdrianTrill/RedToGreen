@@ -8,7 +8,6 @@ from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
-from docker import DockerClient
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
@@ -16,14 +15,17 @@ from langgraph.types import Command
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import Graph
 from redtogreen.flow.intake import find_problems
-from redtogreen.flow.nodes import Services
-from redtogreen.flow.state import CiResult, Origin, State
+from redtogreen.flow.services import Services
+from redtogreen.flow.state import CiResult, Issue, Origin, State
 from redtogreen.github.app import App
+from redtogreen.github.events import FailedRun, LabeledIssue, Start, fix_branch
 from redtogreen.github.logs import until_failure
+from redtogreen.github.project import Project
 from redtogreen.github.publisher import GitHubPublisher
 from redtogreen.github.store import Run, Store
 from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
+from redtogreen.sandbox import Sandboxes
 from redtogreen.settings import Caps
 
 log = logging.getLogger(__name__)
@@ -39,7 +41,7 @@ class Worker:
         app: App,
         store: Store,
         graph: Graph,
-        docker: DockerClient,
+        sandboxes: Sandboxes,
         model: BaseChatModel,
         prices: Prices,
         caps: Caps,
@@ -49,7 +51,7 @@ class Worker:
         self._app = app
         self._store = store
         self._graph = graph
-        self._docker = docker
+        self._sandboxes = sandboxes
         self._model = model
         self._prices = prices
         self._caps = caps
@@ -78,11 +80,15 @@ class Worker:
         """Start the run, or go on from the last step that was saved."""
         config: RunnableConfig = {"configurable": {"thread_id": run.id}}
         saved = self._graph.get_state(config)
-        with self._services(run) as (services, repo):
-            if not saved.values:
-                self._graph.invoke(self._first_state(run, repo), config, context=services)
+        state = State.model_validate(saved.values) if saved.values else None
+        project = self._app.project(run.start.installation, run.start.repository)
+        commit = state.commit if state else _failed_commit(run.start, project)
+        with self._services(run.start, project, commit, self._folder / run.id) as services:
+            if state is None:
+                first = _first_state(run.start, project, services, commit)
+                self._graph.invoke(first, config, context=services)
             elif saved.interrupts:
-                result = self._ci_result(run, State.model_validate(saved.values))
+                result = self._ci_result(run, project, state)
                 if result is not None:
                     self._graph.invoke(Command(resume=result), config, context=services)
             else:
@@ -97,61 +103,62 @@ class Worker:
             self._store.finish(run.id)
 
     @contextmanager
-    def _services(self, run: Run) -> Iterator[tuple[Services, GitRepo]]:
-        """Download the failed commit with a short-lived token, and delete it afterwards."""
-        start = run.start
-        repos = self._folder / run.id
+    def _services(
+        self, start: Start, project: Project, commit: str, folder: Path
+    ) -> Iterator[Services]:
+        """Download the commit with a short-lived token, and delete it afterwards."""
         repo = GitRepo.open(
-            repos / f"{start.commit}.git",
+            folder / f"{commit}.git",
             f"{self._git_url}/{start.repository}.git",
-            start.commit,
+            commit,
             self._app.read_token(start.installation, start.repository),
         )
-        project = self._app.project(start.installation, start.repository)
         try:
-            yield (
-                Services(
-                    docker=self._docker,
-                    model=self._model,
-                    prices=self._prices,
-                    caps=self._caps,
-                    repos=repos,
-                    publisher=GitHubPublisher(project, repo),
-                ),
-                repo,
+            yield Services(
+                sandboxes=self._sandboxes,
+                model=self._model,
+                prices=self._prices,
+                caps=self._caps,
+                repos=folder,
+                publisher=GitHubPublisher(project, repo),
             )
         finally:
-            shutil.rmtree(repos, ignore_errors=True)
+            shutil.rmtree(folder, ignore_errors=True)
 
-    def _first_state(self, run: Run, repo: GitRepo) -> State:
-        start = run.start
-        project = self._app.project(start.installation, start.repository)
-        workflow = parse_workflow(repo.read(start.workflow))
-        problems = find_problems(workflow, project.failed_logs(start.run))
-        return State(
-            commit=start.commit,
-            problems=problems,
-            origin=Origin(
-                repository=start.repository,
-                installation=start.installation,
-                branch=start.branch,
-                fix_branch=start.fix_branch,
-                pull_request=start.pull_request,
-            ),
-            note="" if problems else "I couldn't match the failure to a step that runs on Linux.",
-        )
-
-    def _ci_result(self, run: Run, state: State) -> CiResult | None:
+    def _ci_result(self, run: Run, project: Project, state: State) -> CiResult | None:
         """Return how CI went on the pull request, or None if it is still running."""
         if state.pull_request is None:
             return None
-        project = self._app.project(run.start.installation, run.start.repository)
         status = project.ci_status(state.pull_request.commit)
         if status is None:
             too_late = run.waited is not None and run.waited > LONGEST_WAIT
             return CiResult(status="missing") if too_late else None
-        passed, logs = status
+        passed, failed_runs = status
         text = "\n\n".join(
-            f"{name}:\n{until_failure(log)[-CI_LOG_CHARACTERS:]}" for name, log in logs.items()
+            f"{name}:\n{until_failure(log)[-CI_LOG_CHARACTERS:]}"
+            for failed_run in failed_runs
+            for name, log in project.failed_logs(failed_run).items()
         )
         return CiResult(status="passed" if passed else "failed", logs=text)
+
+
+def _failed_commit(start: Start, project: Project) -> str:
+    return start.commit if isinstance(start, FailedRun) else project.newest_commit(start.branch)
+
+
+def _first_state(start: Start, project: Project, services: Services, commit: str) -> State:
+    origin = Origin(
+        repository=start.repository,
+        installation=start.installation,
+        branch=start.branch,
+        fix_branch=fix_branch(start),
+        thread=start.pull_request if isinstance(start, FailedRun) else start.number,
+    )
+    if isinstance(start, LabeledIssue):
+        issue = Issue(number=start.number, title=start.title, body=start.body)
+        return State(commit=commit, issue=issue, origin=origin)
+    state = State(commit=commit, origin=origin)
+    workflow = parse_workflow(services.repo(state).read(start.workflow))
+    problems = find_problems(workflow, project.failed_logs(start.run))
+    note = "" if problems else "I couldn't match the failure to a step that runs on Linux."
+    return state.model_copy(update={"problems": problems, "note": note})

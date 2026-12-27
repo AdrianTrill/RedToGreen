@@ -29,9 +29,7 @@ class GitHubPublisher:
     def comment(self, state: State) -> None:
         """Explain the outcome where the failure happened, or on the open pull request."""
         opened = state.pull_request.number if state.pull_request else None
-        self._project.comment(
-            write_report(state), opened or _origin(state).pull_request, state.commit
-        )
+        self._project.comment(write_report(state), opened or _origin(state).thread, state.commit)
 
 
 def _origin(state: State) -> Origin:

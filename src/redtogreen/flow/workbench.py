@@ -3,6 +3,7 @@
 Everything happens inside the sandbox. What the agent asks for is never opened on the host.
 """
 
+import re
 import shlex
 from pathlib import PurePosixPath
 
@@ -10,11 +11,11 @@ from redtogreen.checks.patch import WORKFLOWS
 from redtogreen.flow.budget import Meter
 from redtogreen.flow.text import excerpt
 from redtogreen.sandbox import Sandbox
-from redtogreen.sandbox.container import HOME, WORKSPACE
 
 MAX_LINES = 400
 MAX_OUTPUT = 10_000
 MAX_COMMAND_SECONDS = 300
+PROJECT_FOLDER = re.compile(r"^/(workspace|testbed|app|repo)/")
 
 
 class ToolInputError(Exception):
@@ -29,11 +30,12 @@ class Workbench:
         """
         self._sandbox = sandbox
         self._meter = meter
+        self._patch_file = f"{sandbox.scratch}/patch"
         sandbox.run("git add --update; git commit --quiet --allow-empty --message=start")
         self._start = sandbox.run("git rev-parse HEAD").output.strip()
         if patch:
-            sandbox.upload(f"{HOME}/patch", patch.encode())
-            applied = sandbox.run(f"git apply --index {HOME}/patch")
+            sandbox.upload(self._patch_file, patch.encode())
+            applied = sandbox.run(f"git apply --index {self._patch_file}")
             if not applied.passed:
                 raise RuntimeError(f"The earlier patch no longer applies: {applied.output}")
 
@@ -54,6 +56,8 @@ class Workbench:
         """Replace a piece of a file. `old` must match exactly and occur once."""
         _refuse_workflows(path)
         text = self._load(path)
+        if "\r\n" in text and "\r" not in old:
+            old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
         if text.count(old) != 1 or not old:
             raise ToolInputError(f"`old` occurs {text.count(old)} times in {path}, not once.")
         self._save(path, text.replace(old, new))
@@ -78,11 +82,11 @@ class Workbench:
     def patch(self) -> str:
         """Describe every change to files that existed before, and the files the agent created."""
         options = "--no-renames --no-color --no-ext-diff --no-textconv --binary"
-        self._sandbox.run(f"git diff {options} {self._start} > {HOME}/patch")
-        return _decode(self._sandbox.download(f"{HOME}/patch"), "The patch")
+        self._sandbox.run(f"git diff {options} {self._start} > {self._patch_file}")
+        return _decode(self._sandbox.download(self._patch_file), "The patch")
 
     def _run(self, command: str) -> str:
-        self._meter.check()
+        self._meter.check_time()
         seconds = min(MAX_COMMAND_SECONDS, self._meter.seconds_left)
         result = self._sandbox.run(command, seconds=seconds)
         ending = "" if result.passed else f"\n(exit code {result.exit_code})"
@@ -91,17 +95,17 @@ class Workbench:
         return excerpt(result.output, MAX_OUTPUT) + ending
 
     def _load(self, path: str) -> str:
-        return _decode(self._sandbox.download(f"{WORKSPACE}/{_inside(path)}"), path)
+        return _decode(self._sandbox.download(f"{self._sandbox.workspace}/{_inside(path)}"), path)
 
     def _save(self, path: str, text: str) -> None:
-        saved = self._sandbox.upload(f"{WORKSPACE}/{_inside(path)}", text.encode())
+        saved = self._sandbox.upload(f"{self._sandbox.workspace}/{_inside(path)}", text.encode())
         if not saved.passed:
             raise ToolInputError(f"{path} can't be written: {saved.output.strip()}")
 
 
 def _inside(path: str) -> str:
     """Return the path relative to the project, refusing any that lead out of it."""
-    clean = PurePosixPath(path.removeprefix(f"{WORKSPACE}/"))
+    clean = PurePosixPath(PROJECT_FOLDER.sub("", path))
     if clean.is_absolute() or ".." in clean.parts:
         raise ToolInputError(f"{path} is outside the project.")
     return str(clean)

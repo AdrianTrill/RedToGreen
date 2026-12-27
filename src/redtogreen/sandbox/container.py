@@ -6,7 +6,7 @@ import tarfile
 import threading
 import time
 from collections.abc import Iterable, Iterator, Mapping
-from contextlib import contextmanager, suppress
+from contextlib import AbstractContextManager, contextmanager, suppress
 from contextvars import ContextVar
 
 from docker import DockerClient
@@ -28,7 +28,17 @@ MAX_DOWNLOAD_BYTES = 20_000_000
 
 # The complete environment besides PATH and HOME. Nothing is copied from the host.
 ENVIRONMENT = {
+    "BASH_ENV": "/opt/runner-files.sh",
     "CI": "true",
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_ENV": f"{HOME}/ci/env",
+    "GITHUB_EVENT_NAME": "push",
+    "GITHUB_OUTPUT": f"{HOME}/ci/output",
+    "GITHUB_PATH": f"{HOME}/ci/path",
+    "GITHUB_STEP_SUMMARY": f"{HOME}/ci/summary",
+    "GITHUB_WORKSPACE": WORKSPACE,
+    "RUNNER_OS": "Linux",
+    "RUNNER_TEMP": "/tmp",
     "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     "PYTHONUNBUFFERED": "1",
     "HTTP_PROXY": PROXY_URL,
@@ -55,7 +65,10 @@ class SandboxStoppedError(Exception):
     """The container is gone, because it broke a limit or reached the end of its lifetime."""
 
 
-class Sandbox:
+class DockerSandbox:
+    workspace = WORKSPACE
+    scratch = HOME
+
     def __init__(self, client: DockerClient, container: Container, limits: Limits) -> None:
         self._api = client.api
         self._container = container
@@ -71,7 +84,7 @@ class Sandbox:
         *,
         seconds: float | None = None,
         env: Mapping[str, str] | None = None,
-        folder: str = WORKSPACE,
+        folder: str = "",
     ) -> CommandResult:
         """Run a command with `bash -e`, as GitHub does, and return its result.
 
@@ -84,7 +97,7 @@ class Sandbox:
                 self._container.id,
                 ["timeout", "--signal=KILL", str(limit), "bash", "-e", "-c", command],
                 environment=dict(env or {}),
-                workdir=folder,
+                workdir=f"{WORKSPACE}/{folder}",
             )["Id"]
         except APIError as error:
             raise SandboxStoppedError from error
@@ -140,6 +153,16 @@ class Sandbox:
         return KILLED if code is None else code
 
 
+class DockerSandboxes:
+    def __init__(self, client: DockerClient) -> None:
+        self._client = client
+
+    def open(
+        self, sources: Sources, *, python: str = "3.12", limits: Limits | None = None
+    ) -> AbstractContextManager[DockerSandbox]:
+        return open_sandbox(self._client, sources, python=python, limits=limits)
+
+
 @contextmanager
 def open_sandbox(
     client: DockerClient,
@@ -147,7 +170,7 @@ def open_sandbox(
     *,
     python: str = "3.12",
     limits: Limits | None = None,
-) -> Iterator[Sandbox]:
+) -> Iterator[DockerSandbox]:
     """Start a container holding a project, and destroy it afterwards.
 
     No folder or socket from the host is mounted: files are copied in instead.
@@ -174,7 +197,7 @@ def open_sandbox(
             security_opt=["no-new-privileges"],
             use_config_proxy=False,
         )
-        sandbox = Sandbox(client, container, limits)
+        sandbox = DockerSandbox(client, container, limits)
         try:
             _unpack(sandbox, sources)
             yield sandbox
@@ -183,7 +206,7 @@ def open_sandbox(
             sandbox.stop()
 
 
-def _unpack(sandbox: Sandbox, sources: Sources) -> None:
+def _unpack(sandbox: DockerSandbox, sources: Sources) -> None:
     """Copy everything in and unpack it as the sandbox user, who then owns the files.
 
     The project becomes a git repository with one commit, because CI and many tools expect one.
@@ -206,7 +229,7 @@ def _unpack(sandbox: Sandbox, sources: Sources) -> None:
         raise RuntimeError(f"Could not fill the sandbox: {unpacked.output}")
 
 
-def _note_downloads(sandbox: Sandbox) -> None:
+def _note_downloads(sandbox: DockerSandbox) -> None:
     """List installed packages that didn't come from a local folder, as "name-version"."""
     downloads = downloaded_packages.get()
     if downloads is not None:

@@ -22,6 +22,7 @@ from redtogreen.github.app import App
 from redtogreen.github.events import understand
 from redtogreen.github.store import Store, connect_pool
 from redtogreen.github.worker import Worker
+from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import ServerSettings
 
 log = logging.getLogger(__name__)
@@ -47,7 +48,7 @@ def create_server(settings: ServerSettings) -> FastAPI:
             app=app,
             store=store,
             graph=build_app_graph(checkpoints),
-            docker=docker.from_env(),
+            sandboxes=DockerSandboxes(docker.from_env()),
             model=connect(settings),
             prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
             caps=settings.caps,

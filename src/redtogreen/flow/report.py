@@ -23,13 +23,17 @@ NO_FIX = {
 
 
 def write_title(state: State) -> str:
-    """Name the failed steps, for example "Fix failing CI: Run pytest"."""
+    """Name the issue or the failed steps, for example "Fix failing CI: Run pytest"."""
+    if state.issue:
+        return f"Fix #{state.issue.number}: {excerpt(prose(state.issue.title), 80)}"
     steps = dict.fromkeys(problem.step.label for problem in state.fixable)
     return f"Fix failing CI: {excerpt(', '.join(steps), 80)}"
 
 
 def write_report(state: State) -> str:
     parts = [NO_FIX[state.outcome]] if state.outcome in NO_FIX else []
+    if state.issue and state.outcome is Outcome.FIXED:
+        parts.append(f"Closes #{state.issue.number}")
     if state.note:
         parts.append(state.note)
     for problem in state.problems:
@@ -54,6 +58,8 @@ def _proposal(state: State) -> list[str]:
     parts: list[str] = []
     if state.proposal and state.outcome is Outcome.SUGGESTED:
         parts += ["## Suggested workflow change", prose(state.proposal.workflow_suggestion)]
+    if state.test_patch:
+        parts += ["## New test", "It fails without the fix.", code_block(state.test_patch, "diff")]
     if state.proposal and state.outcome is Outcome.FIXED:
         parts += ["## Fix", prose(state.proposal.explanation)]
         parts += _left_out(state.problems)

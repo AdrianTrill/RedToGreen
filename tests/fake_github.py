@@ -6,7 +6,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime
 from pathlib import Path
 from types import UnionType
@@ -19,6 +19,21 @@ from pydantic import BaseModel
 
 REPOSITORY = "owner/demo"
 REPO = "/repos/owner/demo"
+
+
+@contextmanager
+def serve(app: FastAPI) -> Iterator[str]:
+    """Run an app on a free port and return the address."""
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
+    thread = threading.Thread(target=server.run)
+    thread.start()
+    try:
+        while not server.started:
+            time.sleep(0.01)
+        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    finally:
+        server.should_exit = True
+        thread.join()
 
 
 class FakeGitHub:
@@ -44,18 +59,8 @@ class FakeGitHub:
         )
         return result.stdout.decode().strip()
 
-    @contextmanager
-    def serve(self) -> Iterator[str]:
-        """Run on a free port and return the address."""
-        config = uvicorn.Config(self._routes(), port=0, log_level="error")
-        server = uvicorn.Server(config)
-        thread = threading.Thread(target=server.run)
-        thread.start()
-        while not server.started:
-            time.sleep(0.01)
-        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
-        server.should_exit = True
-        thread.join()
+    def serve(self) -> AbstractContextManager[str]:
+        return serve(self._routes())
 
     def _routes(self) -> FastAPI:
         app = FastAPI()
@@ -95,6 +100,11 @@ class FakeGitHub:
                 for number, status, conclusion in found
             ]
             return {"total_count": len(runs), "workflow_runs": runs}
+
+        @app.get(REPO + "/branches/{branch}")
+        def read_branch(branch: str) -> dict[str, Any]:
+            commit = example(models.Commit, sha=self.git("rev-parse", branch))
+            return example(models.BranchWithProtection, name=branch, commit=commit)
 
         @app.post(REPO + "/git/blobs", status_code=201)
         def create_blob(body: dict[str, str]) -> dict[str, Any]:
