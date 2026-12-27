@@ -1,8 +1,10 @@
 # Run RedToGreen on AWS
 
-One small ARM server runs three containers: the app, PostgreSQL, and Caddy for HTTPS. [aws.yaml](aws.yaml) describes everything for CloudFormation, so you can also delete everything with one click.
+One small server runs three containers: the app, PostgreSQL, and Caddy for HTTPS. [aws.yaml](aws.yaml) describes everything for CloudFormation, so you can also delete everything with one click.
 
-**Costs.** About $35 a month in Frankfurt if it runs all the time: $28 for the server, $4 for the disk and $4 for the address. The model costs extra.
+**Costs.** Nothing with the [AWS Free plan](https://aws.amazon.com/free/), which new customers get for six months. It never charges you. Its credits last for about a month if the server runs all the time, and longer if you stop it in between. Without the Free plan, choose `t4g.medium`, which costs about $35 a month in Frankfurt.
+
+**The model** has to be reachable from the internet. [NVIDIA](https://build.nvidia.com) offers several open models for free. Take one that can call tools.
 
 ## Set it up
 

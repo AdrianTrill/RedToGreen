@@ -13,22 +13,26 @@ Parameters:
     Description: An open-weight model that can call tools.
   InputPrice:
     Type: Number
-    Description: US dollars per million input tokens.
+    Default: 0
+    Description: US dollars per million input tokens. 0 if the model is free.
   OutputPrice:
     Type: Number
-    Description: US dollars per million output tokens.
+    Default: 0
+    Description: US dollars per million output tokens. 0 if the model is free.
   InstanceType:
     Type: String
-    Default: t4g.medium
-    AllowedValues: [t4g.medium, t4g.large]
-    Description: A sandbox needs 2 GB of memory, so 4 GB is the minimum.
+    Default: m7i-flex.large
+    AllowedValues: [m7i-flex.large, t4g.medium]
+    Description: The first is part of the AWS Free plan. The second costs less without that plan.
   Version:
     Type: String
     Default: main
     Description: Branch or tag of https://github.com/AdrianTrill/RedToGreen
-  UbuntuImage:
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+
+Mappings:
+  Chips:
+    m7i-flex.large: { Name: amd64 }
+    t4g.medium: { Name: arm64 }
 
 Resources:
   Address:
@@ -71,7 +75,10 @@ Resources:
   Server:
     Type: AWS::EC2::Instance
     Properties:
-      ImageId: !Ref UbuntuImage
+      # The newest Ubuntu 24.04 for this type of server.
+      ImageId: !Sub
+        - "{{resolve:ssm:/aws/service/canonical/ubuntu/server/24.04/stable/current/${Chip}/hvm/ebs-gp3/ami-id}}"
+        - Chip: !FindInMap [Chips, !Ref InstanceType, Name]
       InstanceType: !Ref InstanceType
       IamInstanceProfile: !Ref Profile
       SecurityGroupIds: [!GetAtt Firewall.GroupId]
@@ -98,7 +105,7 @@ Resources:
 
           # Docker's own packages, because the sandboxes need version 28 or newer.
           curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/trusted.gpg.d/docker.asc
-          echo "deb [arch=arm64] https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
+          echo "deb https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
           apt-get update
           apt-get install --yes docker-ce docker-compose-plugin git
           snap install aws-cli --classic
