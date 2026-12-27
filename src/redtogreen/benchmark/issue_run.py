@@ -132,6 +132,8 @@ class IssueBenchmark:
         shutil.rmtree(self._jobs / job, ignore_errors=True)
         _harbor(
             *("run", "--path", str(self._tasks / task), "--agent", agent),
+            # The tasks give an agent 50 minutes. Here, the systems' own limit of 60 has to count.
+            *("--agent-timeout-multiplier", "2"),
             *("--jobs-dir", str(self._jobs), "--job-name", job, "--yes"),
         )
         results = list((self._jobs / job).glob("*/result.json"))

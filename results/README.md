@@ -48,6 +48,8 @@ These rules were written and committed before the final tests were run.
 
 **Which tasks.** The tasks come as images for Intel processors, which my Apple computer has to emulate. So a task only counts if its hidden tests fail without a fix here, and pass with its own fix. [tasks.jsonl](swe-rebench-07-2026/tasks.jsonl) lists the result for every task.
 
+**Time.** The tasks allow 50 minutes for native Intel machines. Emulation is slower, so only the common limit of 60 minutes applies here.
+
 **What a system may see.** The issue, and the project just before the fix. While a system works, the task's container can only reach PyPI, through the same proxy that the App uses. The hidden tests are added after that, by [Harbor](https://harborframework.com), which runs the tasks.
 
 **The real check** is the task's hidden tests.
