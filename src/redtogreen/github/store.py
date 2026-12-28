@@ -140,11 +140,6 @@ class Store:
                 [older_than],
             )
 
-    def statuses(self) -> dict[str, Status]:
-        with self._pool.connection() as connection:
-            rows = connection.execute("SELECT id, status FROM runs").fetchall()
-        return {row["id"]: Status(row["status"]) for row in rows}
-
     def _set(self, run: str, status: Status) -> None:
         with self._pool.connection() as connection:
             connection.execute(

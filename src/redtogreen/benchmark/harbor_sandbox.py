@@ -138,10 +138,6 @@ class HarborSandboxes:
     def _sandbox(self, limits: Limits | None = None) -> HarborSandbox:
         return HarborSandbox(self._environment, self._loop, limits or Limits(), self.commands)
 
-    def look(self, command: str) -> str:
-        """Run a command on the project as it is now."""
-        return self._sandbox().run(command).output
-
     def copy_project(self, folder: Path) -> GitRepo:
         """Copy the project as it is now to the host, without its history."""
         sandbox = self._sandbox()

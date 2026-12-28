@@ -83,10 +83,17 @@ def database(docker_client: DockerClient) -> Iterator[str]:
         container.kill()
 
 
+class WatchedStore(Store):
+    def statuses(self) -> dict[str, Status]:
+        with self._pool.connection() as connection:
+            rows = connection.execute("SELECT id, status FROM runs").fetchall()
+        return {row["id"]: Status(row["status"]) for row in rows}
+
+
 @pytest.fixture
-def store(database: str) -> Iterator[Store]:
+def store(database: str) -> Iterator[WatchedStore]:
     with connect_pool(database) as pool:
-        store = Store(pool)
+        store = WatchedStore(pool)
         store.set_up()
         with pool.connection() as connection:
             connection.execute("TRUNCATE runs, deliveries")
@@ -130,7 +137,7 @@ NewWorker = Callable[[list[AIMessage]], Worker]
 
 @pytest.fixture
 def new_worker(
-    docker_client: DockerClient, database: str, store: Store, app: App, tmp_path: Path
+    docker_client: DockerClient, database: str, store: WatchedStore, app: App, tmp_path: Path
 ) -> Iterator[NewWorker]:
     """Create workers that share nothing but the database, as if the server had restarted."""
     with connect_pool(database) as pool:
@@ -192,7 +199,7 @@ def _issue_event(label: str = "redtogreen") -> dict[str, Any]:
 
 def _start(
     github: FakeGitHub,
-    store: Store,
+    store: WatchedStore,
     branch: str = "code-bug",
     changes: Mapping[str, object] | None = None,
 ) -> None:
@@ -201,7 +208,7 @@ def _start(
     store.accept("first", understand("workflow_run", _event(commit, branch, changes)))
 
 
-def _finish_ci(github: FakeGitHub, store: Store, run: int, conclusion: str) -> str:
+def _finish_ci(github: FakeGitHub, store: WatchedStore, run: int, conclusion: str) -> str:
     """Let CI finish on the newest commit of the pull request."""
     commit = github.git("rev-parse", FIX_BRANCH)
     github.runs[commit] = (run, "completed", conclusion)
@@ -233,7 +240,7 @@ def _remove_the_test_for_rounding(github: FakeGitHub) -> None:
 
 class TestWebhooks:
     @pytest.fixture
-    def client(self, store: Store) -> TestClient:
+    def client(self, store: WatchedStore) -> TestClient:
         return TestClient(build_routes(store, SECRET))
 
     def _send(self, client: TestClient, delivery: str, signature: str | None = None) -> Any:  # noqa: ANN401
@@ -248,13 +255,13 @@ class TestWebhooks:
 
     @pytest.mark.parametrize("signature", ["", "sha256=0000", "sha256=" + "0" * 64])
     def test_wrong_signature_is_refused(
-        self, client: TestClient, store: Store, signature: str
+        self, client: TestClient, store: WatchedStore, signature: str
     ) -> None:
         assert self._send(client, "one", signature).status_code == 401
         assert store.statuses() == {}
         assert not store.knows("one")
 
-    def test_each_delivery_is_handled_once(self, client: TestClient, store: Store) -> None:
+    def test_each_delivery_is_handled_once(self, client: TestClient, store: WatchedStore) -> None:
         answers = [self._send(client, "one"), self._send(client, "one")]
 
         assert [answer.status_code for answer in answers] == [202, 202]
@@ -288,7 +295,7 @@ class TestEvents:
 
         assert understand("workflow_run", event) == Resume(repository=REPOSITORY, commit="abc")
 
-    def test_own_run_that_nobody_waits_for_is_ignored(self, store: Store) -> None:
+    def test_own_run_that_nobody_waits_for_is_ignored(self, store: WatchedStore) -> None:
         store.accept("one", Resume(repository=REPOSITORY, commit="abc"))
 
         assert store.claim() is None
@@ -300,7 +307,7 @@ class TestEvents:
         assert isinstance(understood, LabeledIssue) is wanted
 
     def test_missed_webhooks_are_fetched_once(
-        self, github: FakeGitHub, app: App, store: Store
+        self, github: FakeGitHub, app: App, store: WatchedStore
     ) -> None:
         lost = {"event": "workflow_run", "payload": _event("abc"), "status_code": 0}
         arrived = {**lost, "guid": "arrived", "status_code": 202}
@@ -316,7 +323,7 @@ class TestEvents:
 
 class TestRuns:
     def test_failed_run_becomes_a_tested_draft_pull_request(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _start(github, store)
 
@@ -331,7 +338,7 @@ class TestRuns:
         assert store.statuses() == {RUN_ID: Status.WAITING}
 
     def test_run_survives_a_restart_and_ends_when_ci_passes(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _start(github, store)
         new_worker([diagnose("code bug"), *FIX_ROUNDING, FINISH]).work_once()
@@ -343,7 +350,7 @@ class TestRuns:
         assert github.comments == []
 
     def test_second_attempt_is_the_last(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _start(github, store)
         new_worker([diagnose("code bug"), *FIX_ROUNDING, FINISH]).work_once()
@@ -366,7 +373,7 @@ class TestRuns:
         assert "CI still fails after a second attempt" in text
 
     def test_unfinished_ci_keeps_the_run_waiting(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         """The first of several workflows finishing is not the end of CI."""
         _start(github, store)
@@ -380,7 +387,7 @@ class TestRuns:
 
     @pytest.mark.usefixtures("patient")
     def test_flaky_test_is_explained_on_the_failed_pull_request(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _start(github, store, "flaky-test", {"pull_requests": [{"number": 5}]})
         github.failed_jobs[RUN] = {"test": FLAKY_LOG}
@@ -393,7 +400,7 @@ class TestRuns:
         assert github.pull_requests == []
 
     def test_failure_that_cannot_be_matched_is_explained_on_the_commit(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _start(github, store)
         github.failed_jobs[RUN] = {"unknown job": FAILED_LOG}
@@ -405,7 +412,7 @@ class TestRuns:
         assert "couldn't match the failure" in text
 
     def test_run_goes_on_where_an_error_stopped_it(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker, database: str
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker, database: str
     ) -> None:
         """The scripted model has no more answers, which is an error in the middle of the fix."""
         _start(github, store)
@@ -419,7 +426,7 @@ class TestRuns:
 
     @pytest.mark.parametrize("what_happened", ["new commit", "deleted"])
     def test_branch_that_has_moved_on_is_left_alone(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker, what_happened: str
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker, what_happened: str
     ) -> None:
         _start(github, store)
         if what_happened == "deleted":
@@ -434,7 +441,7 @@ class TestRuns:
         assert github.pull_requests == []
 
     def test_run_that_keeps_failing_pauses_between_tries_and_is_given_up(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker, database: str
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker, database: str
     ) -> None:
         """The scripted model has no answers, as if its server was down for a long time."""
         _start(github, store)
@@ -450,7 +457,7 @@ class TestRuns:
         assert [text for _, text in github.comments] == [BROKEN]
 
     def test_labeled_issue_becomes_a_pull_request_with_a_new_test(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _remove_the_test_for_rounding(github)
         store.accept("first", understand("issues", _issue_event()))
@@ -478,7 +485,7 @@ class TestRuns:
         assert "return ceil(" in github.git("show", f"{branch}:src/parcels/pricing.py")
 
     def test_issue_without_a_failing_test_is_explained_on_the_issue(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _remove_the_test_for_rounding(github)
         store.accept("first", understand("issues", _issue_event()))
@@ -494,7 +501,7 @@ class TestRuns:
         assert github.pull_requests == []
 
     def test_download_token_can_only_read_this_repository(
-        self, github: FakeGitHub, store: Store, new_worker: NewWorker
+        self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _start(github, store)
         github.failed_jobs[RUN] = {"unknown job": FAILED_LOG}

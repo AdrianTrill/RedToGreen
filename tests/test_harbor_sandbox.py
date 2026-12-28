@@ -94,14 +94,17 @@ def test_every_sandbox_starts_from_the_given_files(sandboxes: HarborSandboxes) -
         assert sandbox.run("cat code.py; ls").output == "new\ncode.py\nmodule.so\n"
 
 
-def test_the_fix_is_left_behind_on_the_original_commit(sandboxes: HarborSandboxes) -> None:
+def test_the_fix_is_left_behind_on_the_original_commit(
+    container: Container, sandboxes: HarborSandboxes
+) -> None:
     with sandboxes.open(sources_of({".gitignore": "*.so\n", "code.py": "try\n"})) as sandbox:
         sandbox.run("echo rubbish > rubbish.py")
     sandboxes.leave_behind(
         sources_of({".gitignore": "*.so\n", "code.py": "fixed\n", "test_new.py": "new\n"})
     )
-    with_history = sandboxes.look("git log --format=%s; git status --short; cat code.py")
-    assert with_history == "original\n M code.py\n?? test_new.py\nfixed\n"
+    look = "git log --format=%s; git status --short; cat code.py"
+    seen = container.exec_run(["bash", "-c", look], workdir="/testbed").output
+    assert seen == b"original\n M code.py\n?? test_new.py\nfixed\n"
 
 
 def test_an_agent_has_no_internet_access(
@@ -112,8 +115,8 @@ def test_an_agent_has_no_internet_access(
         return set(container.attrs["NetworkSettings"]["Networks"])
 
     usual = networks()
-    with behind_proxy(docker_client, container):
+    with behind_proxy(docker_client, container), sandboxes.open(sources_of({"a": ""})) as sandbox:
         assert networks().isdisjoint(usual)
-        assert sandboxes.look("curl -sf -m 10 https://github.com || echo refused") == "refused\n"
-        assert "saved" in sandboxes.look("pip download --no-deps --dest /tmp six").lower()
+        assert not sandbox.run("curl -sf -m 10 https://github.com").passed
+        assert sandbox.run("pip download --no-deps --dest /tmp six").passed
     assert networks() == usual
