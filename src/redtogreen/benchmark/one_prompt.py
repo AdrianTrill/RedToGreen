@@ -4,11 +4,12 @@ import io
 import re
 import tarfile
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator
+from itertools import chain, zip_longest
 from math import log
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from redtogreen.flow.budget import Meter, Spent
 from redtogreen.flow.services import Services
@@ -16,30 +17,31 @@ from redtogreen.flow.state import Issue, Problem
 from redtogreen.flow.text import excerpt, untrusted, with_line_endings_of
 from redtogreen.gitrepo import GitError, GitRepo
 
-MAX_LOG = 40_000
-MAX_FILE = 20_000
-MAX_FILES = 12
-ENOUGH_FILES = 5
+MAX_LOG = 100_000
+MEMORY = 500_000
+"""Characters that the model can read. After that, it still has room for its longest answer."""
 ATTEMPTS = 2
 WORD = re.compile(r"[A-Za-z_]\w{3,}")
 FILE_NAME = re.compile(r"[\w./-]+\.(?:py|pyi|toml|cfg|ini|txt|ya?ml|json|md|rst)\b")
 WORK_FOLDER = re.compile(r"/home/runner/work/[^/]+/[^/]+/")
 
 TASK = """\
-You repair Python projects whose CI run failed. You see the failed commands, their logs and the
-files that the logs mention. Answer by calling the Repair tool once, with the smallest change that
-makes CI pass. Don't delete or skip tests, and don't change workflow files. This is your only
+You repair Python projects whose CI run failed. You see the files that the logs mention, then the
+failed commands and their logs. Answer by calling the Repair tool once, with the smallest change
+that makes CI pass. Don't delete or skip tests, and don't change workflow files. This is your only
 answer and you can't look at anything else, so always include the edits."""
 
 
 ISSUE_TASK = """\
-You solve issues of Python projects. You see an issue, the files that it mentions and those that
-match it best. Answer by calling the Repair tool once, with the smallest change that solves the
-issue. Don't delete or skip tests. This is your only answer and you can't look at anything else, so
-always include the edits."""
+You solve issues of Python projects. You see files of the project, then an issue. The files that
+match it best come last. Answer by calling the Repair tool once, with the smallest change that
+solves the issue. Don't delete or skip tests. This is your only answer and you can't look at
+anything else, so always include the edits."""
 
 
 class Edit(BaseModel):
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
     path: str
     old: str
     """Text that occurs exactly once in the file. Empty to create a new file."""
@@ -61,18 +63,16 @@ def ask_once(services: Services, repo: GitRepo, problems: list[Problem]) -> tupl
 def ask_about_issue(services: Services, repo: GitRepo, issue: Issue) -> tuple[str, str, Spent]:
     """Issues often name no file, so the best matches are added. Otherwise it could only guess."""
     text = f"{issue.title}\n{issue.body}"
-    files = dict(_mentioned_files(repo, text))
-    for path, content in _best_matches(repo, text):
-        if len(files) < ENOUGH_FILES:
-            files.setdefault(path, content)
-    parts = [untrusted("issue", excerpt(text, MAX_LOG)), *_shown(files)]
-    return _ask(services, repo, ISSUE_TASK, "\n\n".join(parts))
+    files = chain(_mentioned_files(repo, [text]), _best_matches(repo, text))
+    question = _with_files(files, untrusted("issue", excerpt(text, MAX_LOG)))
+    return _ask(services, repo, ISSUE_TASK, question)
 
 
 def _ask(services: Services, repo: GitRepo, task: str, question: str) -> tuple[str, str, Spent]:
-    """Ask the question, and ask it again if the model thinks until its limit without an answer."""
+    """Ask the question, and ask it again if the answer can't be used."""
     meter = Meter(services.caps, services.prices, Spent())
     model = services.model.bind_tools([Repair])
+    said = "The model gave no usable answer."
     for _ in range(ATTEMPTS):
         answer = model.invoke([SystemMessage(task), HumanMessage(question)])
         if isinstance(answer, AIMessage):
@@ -81,8 +81,11 @@ def _ask(services: Services, repo: GitRepo, task: str, question: str) -> tuple[s
             repair = Repair.model_validate(answer.tool_calls[0]["args"])
         except (AttributeError, IndexError, ValidationError):
             continue
-        return _apply(repo, repair.edits), repair.explanation, meter.spent
-    return "", "The model gave no usable answer.", meter.spent
+        patch = _apply(repo, repair.edits)
+        if patch:
+            return patch, repair.explanation, meter.spent
+        said = f"Its changes don't fit the files. {repair.explanation}"
+    return "", said, meter.spent
 
 
 def _question(repo: GitRepo, problems: list[Problem]) -> str:
@@ -92,15 +95,19 @@ def _question(repo: GitRepo, problems: list[Problem]) -> str:
         parts.append(f"The step {problem.step.label!r} of the job {problem.job.id!r} failed.")
         parts.append(untrusted("command", problem.step.command or ""))
         parts.append(untrusted("ci-log", excerpt(problem.log, share)))
-    logs = "\n".join(problem.log for problem in problems)
-    return "\n\n".join([*parts, *_shown(dict(_mentioned_files(repo, logs)))])
+    files = _mentioned_files(repo, [problem.log for problem in problems])
+    return _with_files(files, "\n\n".join(parts))
 
 
-def _shown(files: Mapping[str, str]) -> list[str]:
-    return [
-        f"File {path}:\n{untrusted('file', excerpt(content, MAX_FILE))}"
-        for path, content in files.items()
-    ]
+def _with_files(files: Iterable[tuple[str, str]], question: str) -> str:
+    """Put whole files in front of a question, as many as fit. The best ones are closest to it."""
+    room = MEMORY - len(question)
+    shown: dict[str, str] = {}
+    for path, content in files:
+        if path not in shown and len(content) <= room:
+            shown[path] = f"File {path}:\n{untrusted('file', content)}"
+            room -= len(content)
+    return "\n\n".join([*reversed(shown.values()), question])
 
 
 def _best_matches(repo: GitRepo, text: str) -> list[tuple[str, str]]:
@@ -121,22 +128,20 @@ def _best_matches(repo: GitRepo, text: str) -> list[tuple[str, str]]:
     return [(path, files[path]) for path in sorted(files, key=score, reverse=True)]
 
 
-def _mentioned_files(repo: GitRepo, log: str) -> list[tuple[str, str]]:
-    """Return the project's files that a log names, those mentioned first come first.
+def _mentioned_files(repo: GitRepo, texts: list[str]) -> Iterator[tuple[str, str]]:
+    """Return the project's files that the texts name. Those at the end of a log come first,
+    because that is where the errors are.
 
     Many logs name files relative to a subfolder. Such a name counts if only one file fits it.
     """
-    names = dict.fromkeys(
-        name.removeprefix("./") for name in FILE_NAME.findall(WORK_FOLDER.sub("", log))
-    )
+    names = [reversed(FILE_NAME.findall(WORK_FOLDER.sub("", text))) for text in texts]
     paths = repo.files()
-    files: dict[str, str] = {}
-    for name in names:
+    for mentioned in dict.fromkeys(chain.from_iterable(zip_longest(*names, fillvalue=""))):
+        name = mentioned.removeprefix("./")
         fitting = [name] if name in paths else [path for path in paths if path.endswith(f"/{name}")]
         content = repo.find(fitting[0]) if len(fitting) == 1 else None
-        if content is not None and len(files) < MAX_FILES:
-            files[fitting[0]] = content
-    return list(files.items())
+        if content is not None:
+            yield fitting[0], content
 
 
 def _apply(repo: GitRepo, edits: list[Edit]) -> str:

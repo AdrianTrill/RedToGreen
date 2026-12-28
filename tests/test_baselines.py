@@ -1,10 +1,12 @@
 """Tests that the baselines get a fair chance."""
 
 from pathlib import Path
+from unittest.mock import create_autospec
 
 import pytest
 from docker import DockerClient
 from langchain_core.messages import AIMessage
+from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from redtogreen.benchmark.attempt import prepare
 from redtogreen.benchmark.formatters import (
@@ -12,12 +14,12 @@ from redtogreen.benchmark.formatters import (
     fixing_commands,
     run_formatters,
 )
-from redtogreen.benchmark.one_prompt import ask_about_issue, ask_once
+from redtogreen.benchmark.one_prompt import Repair, ask_about_issue, ask_once
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Issue
 from redtogreen.gitrepo import GitRepo
-from redtogreen.sandbox import DockerSandboxes, Limits
+from redtogreen.sandbox import DockerSandboxes, Limits, Sandboxes
 from redtogreen.settings import Caps
 from tests.helpers import case_of
 from tests.scripted import ScriptedModel, call
@@ -25,10 +27,10 @@ from tests.scripted import ScriptedModel, call
 STYLE_FIXES = ["-import os", "+def is_free(parcel: Parcel, order_cents: int) -> bool:"]
 
 
-def _services(client: DockerClient, folder: Path, model: ScriptedModel | None = None) -> Services:
+def _services(folder: Path, model: ScriptedModel, sandboxes: Sandboxes | None = None) -> Services:
     return Services(
-        sandboxes=DockerSandboxes(client),
-        model=model or ScriptedModel(answers=[]),
+        sandboxes=sandboxes or create_autospec(Sandboxes, instance=True),
+        model=model,
         prices=Prices(input=0, output=0),
         caps=Caps(),
         repos=folder,
@@ -92,17 +94,15 @@ class TestBaselines:
             job = problem.job.model_copy(update={"steps": [step, *later]})
             problems = [problem.model_copy(update={"job": job, "step": step})]
 
-        patch, spent = run_formatters(_services(docker_client, tmp_path), repo, problems, Limits())
+        services = _services(tmp_path, ScriptedModel(answers=[]), DockerSandboxes(docker_client))
+        patch, spent = run_formatters(services, repo, problems, Limits())
 
         assert all(change in patch for change in expected)
         assert ".github/workflows" not in patch
         assert spent.model_calls == 0
 
-    @pytest.mark.docker
     @pytest.mark.usefixtures("local")
-    def test_one_prompt_sees_the_files_in_the_log(
-        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
-    ) -> None:
+    def test_one_prompt_sees_the_files_in_the_log(self, demo_repo: Path, tmp_path: Path) -> None:
         output = (
             "Read /home/runner/work/demo/demo/pyproject.toml\n"
             "parcels/pricing.py:20: AssertionError"  # The log names this one from inside src.
@@ -119,7 +119,7 @@ class TestBaselines:
         ]
         model = ScriptedModel(answers=[call("Repair", explanation="Round up.", edits=edits)])
 
-        patch, _, spent = ask_once(_services(docker_client, tmp_path, model), repo, problems)
+        patch, _, spent = ask_once(_services(tmp_path, model), repo, problems)
 
         assert "def billable_kg" in model.asked[0][1].text
         assert "[build-system]" in model.asked[0][1].text
@@ -128,20 +128,56 @@ class TestBaselines:
         assert "ignored" not in patch
         assert spent.model_calls == 1
 
-    @pytest.mark.docker
+    @pytest.mark.usefixtures("local")
+    def test_one_prompt_reads_whole_files_until_its_memory_is_full(
+        self, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        """Long logs begin with tests that pass, so the files named last matter most."""
+        output = "first.py PASSED\nlast.py:7: in test_total\nparcels/pricing.py:20: AssertionError"
+        repo, problems = prepare(case_of(demo_repo, "code-bug", "test", "pytest", output), tmp_path)
+        content = "price = 1\n" * 30_000
+        added = {"first.py": content.encode(), "last.py": content.encode()}
+        repo.start_from(repo.replace(repo.original_tree, added))
+        edits = [{"path": "NOTE.md", "old": "", "new": "A new file.\n"}]
+        model = ScriptedModel(answers=[call("Repair", explanation="", edits=edits)])
+
+        ask_once(_services(tmp_path, model), repo, problems)
+
+        question = model.asked[0][1].text
+        assert question.count(content) == 1
+        parts = [question.index(part) for part in ("last.py:", "parcels/pricing.py:", "<ci-log")]
+        assert parts == sorted(parts)
+
+    def test_one_prompt_knows_the_rules_for_its_changes(self) -> None:
+        assert "occurs exactly once" in str(convert_to_openai_tool(Repair))
+
     @pytest.mark.usefixtures("local")
     def test_issue_comes_with_the_files_that_match_it_best(
-        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+        self, demo_repo: Path, tmp_path: Path
     ) -> None:
         repo, _ = prepare(case_of(demo_repo, "code-bug", "test", "pytest"), tmp_path)
         issue = Issue(number=1, title="Wrong price", body="The billable weight isn't rounded up.")
-        no_answer = AIMessage("I would have to think about this for")
-        model = ScriptedModel(
-            answers=[no_answer, call("Repair", explanation="Round up.", edits=[])]
-        )
+        edits = [{"path": "NOTE.md", "old": "", "new": "A new file.\n"}]
+        model = ScriptedModel(answers=[call("Repair", explanation="Round up.", edits=edits)])
 
-        _, said, spent = ask_about_issue(_services(docker_client, tmp_path, model), repo, issue)
+        patch, said, _ = ask_about_issue(_services(tmp_path, model), repo, issue)
 
         assert "def billable_kg" in model.asked[0][1].text
-        assert said == "Round up.", "without a usable answer, it is asked once more"
+        assert "+A new file." in patch
+        assert said == "Round up."
+
+    @pytest.mark.usefixtures("local")
+    def test_one_prompt_is_asked_once_more_if_its_answer_cannot_be_used(
+        self, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        repo, problems = prepare(case_of(demo_repo, "code-bug", "test", "pytest"), tmp_path)
+        edits = [{"path": "src/parcels/pricing.py", "old": "not in the file", "new": "x"}]
+        unusable = [AIMessage("I would have to think"), call("Repair", explanation="", edits=edits)]
+
+        patch, said, spent = ask_once(
+            _services(tmp_path, ScriptedModel(answers=unusable)), repo, problems
+        )
+
+        assert not patch
+        assert said.startswith("Its changes don't fit the files.")
         assert spent.model_calls == 2
