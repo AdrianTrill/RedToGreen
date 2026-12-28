@@ -11,7 +11,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from docker import DockerClient
-from docker.errors import APIError, NotFound
+from docker.errors import APIError
 from docker.models.containers import Container
 
 from redtogreen.sandbox.images import python_image
@@ -62,7 +62,10 @@ The benchmarks use this to notice when a project downloads itself in a later, fi
 
 
 class SandboxStoppedError(Exception):
-    """The container is gone, because it broke a limit or reached the end of its lifetime."""
+    """The container is gone."""
+
+    def __init__(self) -> None:
+        super().__init__("The sandbox ended, because it used up its time or broke a limit.")
 
 
 class DockerSandbox:
@@ -128,8 +131,10 @@ class DockerSandbox:
         """Read a file, or return None if it is missing, too large or not a regular file."""
         try:
             chunks, info = self._container.get_archive(path)
-        except NotFound:
-            return None
+        except APIError as error:
+            if error.is_client_error():
+                return None
+            raise SandboxStoppedError from error
         if info is None or info["size"] > MAX_DOWNLOAD_BYTES:
             return None
         with tarfile.open(fileobj=io.BytesIO(b"".join(chunks))) as archive:

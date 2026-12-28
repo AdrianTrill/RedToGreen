@@ -19,6 +19,7 @@ from redtogreen.flow.issue import write_test
 from redtogreen.flow.progress import describe
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Outcome, State, Update
+from redtogreen.sandbox import SandboxStoppedError
 
 log = logging.getLogger(__name__)
 
@@ -102,6 +103,8 @@ def _within_caps(node: Node, check: bool = True) -> _GraphNode:
             update = {"outcome": Outcome.CAPPED, "note": str(error)}
             if error.conversation:
                 update["conversation"] = list(error.conversation)
+        except SandboxStoppedError as error:
+            update = {"outcome": Outcome.CAPPED, "note": str(error)}
         update["spent"] = meter.spent
         log.info(describe(node.__name__, state.model_copy(update=update)))
         return update

@@ -19,7 +19,7 @@ from redtogreen.flow.services import Services
 from redtogreen.flow.state import Category, Outcome, Problem, State, Suite
 from redtogreen.github.workflow import RunnableJob, RunnableStep, parse_workflow
 from redtogreen.gitrepo import GitRepo
-from redtogreen.sandbox import DockerSandboxes
+from redtogreen.sandbox import DockerSandboxes, Limits
 from redtogreen.settings import Caps
 from tests.scripted import FINISH, ScriptedModel, call, diagnose
 
@@ -237,6 +237,17 @@ def test_second_attempt_starts_with_what_the_failed_step_installs(run: Run) -> N
     assert state.outcome is Outcome.FIXED
     assert state.proposals == 2
     assert "a package" in state.conversation[-3].text
+
+
+def test_run_ends_properly_if_its_sandbox_is_gone(
+    run: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(nodes, "limits_for", lambda _: Limits(lifetime_seconds=1))
+
+    state = run("code-bug", [])
+
+    assert state.outcome is Outcome.CAPPED
+    assert "The sandbox ended" in write_report(state)
 
 
 def test_agent_hears_when_the_time_is_nearly_over(run: Run) -> None:
