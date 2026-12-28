@@ -15,6 +15,7 @@ ERROR = re.compile(
     r"\b(\w*errors?|\w*exception|failed|failures?|fatal|would (be )?reformat(ted)?)\b|\.pyi?:\d+",
     re.IGNORECASE,
 )
+PYTEST_COUNTS = re.compile(r"^=+ .*\bin [\d.]+s\b.*=+$")
 NUMBER = re.compile(r"\d+")
 
 
@@ -44,9 +45,16 @@ class StepRun(BaseModel):
 
 
 def error_lines(output: str) -> set[str]:
-    """Return the lines that report a problem, without their numbers, because those often change."""
+    """Return the lines that report a problem, without their numbers, because those often change.
+
+    The last line of pytest only counts the failures, so it says nothing about which ones they are.
+    """
     lines = clean_log(output).splitlines()
-    return {NUMBER.sub("#", line).strip() for line in lines if ERROR.search(line)}
+    return {
+        NUMBER.sub("#", line).strip()
+        for line in lines
+        if ERROR.search(line) and not PYTEST_COUNTS.search(line)
+    }
 
 
 def _still_fails(test: str, results: TestResults) -> bool:

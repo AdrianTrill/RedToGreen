@@ -140,11 +140,35 @@ def test_lost_connection_does_not_count_against_the_patch(judge: Judge, offline:
 def test_sandbox_is_only_an_excuse_once_the_failure_from_ci_is_gone(
     judge: Judge, created: str, excuse: str, accepted: bool
 ) -> None:
-    result = judge([("Check", NEEDS_FILE_AND_DOCKER)], created, excuse=excuse)
+    log = "error: found.txt is missing"
+
+    result = judge([("Check", NEEDS_FILE_AND_DOCKER)], created, excuse=excuse, log=log)
 
     rejected = [Rejection(rule=Rule.NOT_FIXED, detail="ci: Check")]
     assert result.verdict.rejections == ([] if accepted else rejected)
     assert result.still_failing == ["ci: Check"], "a person has to hear about it"
+
+
+@pytest.mark.parametrize("excuse", ["", "There is no internet access here."])
+def test_named_test_may_fail_for_a_new_reason_that_the_agent_explains(
+    judge: Judge, excuse: str
+) -> None:
+    script = """
+pip install --quiet pytest
+cat > test_it.py <<'END'
+from pathlib import Path
+def test_it():
+    if not Path("found.txt").exists():
+        raise ValueError("no file")
+    raise OSError("no internet")
+END
+pytest test_it.py
+"""
+    log = "FAILED test_it.py::test_it - ValueError: no file"
+
+    result = judge([("Test", script)], "found.txt", excuse=excuse, log=log)
+
+    assert bool(result.verdict.rejections) is not bool(excuse)
 
 
 def test_error_that_ci_never_reported_does_not_have_to_go_away(judge: Judge) -> None:

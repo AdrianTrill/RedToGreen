@@ -58,7 +58,8 @@ def verify(
     suite = None if rejections else find_suite()
     suite_after = _run_suite(sandboxes, sources, suite, finished, limits()) if suite else None
     if suite and suite_after:
-        rejections += _judge_suite(sandboxes, sources, suite, suite_after, limits())
+        changed = {file.path for file in repo.changed_files(verdict.tree)}
+        rejections += _judge_suite(sandboxes, sources, suite, suite_after, limits(), changed)
     return Verification(
         verdict=verdict.model_copy(update={"rejections": rejections}),
         checks=checks,
@@ -87,7 +88,7 @@ def _judge_job(
     before = problem.reproduction
     known_failures = before.failed_tests if before else set()
     not_fixed = check.shows(known_failures)
-    if excused and not known_failures and _ci_errors_are_gone(problem, check):
+    if excused and _ci_errors_are_gone(problem, check):
         not_fixed = False
     tests = ", ".join(check.not_fixed(known_failures)[:MAX_NAMES])
     name = f"{problem.job.id}: {problem.step.label}" + (f" ({tests})" if tests else "")
@@ -103,13 +104,13 @@ def _judge_job(
 def _ci_errors_are_gone(problem: Problem, check: StepRun) -> bool:
     """Compare the errors that both CI and the sandbox reported before the patch.
 
-    An error that only the sandbox reported has nothing to do with the failure in CI.
+    An error that only the sandbox reported has nothing to do with the failure in CI. Without a log
+    from CI, there is nothing to compare, for example with the agent's own test for an issue.
     """
     if problem.reproduction is None:
         return False
-    errors = error_lines(problem.reproduction.example.result.output)
-    if problem.log:
-        errors &= error_lines(problem.log)
+    before = error_lines(problem.reproduction.example.result.output)
+    errors = before & error_lines(problem.log)
     return bool(errors) and not errors & error_lines(check.result.output)
 
 
@@ -155,19 +156,24 @@ def _run_suite(
 
 
 def _judge_suite(
-    sandboxes: Sandboxes, sources: Sources, suite: Suite, after: StepRun, limits: Limits
+    sandboxes: Sandboxes,
+    sources: Sources,
+    suite: Suite,
+    after: StepRun,
+    limits: Limits,
+    changed: set[str],
 ) -> list[Rejection]:
     """Compare every test with its result from before the patch, if there is one."""
     before = suite.before
     if before.tests is None or not any_ran(before.tests):
         works_no_more = before.result.passed and not after.result.passed
         return [Rejection(rule=Rule.TESTS_BROKEN, detail=after.step)] if works_no_more else []
-    broken = broken_tests(before.tests, after.tests or {})
+    broken = broken_tests(before.tests, after.tests or {}, changed)
     missing = missing_tests(before.tests, after.tests or {})
     if broken or missing:
         # Tests and connections can be flaky, so the same has to happen twice.
         again = run_until(sandboxes, sources, suite.job, suite.step, limits).tests or {}
-        broken &= broken_tests(before.tests, again)
+        broken &= broken_tests(before.tests, again, changed)
         missing &= missing_tests(before.tests, again)
     return [
         *reject_tests(Rule.TESTS_BROKEN, broken),

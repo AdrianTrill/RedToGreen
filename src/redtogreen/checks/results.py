@@ -3,6 +3,8 @@
 This catches what reading the code can't, such as a test that a decorator quietly turns off.
 """
 
+import re
+from pathlib import PurePosixPath
 from xml.etree import ElementTree
 
 from pydantic import BaseModel
@@ -46,12 +48,25 @@ def any_ran(results: TestResults | None) -> bool:
     return any(counts.ran for counts in (results or {}).values())
 
 
-def broken_tests(before: TestResults, after: TestResults) -> set[str]:
+def broken_tests(before: TestResults, after: TestResults, changed: set[str]) -> set[str]:
+    """Return the tests that fail now but didn't before. `changed` names the files of the patch.
+
+    A test that never ran before only counts if the patch changed its file. With options such as
+    `-x`, pytest stops at the first failure, so a fix can uncover tests that never worked here.
+    """
+    stems = {PurePosixPath(file).stem for file in changed}
     return {
         test
         for test, counts in after.items()
         if counts.failed > before.get(test, TestCounts()).failed
+        and (_ran_in(before, test) or not stems.isdisjoint(re.split(r"\.|::", test)))
     }
+
+
+def _ran_in(before: TestResults, test: str) -> bool:
+    """A file that can't be loaded is listed as "::module". Before that, its tests were listed."""
+    module = test.removeprefix("::")
+    return test in before or any(name.startswith((f"{module}.", f"{module}::")) for name in before)
 
 
 def missing_tests(before: TestResults, after: TestResults) -> set[str]:
