@@ -20,6 +20,8 @@ from redtogreen.sandbox.network import PROXY_VARIABLES
 SCRATCH = "/tmp/redtogreen"
 GRACE_SECONDS = 30
 KILLED = 137
+DELETE_FILES = r"git ls-files -z --stage | grep -zv '^160000 ' | cut -zf2- | xargs -0 rm -f"
+"""Delete everything that git knows, except submodules. The project's archive doesn't have those."""
 FIND_PROJECT = (
     'for folder in "$PWD" /testbed /app /workspace /repo; do '
     '[ -d "$folder/.git" ] && echo "$folder" && exit; done; exit 1'
@@ -170,7 +172,7 @@ class HarborSandboxes:
         filled = sandbox.run(
             "git config user.name redtogreen; git config user.email redtogreen@localhost;"
             f"git reset --quiet --hard {self._start}; git clean --quiet -fd;"
-            f"git ls-files -z | xargs -0 rm -f; tar -xf {archive};"
+            f"{DELETE_FILES}; tar -xf {archive};"
             f"git add --update; tar -tf {archive} | grep -v '/$' | git add --force "
             "--pathspec-from-file=-; git commit --quiet --allow-empty --no-verify --message=start"
         )

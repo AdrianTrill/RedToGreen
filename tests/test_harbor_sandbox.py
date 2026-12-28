@@ -22,6 +22,8 @@ pytestmark = pytest.mark.docker
 SET_UP = """
 git config --global init.defaultBranch main; git config --global user.name a
 git config --global user.email a@localhost
+git init -q /testbed/submodule; cd /testbed/submodule; echo tool > run.sh
+git add . ; git commit -qm tool
 git init -q /testbed; cd /testbed; echo "*.so" > .gitignore; echo old > code.py
 git add . ; git commit -qm original; echo built > module.so
 """
@@ -91,7 +93,8 @@ def test_every_sandbox_starts_from_the_given_files(sandboxes: HarborSandboxes) -
         assert sandbox.run("cat code.py").output == "new\n"
         sandbox.run("echo changed > code.py; echo more > extra.py; git commit -qam mine")
     with sandboxes.open(files) as sandbox:
-        assert sandbox.run("cat code.py; ls").output == "new\ncode.py\nmodule.so\n"
+        assert sandbox.run("cat code.py; ls").output == "new\ncode.py\nmodule.so\nsubmodule\n"
+        assert sandbox.run("cat submodule/run.sh").output == "tool\n"
 
 
 def test_the_fix_is_left_behind_on_the_original_commit(
