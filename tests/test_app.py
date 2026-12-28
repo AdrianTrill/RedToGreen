@@ -1,20 +1,13 @@
-"""Tests the GitHub App from webhook to pull request, against a fake GitHub and a real database."""
+"""Tests the GitHub App from a failed run or an issue to a draft pull request.
 
-import hashlib
-import hmac
-import json
-import socket
-import subprocess
-import time
+GitHub is fake, but the database and the sandboxes are real.
+"""
+
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
-from typing import Any
 
-import psycopg
 import pytest
 from docker import DockerClient
-from fastapi.testclient import TestClient
-from githubkit.exception import RequestTimeout
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -23,22 +16,18 @@ from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import build_app_graph
 from redtogreen.flow.state import SAVED_TYPES
 from redtogreen.github.app import App
-from redtogreen.github.events import FailedRun, LabeledIssue, Resume, understand
-from redtogreen.github.server import build_routes, catch_up
-from redtogreen.github.store import MAX_TRIES, Status, Store, connect_pool
+from redtogreen.github.events import understand
+from redtogreen.github.store import MAX_TRIES, Status, connect_pool
 from redtogreen.github.worker import BROKEN, Worker
 from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Caps
+from tests.app_parts import FIX_BRANCH, RUN, RUN_ID, WatchedStore, event_of_issue, event_of_run
 from tests.fake_github import REPOSITORY, FakeGitHub
 from tests.scripted import FINISH, ScriptedModel, call, diagnose
 from tests.test_flow import FIX_ROUNDING
 
 pytestmark = pytest.mark.docker
 
-SECRET = "webhook-secret"
-RUN = 7
-RUN_ID = f"{REPOSITORY}/run-{RUN}-1"
-FIX_BRANCH = f"redtogreen/run-{RUN}-1"
 LOG = """\
 2026-12-26T18:14:31.1Z ##[group]Run pytest
 2026-12-26T18:14:32.3Z ##[endgroup]
@@ -54,82 +43,6 @@ def test_rounds_up():
     assert billable_kg(Parcel(1, 1, 1, 1.2)) == 2
 """
 FLAKY_LOG = LOG.format(test="test_carriers.py::test_fan_is_the_first_carrier_for_romania")
-
-
-@pytest.fixture(scope="module")
-def database(docker_client: DockerClient) -> Iterator[str]:
-    container = docker_client.containers.run(
-        "postgres:18-alpine",
-        detach=True,
-        auto_remove=True,
-        environment={"POSTGRES_PASSWORD": "test"},
-        ports={"5432/tcp": ("127.0.0.1", 0)},
-        tmpfs={"/var/lib/postgresql": ""},
-    )
-    try:
-        container.reload()
-        ports = container.ports["5432/tcp"]
-        assert ports
-        port = ports[0]["HostPort"]
-        url = f"postgresql://postgres:test@127.0.0.1:{port}/postgres"
-        for _ in range(100):
-            try:
-                psycopg.connect(url, connect_timeout=1).close()
-                break
-            except psycopg.OperationalError:
-                time.sleep(0.2)
-        yield url
-    finally:
-        container.kill()
-
-
-class WatchedStore(Store):
-    def statuses(self) -> dict[str, Status]:
-        with self._pool.connection() as connection:
-            rows = connection.execute("SELECT id, status FROM runs").fetchall()
-        return {row["id"]: Status(row["status"]) for row in rows}
-
-
-@pytest.fixture
-def store(database: str) -> Iterator[WatchedStore]:
-    with connect_pool(database) as pool:
-        store = WatchedStore(pool)
-        store.set_up()
-        with pool.connection() as connection:
-            connection.execute("TRUNCATE runs, deliveries")
-            connection.execute("DROP TABLE IF EXISTS checkpoints, checkpoint_blobs")
-            connection.execute("DROP TABLE IF EXISTS checkpoint_writes, checkpoint_migrations")
-        yield store
-
-
-@pytest.fixture
-def github(demo_repo: Path, tmp_path: Path) -> FakeGitHub:
-    repository = tmp_path / "remote" / f"{REPOSITORY}.git"
-    subprocess.run(["git", "clone", "-q", "--bare", demo_repo, repository], check=True)
-    return FakeGitHub(repository)
-
-
-@pytest.fixture(scope="module")
-def key() -> str:
-    create = ["openssl", "genrsa", "2048"]
-    return subprocess.run(create, check=True, capture_output=True, text=True).stdout
-
-
-@pytest.fixture
-def app(github: FakeGitHub, key: str) -> Iterator[App]:
-    with github.serve() as address:
-        yield App(1, key, base_url=address)
-
-
-def test_server_that_never_answers_does_not_block_the_app(
-    key: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("redtogreen.github.app.TIMEOUT", 0.2)
-    with socket.create_server(("127.0.0.1", 0)) as silent:
-        app = App(1, key, base_url=f"http://127.0.0.1:{silent.getsockname()[1]}")
-
-        with pytest.raises(RequestTimeout):
-            app.project(1, REPOSITORY).newest_commit("main")
 
 
 NewWorker = Callable[[list[AIMessage]], Worker]
@@ -161,42 +74,6 @@ def new_worker(
         yield new_worker
 
 
-def _event(
-    commit: str, branch: str = "code-bug", changes: Mapping[str, object] | None = None
-) -> dict[str, Any]:
-    run = {
-        "id": RUN,
-        "run_attempt": 1,
-        "conclusion": "failure",
-        "head_branch": branch,
-        "head_sha": commit,
-        "head_repository": {"full_name": REPOSITORY},
-        "path": ".github/workflows/ci.yml",
-        "pull_requests": [],
-    }
-    return {
-        "action": "completed",
-        "workflow_run": {**run, **(changes or {})},
-        "repository": {"full_name": REPOSITORY},
-        "installation": {"id": 1},
-    }
-
-
-def _issue_event(label: str = "redtogreen") -> dict[str, Any]:
-    return {
-        "action": "labeled",
-        "label": {"name": label},
-        "issue": {
-            "number": 12,
-            "title": "Small parcels are too cheap, says @boss",
-            "body": "A parcel of 1.2 kg is billed as 1 kg. Every started kilogram should count.",
-            "updated_at": "2026-12-27T10:00:00Z",
-        },
-        "repository": {"full_name": REPOSITORY, "default_branch": "no-test"},
-        "installation": {"id": 1},
-    }
-
-
 def _start(
     github: FakeGitHub,
     store: WatchedStore,
@@ -205,14 +82,14 @@ def _start(
 ) -> None:
     github.failed_jobs[RUN] = {"test": FAILED_LOG}
     commit = github.git("rev-parse", branch)
-    store.accept("first", understand("workflow_run", _event(commit, branch, changes)))
+    store.accept("first", understand("workflow_run", event_of_run(commit, branch, changes)))
 
 
 def _finish_ci(github: FakeGitHub, store: WatchedStore, run: int, conclusion: str) -> str:
     """Let CI finish on the newest commit of the pull request."""
     commit = github.git("rev-parse", FIX_BRANCH)
     github.runs[commit] = (run, "completed", conclusion)
-    event = _event(commit, FIX_BRANCH, {"id": run, "conclusion": conclusion})
+    event = event_of_run(commit, FIX_BRANCH, {"id": run, "conclusion": conclusion})
     store.accept(f"ci-{run}", understand("workflow_run", event))
     return commit
 
@@ -236,89 +113,6 @@ def _remove_the_test_for_rounding(github: FakeGitHub) -> None:
     tree = github.git("write-tree", index=index)
     commit = github.git("commit-tree", tree, "-m", "Remove a test")
     github.git("update-ref", "refs/heads/no-test", commit)
-
-
-class TestWebhooks:
-    @pytest.fixture
-    def client(self, store: WatchedStore) -> TestClient:
-        return TestClient(build_routes(store, SECRET))
-
-    def _send(self, client: TestClient, delivery: str, signature: str | None = None) -> Any:  # noqa: ANN401
-        body = json.dumps(_event("abc")).encode()
-        right = "sha256=" + hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
-        headers = {
-            "X-GitHub-Event": "workflow_run",
-            "X-GitHub-Delivery": delivery,
-            "X-Hub-Signature-256": right if signature is None else signature,
-        }
-        return client.post("/webhooks", content=body, headers=headers)
-
-    @pytest.mark.parametrize("signature", ["", "sha256=0000", "sha256=" + "0" * 64])
-    def test_wrong_signature_is_refused(
-        self, client: TestClient, store: WatchedStore, signature: str
-    ) -> None:
-        assert self._send(client, "one", signature).status_code == 401
-        assert store.statuses() == {}
-        assert not store.knows("one")
-
-    def test_each_delivery_is_handled_once(self, client: TestClient, store: WatchedStore) -> None:
-        answers = [self._send(client, "one"), self._send(client, "one")]
-
-        assert [answer.status_code for answer in answers] == [202, 202]
-        assert [answer.json() for answer in answers] == [{"new": True}, {"new": False}]
-        assert store.statuses() == {RUN_ID: Status.QUEUED}
-
-
-class TestEvents:
-    def test_failed_run_is_worked_on(self) -> None:
-        wanted = understand(
-            "workflow_run", _event("abc", changes={"pull_requests": [{"number": 3}]})
-        )
-
-        assert isinstance(wanted, FailedRun)
-        assert (wanted.branch, wanted.commit, wanted.pull_request) == ("code-bug", "abc", 3)
-
-    @pytest.mark.parametrize(
-        "changes",
-        [
-            pytest.param({"head_repository": {"full_name": "someone/demo"}}, id="fork"),
-            pytest.param({"head_repository": None}, id="deleted fork"),
-            pytest.param({"conclusion": "success"}, id="passed"),
-            pytest.param({"conclusion": "cancelled"}, id="cancelled"),
-        ],
-    )
-    def test_other_runs_are_ignored(self, changes: dict[str, object]) -> None:
-        assert understand("workflow_run", _event("abc", changes=changes)) is None
-
-    def test_own_branches_never_start_a_run(self) -> None:
-        event = _event("abc", branch=FIX_BRANCH)
-
-        assert understand("workflow_run", event) == Resume(repository=REPOSITORY, commit="abc")
-
-    def test_own_run_that_nobody_waits_for_is_ignored(self, store: WatchedStore) -> None:
-        store.accept("one", Resume(repository=REPOSITORY, commit="abc"))
-
-        assert store.claim() is None
-
-    @pytest.mark.parametrize(("label", "wanted"), [("redtogreen", True), ("bug", False)])
-    def test_only_the_right_label_starts_work_on_an_issue(self, label: str, wanted: bool) -> None:
-        understood = understand("issues", _issue_event(label))
-
-        assert isinstance(understood, LabeledIssue) is wanted
-
-    def test_missed_webhooks_are_fetched_once(
-        self, github: FakeGitHub, app: App, store: WatchedStore
-    ) -> None:
-        lost = {"event": "workflow_run", "payload": _event("abc"), "status_code": 0}
-        arrived = {**lost, "guid": "arrived", "status_code": 202}
-        github.deliveries = [{**lost, "guid": "lost"}, arrived]
-
-        catch_up(app, store)
-        catch_up(app, store)
-
-        assert store.statuses() == {RUN_ID: Status.QUEUED}
-        assert store.knows("lost")
-        assert not store.knows("arrived")
 
 
 class TestRuns:
@@ -460,7 +254,7 @@ class TestRuns:
         self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _remove_the_test_for_rounding(github)
-        store.accept("first", understand("issues", _issue_event()))
+        store.accept("first", understand("issues", event_of_issue()))
         passing = NEW_TEST.replace("== 2", "== 1")
         answers = [
             call("create_file", path="tests/test_rounding.py", text=passing),
@@ -488,7 +282,7 @@ class TestRuns:
         self, github: FakeGitHub, store: WatchedStore, new_worker: NewWorker
     ) -> None:
         _remove_the_test_for_rounding(github)
-        store.accept("first", understand("issues", _issue_event()))
+        store.accept("first", understand("issues", event_of_issue()))
         no_test = call("finish", command="true", explanation="I can't reproduce it.")
         fixes_instead = call("run_command", command="echo >> src/parcels/pricing.py")
 
