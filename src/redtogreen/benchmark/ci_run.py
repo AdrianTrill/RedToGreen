@@ -144,12 +144,12 @@ class CiBenchmark:
             return attempt
         packages: set[str] = set()
         downloaded_packages.set(packages)
-        result = Try(
-            patch=patch, passes_sandbox=False, broken_rules=check_patch(repo, patch).rejections
-        )
-        if not result.broken_rules:
-            result.passes_sandbox = self._passes_sandbox(case, folder, repo, problems, patch)
+        verdict = check_patch(repo, patch)
+        result = Try(patch=verdict.patch, passes_sandbox=False, broken_rules=verdict.rejections)
         attempt.tries.append(result)
+        if result.broken_rules:
+            return attempt
+        result.passes_sandbox = self._passes_sandbox(case, folder, repo, problems, patch)
         attempt.downloaded_itself = was_installed(package_names(repo, case.name), packages)
         with contextlib.suppress(ValueError):
             result.pushed = _patiently(lambda: self._judge.start(case, system, case.commit, patch))

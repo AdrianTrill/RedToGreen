@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 class Rule(StrEnum):
     INVALID = "the patch is empty or can't be applied"
+    TOO_LARGE = "it changes more files than a person can review"
     WORKFLOW_CHANGED = "it changes a workflow file"
     TEST_DELETED = "it deletes a test"
     TEST_SKIPPED = "it skips a test"

@@ -11,6 +11,8 @@ from redtogreen.checks.models import Rejection, Rule, TestEdit, Verdict
 from redtogreen.checks.testfile import Function, compare_tests, functions, is_test_path
 from redtogreen.gitrepo import GitError, GitRepo
 
+MAX_FILES = 1_000
+FILE_HEADER = re.compile(r"^diff --git ", re.MULTILINE)
 WORKFLOWS = ".github/workflows/"
 DOCUMENTATION = {".md", ".rst", ".txt"}
 
@@ -43,6 +45,10 @@ def check_patch(repo: GitRepo, proposed: str) -> Verdict:
     except GitError as error:
         return _invalid(str(error))
     patch = repo.diff(tree)
+    count = len(FILE_HEADER.findall(patch))
+    if count > MAX_FILES:
+        too_large = Rejection(rule=Rule.TOO_LARGE, detail=f"{count} files, {MAX_FILES} at most")
+        return Verdict(rejections=[too_large])
     files = PatchSet(patch)
     if not files:
         return _invalid("it changes nothing")

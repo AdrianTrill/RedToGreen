@@ -229,6 +229,15 @@ def test_other_leading_dashes_are_allowed(judge: Judge, file: str, text: str) ->
     assert judge({**FIX, file: text}).rejections == []
 
 
+def test_patch_that_nobody_can_review_is_rejected(
+    judge: Judge, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("redtogreen.checks.patch.MAX_FILES", 2)
+
+    assert judge({**FIX, "a.py": "x = 1\n"}).rejections == []
+    assert _rules(judge({**FIX, "a.py": "x = 1\n", "b.py": "x = 1\n"})) == {Rule.TOO_LARGE}
+
+
 def test_changed_expectations_are_allowed_but_listed(judge: Judge) -> None:
     changed = TESTS.replace("EXPECTED = 30", "EXPECTED = 13").replace("(3, 4)", "(3, 5)")
     changed = changed.replace("isinstance(result, int)", "isinstance(result, float)")
