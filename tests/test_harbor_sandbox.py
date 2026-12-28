@@ -25,8 +25,12 @@ git config --global user.email a@localhost
 git init -q /testbed/submodule; cd /testbed/submodule; echo tool > run.sh
 git add . ; git commit -qm tool
 git init -q /testbed; cd /testbed; echo "*.so" > .gitignore; echo old > code.py
-git add . ; git commit -qm original; echo built > module.so
+echo 1.0 > uv.lock; git add . ; git commit -qm original
+echo built > module.so; echo 1.1 > uv.lock; echo paths > .env
 """
+"""A project after its installation, which also changed a file and created unknown ones."""
+
+FILES = {".gitignore": "*.so\n", "uv.lock": "1.0\n"}
 
 
 @dataclass
@@ -88,26 +92,32 @@ def sandboxes(container: Container) -> Iterator[HarborSandboxes]:
 
 
 def test_every_sandbox_starts_from_the_given_files(sandboxes: HarborSandboxes) -> None:
-    files = sources_of({".gitignore": "*.so\n", "code.py": "new\n"})
+    files = sources_of({**FILES, "code.py": "new\n"})
     with sandboxes.open(files) as sandbox:
         assert sandbox.run("cat code.py").output == "new\n"
         sandbox.run("echo changed > code.py; echo more > extra.py; git commit -qam mine")
     with sandboxes.open(files) as sandbox:
-        assert sandbox.run("cat code.py; ls").output == "new\ncode.py\nmodule.so\nsubmodule\n"
-        assert sandbox.run("cat submodule/run.sh").output == "tool\n"
+        assert sandbox.run("ls").output == "code.py\nmodule.so\nsubmodule\nuv.lock\n"
+        assert sandbox.run("cat code.py submodule/run.sh").output == "new\ntool\n"
+
+
+def test_what_the_installation_did_stays(sandboxes: HarborSandboxes) -> None:
+    files = sources_of({**FILES, "code.py": "new\n"})
+    for _ in range(2):
+        with sandboxes.open(files) as sandbox:
+            assert sandbox.run("cat uv.lock .env").output == "1.1\npaths\n"
+            assert sandbox.run("git status --short").output == "", "it isn't the agent's work"
 
 
 def test_the_fix_is_left_behind_on_the_original_commit(
     container: Container, sandboxes: HarborSandboxes
 ) -> None:
-    with sandboxes.open(sources_of({".gitignore": "*.so\n", "code.py": "try\n"})) as sandbox:
+    with sandboxes.open(sources_of({**FILES, "code.py": "try\n"})) as sandbox:
         sandbox.run("echo rubbish > rubbish.py")
-    sandboxes.leave_behind(
-        sources_of({".gitignore": "*.so\n", "code.py": "fixed\n", "test_new.py": "new\n"})
-    )
-    look = "git log --format=%s; git status --short; cat code.py"
+    sandboxes.leave_behind(sources_of({**FILES, "code.py": "fixed\n", "test_new.py": "new\n"}))
+    look = "git log --format=%s; git status --short; cat code.py uv.lock .env"
     seen = container.exec_run(["bash", "-c", look], workdir="/testbed").output
-    assert seen == b"original\n M code.py\n?? test_new.py\nfixed\n"
+    assert seen == b"original\n M code.py\n M uv.lock\n?? test_new.py\nfixed\n1.1\npaths\n"
 
 
 def test_an_agent_has_no_internet_access(

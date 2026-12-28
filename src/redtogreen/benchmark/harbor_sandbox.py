@@ -2,7 +2,7 @@
 
 Harbor gives every task one container, where the project is already installed. So a "new sandbox"
 is the same container with the project's files set back to where they should be. What the
-installation created, such as compiled modules, stays in place because git ignores it.
+installation changed or created stays in place, because the tests may need it.
 """
 
 import asyncio
@@ -20,6 +20,12 @@ from redtogreen.sandbox.network import PROXY_VARIABLES
 SCRATCH = "/tmp/redtogreen"
 GRACE_SECONDS = 30
 KILLED = 137
+INSTALLED = f"{SCRATCH}/installed.patch"
+REMEMBER_INSTALLATION = (
+    f"git diff --binary --ignore-submodules HEAD > {INSTALLED};"
+    "git ls-files --others --exclude-standard --directory | sed 's|^|/|' >> .git/info/exclude"
+)
+"""Save the changes to known files, such as uv.lock, and tell git to ignore the unknown ones."""
 DELETE_FILES = r"git ls-files -z --stage | grep -zv '^160000 ' | cut -zf2- | xargs -0 rm -f"
 """Delete everything that git knows, except submodules. The project's archive doesn't have those."""
 FIND_PROJECT = (
@@ -133,6 +139,7 @@ class HarborSandboxes:
         self.commands: list[str] = []
         """Everything that ran so far, to notice if an agent downloads a later version."""
         first = self._sandbox()
+        first.run(REMEMBER_INSTALLATION)
         self._start = first.run("git rev-parse HEAD").output.strip()
         self.container = first.run("hostname").output.strip()
         self.project = Path(first.workspace).name
@@ -172,7 +179,7 @@ class HarborSandboxes:
         filled = sandbox.run(
             "git config user.name redtogreen; git config user.email redtogreen@localhost;"
             f"git reset --quiet --hard {self._start}; git clean --quiet -fd;"
-            f"{DELETE_FILES}; tar -xf {archive};"
+            f"{DELETE_FILES}; tar -xf {archive}; git apply {INSTALLED} 2>/dev/null || true;"
             f"git add --update; tar -tf {archive} | grep -v '/$' | git add --force "
             "--pathspec-from-file=-; git commit --quiet --allow-empty --no-verify --message=start"
         )
