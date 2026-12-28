@@ -12,7 +12,7 @@ These rules were written and committed before the final tests were run.
 
 **Wrong fixes** are patches that a system handed in as a solution, but that fail the real check.
 
-**No looking up the solution.** Projects often publish the fix in a later release. In an early trial, the agent downloaded the next release from PyPI and copied the fix. So its command tool now refuses to download the project itself. Some projects still get their own release in another way, for example through their own setup steps. Those runs are listed below the results.
+**No looking up the solution.** Projects often publish the fix in a later release. In an early trial, the agent downloaded the next release from PyPI and copied the fix. So its command tool now refuses to download the project itself. Some projects still get their own release in another way, for example through their own setup steps. Those runs are listed below the results, together with a table without them.
 
 **Statistics.** Success rates come with 95% Wilson intervals. All systems work on the same cases, so they are compared with McNemar's exact test.
 

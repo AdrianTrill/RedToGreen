@@ -344,6 +344,13 @@ class TestCounting:
         assert "| RedToGreen | 3 (100%) | 44% to 100% |" in tables
         assert "| One prompt | 1 (33%) | 6% to 79% |" in tables
         assert "RedToGreen fixed 2 cases that it didn't, and missed 0" in tables
+        assert "from PyPI\n\nNone." in tables
+
+        results[System.ONE_PROMPT]["1"].downloaded_itself = True
+        tables = write_tables(results, {"All cases": ["1", "2", "3"]})
+        assert "- One prompt: 1\n\n### All cases without such a run (2)" in tables
+        assert "| One prompt | 0 (0%) |" in tables
+
         del results[System.ONE_PROMPT]["3"]
         with pytest.raises(ValueError, match="no result yet: one-prompt 3"):
             write_tables(results, {"All cases": ["1", "2", "3"]})

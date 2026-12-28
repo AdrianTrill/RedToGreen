@@ -32,7 +32,10 @@ def load_results(folder: Path) -> dict[System, dict[str, Attempt]]:
 
 
 def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
-    """Write one table per group of cases, then the comparison and the flagged runs."""
+    """Write one table per group of cases, then the comparison and the flagged runs.
+
+    The first group has to hold all cases.
+    """
     missing = [
         f"{system} {case}"
         for system, attempts in results.items()
@@ -42,13 +45,15 @@ def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
     ]
     if missing:
         raise ValueError(f"These cases have no result yet: {', '.join(dict.fromkeys(missing))}")
-    parts = [
-        f"### {title} ({len(cases)})\n\n{_table(results, cases)}" for title, cases in groups.items()
-    ]
+    parts = [_section(title, results, cases) for title, cases in groups.items()]
     everything = next(iter(groups.values()))
     parts.append("### Is the difference real?\n\n" + "\n".join(_comparisons(results, everything)))
     parts.append(_flagged(results, everything))
     return "\n\n".join(parts) + "\n"
+
+
+def _section(title: str, results: Results, cases: Sequence[str]) -> str:
+    return f"### {title} ({len(cases)})\n\n{_table(results, cases)}"
 
 
 def _table(results: Results, cases: Sequence[str]) -> str:
@@ -102,11 +107,17 @@ def _comparisons(results: Results, cases: Sequence[str]) -> list[str]:
 
 
 def _flagged(results: Results, cases: Sequence[str]) -> str:
-    flagged = [
-        f"- {NAMES[system]}, case {case}: fixed {attempts[case].fixed_at_once}"
+    """List the runs that had a later release within reach, and show how the others went."""
+    flagged = {
+        system: [case for case in cases if attempts[case].downloaded_itself]
         for system, attempts in results.items()
-        for case in cases
-        if attempts[case].downloaded_itself
+    }
+    listed = [
+        f"- {NAMES[system]}: {', '.join(found)}" for system, found in flagged.items() if found
     ]
-    listed = "\n".join(flagged) or "None."
-    return f"### Runs that downloaded the project itself from PyPI\n\n{listed}"
+    title = "### Runs that downloaded the project itself from PyPI"
+    if not listed:
+        return f"{title}\n\nNone."
+    others = [case for case in cases if not any(case in found for found in flagged.values())]
+    rest = _section("All cases without such a run", results, others)
+    return "\n".join([title, "", *listed, "", rest])
