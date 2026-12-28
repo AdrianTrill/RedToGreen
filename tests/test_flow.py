@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage
 
 from redtogreen.checks.models import Rule
 from redtogreen.flow import nodes
-from redtogreen.flow.budget import Meter, Prices
+from redtogreen.flow.budget import Meter, Prices, Spent
 from redtogreen.flow.graph import build_graph
 from redtogreen.flow.nodes import MAX_PROPOSALS, measure_suite
 from redtogreen.flow.report import write_report
@@ -51,6 +51,7 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
         steps: tuple[tuple[str, str], ...] = (("test", "Run pytest"),),
         caps: Caps | None = None,
         problems: list[Problem] | None = None,
+        spent: Spent | None = None,
     ) -> State:
         commit = GitRepo.fetch(tmp_path / "find.git", str(demo_repo), branch).commit
         repo = GitRepo.open(tmp_path / f"{commit}.git", str(demo_repo), commit)
@@ -68,7 +69,7 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
             caps=caps or Caps(),
             repos=tmp_path,
         )
-        start = State(commit=commit, problems=problems)
+        start = State(commit=commit, problems=problems, spent=spent or Spent())
         return State.model_validate(build_graph().invoke(start, context=services))
 
     return run
@@ -238,6 +239,15 @@ def test_second_attempt_starts_with_what_the_failed_step_installs(run: Run) -> N
     assert "a package" in state.conversation[-3].text
 
 
+def test_agent_hears_when_the_time_is_nearly_over(run: Run) -> None:
+    model = ScriptedModel(answers=[diagnose("code bug"), *FIX_ROUNDING, FINISH])
+
+    state = run("code-bug", model, spent=Spent(seconds=50 * 60))
+
+    assert "minutes are left" in model.asked[1][-1].text
+    assert state.outcome is Outcome.FIXED
+
+
 def _reasons_told(state: State) -> str:
     """What the agent heard about its rejected patches."""
     return "\n".join(
@@ -357,7 +367,7 @@ def test_agent_hears_when_its_steps_run_out(run: Run) -> None:
 
     state = run("code-bug", model, caps=Caps(model_calls=10))
 
-    reminders = ["steps are left" in asked[-1].text for asked in model.asked]
+    reminders = ["minutes are left" in asked[-1].text for asked in model.asked]
     assert reminders == [False] * 2 + [True] * 8
     assert model.offered[-1] == ["finish"], "the last step can only be used to hand in"
     assert len(state.conversation) >= 2 * len(look_around), "what happened must not get lost"

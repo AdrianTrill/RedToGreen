@@ -49,7 +49,9 @@ may correct what it expects. A person will review that.
 - change a file in .github/workflows. If only that would help, change nothing and describe it in \
 the workflow_suggestion of finish.
 
-For formatting and linting, run the project's own tools with its own settings.
+For formatting and linting, run the project's own tools with its own settings. CI often checks \
+the style of every change. So if the project uses such tools, run them on the files that you \
+changed.
 
 {DATA_NOT_INSTRUCTIONS}"""
 
@@ -173,10 +175,11 @@ NO_TOOL_CALLED = (
 )
 
 
-def hurry_up(calls_left: int) -> str:
+def hurry_up(calls_left: int, minutes_left: float) -> str:
     return (
-        f"Only {calls_left} steps are left, including this one. Stop exploring. Make the best "
-        "change that you have found, then call finish."
+        f"Only {calls_left} steps and {minutes_left:.0f} minutes are left, including this step and "
+        "the checks of your change. Stop exploring. Make the best change that you have found, then "
+        "call finish."
     )
 
 

@@ -1,6 +1,7 @@
 """Checks how a patch is judged after it ran in the sandbox."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -8,12 +9,13 @@ from docker import DockerClient
 
 from redtogreen.checks.models import Rejection, Rule
 from redtogreen.checks.results import TestCounts
-from redtogreen.flow.reproduce import reproduce
+from redtogreen.flow.reproduce import reproduce, run_until
 from redtogreen.flow.state import Problem, Suite, Verification
 from redtogreen.flow.verify import verify
 from redtogreen.github.workflow import RunnableJob, RunnableStep
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import DockerSandboxes, Limits, Sources
+from redtogreen.sandbox.container import DockerSandbox
 
 pytestmark = pytest.mark.docker
 
@@ -26,37 +28,74 @@ exit 1
 Judge = Callable[..., Verification]
 
 
+class LosesConnection(DockerSandboxes):
+    """One of its sandboxes has no network. A marker file stands for that."""
+
+    def __init__(self, client: DockerClient, offline: int) -> None:
+        super().__init__(client)
+        self._offline = offline
+        self._opened = 0
+
+    @contextmanager
+    def open(
+        self, sources: Sources, *, python: str = "3.12", limits: Limits | None = None
+    ) -> Iterator[DockerSandbox]:
+        self._opened += 1
+        with super().open(sources, python=python, limits=limits) as sandbox:
+            if self._opened == self._offline:
+                sandbox.run("touch ~/offline")
+            yield sandbox
+
+
+def _job(name: str, steps: list[tuple[str, str]]) -> RunnableJob:
+    return RunnableJob(
+        id=name,
+        name=name,
+        python="3.12",
+        runner="ubuntu-latest",
+        steps=[
+            RunnableStep(number=number, label=label, command=command)
+            for number, (label, command) in enumerate(steps)
+        ],
+    )
+
+
 @pytest.fixture
 def judge(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Judge:
     def judge(
-        steps: dict[int, tuple[str, str]], created: str, excuse: str = "", log: str = ""
+        steps: list[tuple[str, str]],
+        created: str,
+        *,
+        excuse: str = "",
+        log: str = "",
+        suite: str = "",
+        offline: int = 0,
     ) -> Verification:
-        """Repair the last step, which is also the test suite, with a patch that creates a file."""
+        """Repair the last step with a patch that creates a file.
+
+        It is also the test suite, unless another command is given for that.
+        """
         repo = GitRepo.fetch(tmp_path / "repo.git", str(demo_repo), "main")
-        sandboxes = DockerSandboxes(docker_client)
-        job = RunnableJob(
-            id="ci",
-            name="ci",
-            python="3.12",
-            runner="ubuntu-latest",
-            steps=[
-                RunnableStep(number=number, label=label, command=command)
-                for number, (label, command) in steps.items()
-            ],
-        )
+        sources = Sources(files=repo.archive())
+        sandboxes = LosesConnection(docker_client, offline)
+        job = _job("ci", steps)
         step = job.steps[-1]
-        before = reproduce(sandboxes, Sources(files=repo.archive()), job, step, log)
+        before = reproduce(sandboxes, sources, job, step, log)
         problem = Problem(job=job, step=step, reproduction=before)
-        suite = Suite(job=job, step=step, before=before.example)
+        known = Suite(job=job, step=step, before=before.example)
+        if suite:
+            tests = _job("tests", [("Test", suite)])
+            run = run_until(sandboxes, sources, tests, tests.steps[0], Limits())
+            known = Suite(job=tests, step=tests.steps[0], before=run)
         patch = repo.diff(repo.replace(repo.original_tree, {created: b"here = 1\n"}))
-        return verify(sandboxes, repo, [problem], lambda: suite, patch, Limits, tmp_path, excuse)
+        return verify(sandboxes, repo, [problem], lambda: known, patch, Limits, tmp_path, excuse)
 
     return judge
 
 
 def test_steps_with_the_same_name_are_told_apart(judge: Judge) -> None:
     """One of them never works, so it isn't the patch that broke it."""
-    steps = {0: ("Check", "true"), 1: ("Check", "false"), 2: ("Find", "test -e found.txt")}
+    steps = [("Check", "true"), ("Check", "false"), ("Find", "test -e found.txt")]
 
     assert judge(steps, created="found.txt").verdict.rejections == []
 
@@ -68,12 +107,21 @@ printf 'import needed\\ndef test_docker(): assert not "installed here"\\n' > tes
 PYTHONPATH=. pytest test_hidden.py
 """
 
-    result = judge(
-        {0: ("Test", script)}, created="needed.py", log="ERROR test_hidden.py - ModuleNotFoundError"
-    )
+    result = judge([("Test", script)], "needed.py", log="ERROR test_hidden.py - ModuleNotFound")
 
     assert result.verdict.rejections == []
     assert result.checks[0].tests == {"test_hidden::test_docker": TestCounts(ran=1, failed=1)}
+
+
+@pytest.mark.parametrize("offline", [3, 4], ids=["while checking the job", "in the test suite"])
+def test_lost_connection_does_not_count_against_the_patch(judge: Judge, offline: int) -> None:
+    """The first two sandboxes show how everything went before the patch."""
+    steps = [("Install", "test ! -e ~/offline"), ("Find", "test -e found.txt")]
+    suite = "test ! -e ~/offline; pip install --quiet . pytest; pytest --quiet"
+
+    result = judge(steps, "found.txt", suite=suite, offline=offline)
+
+    assert result.verdict.rejections == []
 
 
 @pytest.mark.parametrize(
@@ -87,7 +135,7 @@ PYTHONPATH=. pytest test_hidden.py
 def test_sandbox_is_only_an_excuse_once_the_failure_from_ci_is_gone(
     judge: Judge, created: str, excuse: str, accepted: bool
 ) -> None:
-    result = judge({0: ("Check", NEEDS_FILE_AND_DOCKER)}, created, excuse)
+    result = judge([("Check", NEEDS_FILE_AND_DOCKER)], created, excuse=excuse)
 
     rejected = [Rejection(rule=Rule.NOT_FIXED, detail="ci: Check")]
     assert result.verdict.rejections == ([] if accepted else rejected)

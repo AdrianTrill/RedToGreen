@@ -43,8 +43,8 @@ class _Guard(AgentMiddleware[Any, Any]):
     ) -> ModelResponse[Any]:
         self._meter.check()
         calls_left = max(1, self._meter.calls_left - self._reserved_calls)
-        if calls_left <= HURRY_UP_CALLS:
-            reminder = HumanMessage(prompts.hurry_up(calls_left))
+        if calls_left <= HURRY_UP_CALLS or self._meter.time_is_short:
+            reminder = HumanMessage(prompts.hurry_up(calls_left, self._meter.seconds_left / 60))
             request = request.override(messages=[*request.messages, reminder])
         if calls_left == 1:
             request = request.override(tools=[self._finish])

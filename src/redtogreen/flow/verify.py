@@ -41,25 +41,23 @@ def verify(
     checks: list[StepRun] = []
     broken: list[StepRun] = []
     still_failing: list[str] = []
-    suite_after: StepRun | None = None
     finished: list[tuple[RunnableJob, dict[int, StepRun]]] = []
     for problem in problems:
         runs = _run_job(sandboxes, sources, problem, limits())
+        broken_here = _broken(problem, runs)
+        if broken_here:
+            # A lost connection must not count against the patch, so a step has to fail twice.
+            runs = _run_job(sandboxes, sources, problem, limits())
+            broken_here = _broken(problem, runs)
         check = runs[problem.step.number]
         checks.append(check)
-        broken_here = _broken(problem, runs)
         broken += broken_here
         rejections += _judge_job(problem, check, broken_here, bool(sandbox_problem.strip()))
         still_failing += _still_failing(problem, runs)
         finished.append((problem.job, runs))
     suite = None if rejections else find_suite()
-    if suite and _can_be_compared(suite, limits()):
-        same_job = [runs[suite.step.number] for job, runs in finished if job == suite.job]
-        suite_after = (
-            same_job[0]
-            if same_job
-            else run_until(sandboxes, sources, suite.job, suite.step, limits())
-        )
+    suite_after = _run_suite(sandboxes, sources, suite, finished, limits()) if suite else None
+    if suite and suite_after:
         rejections += _judge_suite(sandboxes, sources, suite, suite_after, limits())
     return Verification(
         verdict=verdict.model_copy(update={"rejections": rejections}),
@@ -121,10 +119,26 @@ def _still_failing(problem: Problem, runs: dict[int, StepRun]) -> list[str]:
     ]
 
 
-def _can_be_compared(suite: Suite, limits: Limits) -> bool:
-    """Only start the suite if there is time to tell a slow run from one that never ends."""
+def _run_suite(
+    sandboxes: Sandboxes,
+    sources: Sources,
+    suite: Suite,
+    finished: list[tuple[RunnableJob, dict[int, StepRun]]],
+    limits: Limits,
+) -> StepRun | None:
+    """Run the suite with the patch, unless a failed job already did. None if it takes too long.
+
+    There has to be enough time to tell a slow run from one that never ends.
+    """
     before = suite.before.result
-    return not before.timed_out and 2 * before.seconds < limits.command_seconds
+    if before.timed_out:
+        return None
+    for job, runs in finished:
+        if job == suite.job:
+            return runs[suite.step.number]
+    if 2 * before.seconds >= limits.command_seconds:
+        return None
+    return run_until(sandboxes, sources, suite.job, suite.step, limits)
 
 
 def _judge_suite(
@@ -133,16 +147,16 @@ def _judge_suite(
     """Compare every test with its result from before the patch, if there is one."""
     before = suite.before
     if before.tests is None or not any_ran(before.tests):
-        broken = before.result.passed and not after.result.passed
-        return [Rejection(rule=Rule.TESTS_BROKEN, detail=after.step)] if broken else []
-    if after.tests is None:
-        return [Rejection(rule=Rule.TESTS_MISSING, detail=f"{after.step} runs no tests")]
-    broken_now = broken_tests(before.tests, after.tests)
-    if broken_now:
-        # A flaky test must not count against the patch, so it has to fail twice.
-        again = run_until(sandboxes, sources, suite.job, suite.step, limits)
-        broken_now &= broken_tests(before.tests, again.tests or {})
+        works_no_more = before.result.passed and not after.result.passed
+        return [Rejection(rule=Rule.TESTS_BROKEN, detail=after.step)] if works_no_more else []
+    broken = broken_tests(before.tests, after.tests or {})
+    missing = missing_tests(before.tests, after.tests or {})
+    if broken or missing:
+        # Tests and connections can be flaky, so the same has to happen twice.
+        again = run_until(sandboxes, sources, suite.job, suite.step, limits).tests or {}
+        broken &= broken_tests(before.tests, again)
+        missing &= missing_tests(before.tests, again)
     return [
-        *reject_tests(Rule.TESTS_BROKEN, broken_now),
-        *reject_tests(Rule.TESTS_MISSING, missing_tests(before.tests, after.tests)),
+        *reject_tests(Rule.TESTS_BROKEN, broken),
+        *reject_tests(Rule.TESTS_MISSING, missing),
     ]

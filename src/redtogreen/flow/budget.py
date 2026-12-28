@@ -50,6 +50,11 @@ class Meter:
         return self._caps.minutes * 60 - self.spent.seconds
 
     @property
+    def time_is_short(self) -> bool:
+        """The last quarter of the time is needed to check a fix."""
+        return self.seconds_left < self._caps.minutes * 60 / 4
+
+    @property
     def call_cap(self) -> int:
         return self._caps.model_calls
 
