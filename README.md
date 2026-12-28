@@ -77,7 +77,7 @@ A patch is rejected if it
 - breaks another step or another test
 - makes a test disappear from the results, however it does that
 
-Some steps can't work in a sandbox, for example because they need Docker. The agent can say so, but that only counts if every error from before is gone. The pull request then lists the step, and CI has the last word.
+Some steps can't work in a sandbox, for example because they need Docker. The agent can say so, but that only counts if the errors from CI are gone. The pull request then lists the step, and CI has the last word.
 
 If a patch changes what an existing test expects, the pull request lists the old and new version. The rules are in [src/redtogreen/checks/](src/redtogreen/checks), with a test for each in [tests/test_checks.py](tests/test_checks.py) and [tests/test_flow.py](tests/test_flow.py).
 
