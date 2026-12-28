@@ -8,11 +8,14 @@ from githubkit import AppAuthStrategy, GitHub
 from redtogreen.github.project import Project
 
 FAILED_DELIVERY = 400
+TIMEOUT = 60.0
+"""In seconds. GitHubKit would wait forever, for example after a VPN lost the connection."""
 
 
 class App:
     def __init__(self, app_id: int, private_key: str, base_url: str | None = None) -> None:
-        self._github = GitHub(AppAuthStrategy(app_id, private_key), base_url=base_url)
+        login = AppAuthStrategy(app_id, private_key)
+        self._github = GitHub(login, base_url=base_url, timeout=TIMEOUT)
 
     def project(self, installation: int, repository: str) -> Project:
         login = self._github.auth.as_installation(installation)

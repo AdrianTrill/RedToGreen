@@ -209,6 +209,9 @@ class GitRepo:
                 "GIT_CONFIG_GLOBAL": os.devnull,
                 "GIT_CONFIG_NOSYSTEM": "1",
                 "GIT_TERMINAL_PROMPT": "0",
+                # Give up if nearly nothing arrives for a minute. The download is tried again then.
+                "GIT_HTTP_LOW_SPEED_LIMIT": "1000",
+                "GIT_HTTP_LOW_SPEED_TIME": "60",
                 **({"GIT_INDEX_FILE": index} if index else {}),
                 **(_login(token) if token else {}),
             },

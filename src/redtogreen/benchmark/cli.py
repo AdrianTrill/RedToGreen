@@ -29,6 +29,7 @@ from redtogreen.benchmark.select import Selection
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.model import connect
 from redtogreen.flow.services import Services
+from redtogreen.github.app import TIMEOUT
 from redtogreen.sandbox import DockerSandboxes
 from redtogreen.settings import Settings
 
@@ -145,4 +146,4 @@ def _judge(organization: str) -> Judge:
     token = subprocess.run(
         ["gh", "auth", "token"], check=True, capture_output=True, text=True
     ).stdout.strip()
-    return Judge(Forks(GitHub(token), organization), DATA / "judge")
+    return Judge(Forks(GitHub(token, timeout=TIMEOUT), organization), DATA / "judge")

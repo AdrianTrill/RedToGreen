@@ -3,12 +3,14 @@
 import contextlib
 import tempfile
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
 from functools import partial
 from pathlib import Path
 
+from githubkit.exception import GitHubException
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -33,6 +35,7 @@ from redtogreen.sandbox import Limits
 from redtogreen.sandbox.container import downloaded_packages
 
 POLL_SECONDS = 30
+GITHUB_ATTEMPTS = 10
 LONGEST_CI = timedelta(hours=2)
 CI_LOG_CHARACTERS = 20_000
 
@@ -48,7 +51,7 @@ class ForkPublisher:
     def publish(self, state: State) -> PullRequest:
         patch = state.verification.verdict.patch if state.verification else ""
         label = f"redtogreen-{len(self.tries) + 1}"
-        pushed = self._judge.start(self._case, label, self._case.commit, patch)
+        pushed = _patiently(lambda: self._judge.start(self._case, label, self._case.commit, patch))
         self.tries.append(Try(patch=patch, passes_sandbox=True, pushed=pushed))
         return PullRequest(number=1, commit=pushed)
 
@@ -149,7 +152,7 @@ class CiBenchmark:
         attempt.tries.append(result)
         attempt.downloaded_itself = was_installed(package_names(repo, case.name), packages)
         with contextlib.suppress(ValueError):
-            result.pushed = self._judge.start(case, system, case.commit, patch)
+            result.pushed = _patiently(lambda: self._judge.start(case, system, case.commit, patch))
             self._wait(case, result)
         return attempt
 
@@ -180,13 +183,22 @@ class CiBenchmark:
         conclusion = Conclusion.RUNNING
         while conclusion is Conclusion.RUNNING and time.monotonic() < deadline:
             time.sleep(POLL_SECONDS)
-            conclusion = self._judge.conclusion(case, attempt.pushed)
+            conclusion = _patiently(lambda: self._judge.conclusion(case, attempt.pushed))
         if conclusion is Conclusion.RUNNING:
-            self._judge.give_up(case, attempt.pushed)
+            _patiently(lambda: self._judge.give_up(case, attempt.pushed))
         passed = conclusion is Conclusion.PASSED
         attempt.conclusion = Conclusion.PASSED if passed else Conclusion.FAILED
-        logs = {} if passed else self._judge.failed_logs(case, attempt.pushed)
+        logs = {} if passed else _patiently(lambda: self._judge.failed_logs(case, attempt.pushed))
         text = "\n\n".join(
             f"{name}:\n{until_failure(log)[-CI_LOG_CHARACTERS:]}" for name, log in logs.items()
         )
         return CiResult(status="passed" if passed else "failed", logs=text)
+
+
+def _patiently[T](ask: Callable[[], T]) -> T:
+    """Ask GitHub again if that fails. Otherwise a lost connection would waste the whole run."""
+    for _ in range(GITHUB_ATTEMPTS - 1):
+        with contextlib.suppress(GitHubException):
+            return ask()
+        time.sleep(POLL_SECONDS)
+    return ask()

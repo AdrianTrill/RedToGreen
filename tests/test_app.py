@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import socket
 import subprocess
 import time
 from collections.abc import Callable, Iterator, Mapping
@@ -13,6 +14,7 @@ import psycopg
 import pytest
 from docker import DockerClient
 from fastapi.testclient import TestClient
+from githubkit.exception import RequestTimeout
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -100,11 +102,27 @@ def github(demo_repo: Path, tmp_path: Path) -> FakeGitHub:
     return FakeGitHub(repository)
 
 
+@pytest.fixture(scope="module")
+def key() -> str:
+    create = ["openssl", "genrsa", "2048"]
+    return subprocess.run(create, check=True, capture_output=True, text=True).stdout
+
+
 @pytest.fixture
-def app(github: FakeGitHub, tmp_path: Path) -> Iterator[App]:
-    key = subprocess.run(["openssl", "genrsa", "2048"], check=True, capture_output=True, text=True)
+def app(github: FakeGitHub, key: str) -> Iterator[App]:
     with github.serve() as address:
-        yield App(1, key.stdout, base_url=address)
+        yield App(1, key, base_url=address)
+
+
+def test_server_that_never_answers_does_not_block_the_app(
+    key: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("redtogreen.github.app.TIMEOUT", 0.2)
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        app = App(1, key, base_url=f"http://127.0.0.1:{silent.getsockname()[1]}")
+
+        with pytest.raises(RequestTimeout):
+            app.project(1, REPOSITORY).newest_commit("main")
 
 
 NewWorker = Callable[[list[AIMessage]], Worker]

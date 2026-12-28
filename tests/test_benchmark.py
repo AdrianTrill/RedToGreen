@@ -9,12 +9,13 @@ from docker import DockerClient
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from githubkit import GitHub
-from githubkit.exception import RateLimitExceeded
+from githubkit.exception import GitHubException, RateLimitExceeded
 from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
 from redtogreen.benchmark.attempt import Attempt, System, Try, is_open, prepare, save
 from redtogreen.benchmark.ci_cases import Case
+from redtogreen.benchmark.ci_run import ForkPublisher
 from redtogreen.benchmark.forks import Forks, ProjectGoneError
 from redtogreen.benchmark.formatters import (
     configured_tools,
@@ -35,7 +36,7 @@ from redtogreen.benchmark.select import (
 from redtogreen.checks.models import Rejection, Rule
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.services import Services
-from redtogreen.flow.state import Issue
+from redtogreen.flow.state import Issue, State
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import DockerSandboxes, Limits
 from redtogreen.settings import Caps
@@ -109,6 +110,18 @@ class TestJudge:
         assert "a" in pushed.list_folder(".", tree)
         assert "on: push\n" in pushed.read(case.workflow_path, tree)
         assert "- run: ruff .\n" in pushed.read(case.workflow_path, tree), "not the edited one"
+
+    def test_lost_connection_does_not_waste_a_run(
+        self, demo_repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("redtogreen.benchmark.ci_run.POLL_SECONDS", 0)
+        judge = create_autospec(Judge, instance=True)
+        judge.start.side_effect = [GitHubException("connection lost"), "abc"]
+        publisher = ForkPublisher(judge, _case(demo_repo, "lint", "lint", "ruff check ."))
+
+        publisher.publish(State(commit=""))
+
+        assert [attempt.pushed for attempt in publisher.tries] == ["abc"]
 
 
 class TestSelection:

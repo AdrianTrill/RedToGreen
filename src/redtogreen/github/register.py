@@ -17,6 +17,8 @@ from urllib.parse import parse_qs, urlparse
 from githubkit import GitHub
 from pydantic import BaseModel
 
+from redtogreen.github.app import TIMEOUT
+
 HOMEPAGE = "https://github.com/AdrianTrill/RedToGreen"
 KEY_FILE = Path("redtogreen.private-key.pem")
 ENV_FILE = Path(".env")
@@ -52,7 +54,7 @@ def manifest(name: str, webhook_url: str, callback: str) -> dict[str, object]:
 
 def register(name: str, webhook_url: str, github: GitHub[Any] | None = None) -> CreatedApp:
     """Open the page, wait until the App is created, and save its keys."""
-    github = github or GitHub()
+    github = github or GitHub(timeout=TIMEOUT)
     code = _wait_for_code(name, webhook_url)
     created = github.rest.apps.create_from_manifest(code).parsed_data
     KEY_FILE.touch(mode=0o600)
