@@ -152,9 +152,13 @@ def parse_workflow(text: str, read: ReadFile = lambda _: None) -> Workflow:
 def suite_steps(
     workflows: list[Workflow], failed: Sequence[RunnableJob]
 ) -> Iterator[tuple[RunnableJob, RunnableStep]]:
-    """Find the steps that run a test suite, those in the failed jobs first."""
+    """Find the steps that run a test suite.
+
+    Those in the failed jobs come first, then those with the same version of Python.
+    """
+    versions = {job.python for job in failed}
     jobs = [job for workflow in workflows for _, job in workflow.all_runnable if job.on_linux]
-    for job in [*failed, *jobs]:
+    for job in [*failed, *sorted(jobs, key=lambda job: job.python not in versions)]:
         for step in job.steps:
             if step.runs_tests:
                 yield job, step

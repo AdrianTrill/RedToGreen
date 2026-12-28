@@ -3,8 +3,9 @@ FROM python:${PYTHON_VERSION}-slim
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends build-essential curl git \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --root-user-action=ignore uv==0.14.0
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /usr/local/bin/
 
 # GitHub's machines have Node.js as well. The type checker pyright needs it.
 COPY --from=node:24-trixie-slim /usr/local/bin/node /usr/local/bin/node

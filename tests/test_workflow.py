@@ -97,11 +97,11 @@ jobs:
 
 def test_test_suite_is_found_but_not_its_installation() -> None:
     workflow = parse_workflow(WORKFLOW)
-    failed = workflow.runnable("lint", {"python": "3.10"})
+    failed = workflow.runnable("lint", {"python": "3.10"}).model_copy(update={"python": "3.12"})
 
-    found = [(job.id, step.number) for job, step in suite_steps([workflow], [failed])]
+    found = [(job.id, job.python, step.number) for job, step in suite_steps([workflow], [failed])]
 
-    assert found == [("test", 2), ("test", 2)]
+    assert found == [("test", "3.12", 2), ("test", "3.11", 2)], "the same Python version first"
 
 
 def test_failed_job_runs_the_test_suite_with_its_own_values() -> None:
