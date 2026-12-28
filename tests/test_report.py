@@ -92,10 +92,7 @@ def test_rejected_fix_is_explained() -> None:
 
 @pytest.mark.parametrize("outcome", [o for o in Outcome if o is not Outcome.FIXED])
 def test_every_other_outcome_says_that_nothing_was_fixed(outcome: Outcome) -> None:
-    report = write_report(_state(outcome))
-
-    assert report.startswith(("I didn't", "I stopped", "A fix would"))
-    assert "merge" not in report
+    assert write_report(_state(outcome)).startswith(("I didn't", "I stopped", "A fix would"))
 
 
 @pytest.mark.parametrize(

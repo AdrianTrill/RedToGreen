@@ -47,11 +47,9 @@ def write_report(state: State) -> str:
         parts += _logs(problem, after=next(checks, None) if problem.can_be_fixed else None)
     parts.append(_test_counts(state))
     spent = state.spent
-    calls = f"{spent.model_calls} model call{'' if spent.model_calls == 1 else 's'}"
-    advice = "review this before you merge" if state.outcome is Outcome.FIXED else "check this"
     parts.append(
-        f"---\n{calls}, ${spent.cost_usd:.3f}, {spent.seconds / 60:.1f} minutes. "
-        f"I can be wrong, so please {advice}."
+        f"---\n{spent.model_calls} model calls, ${spent.cost_usd:.3f}, "
+        f"{spent.seconds / 60:.1f} minutes. I can be wrong, so please review this before you merge."
     )
     return "\n\n".join(part for part in parts if part)
 
