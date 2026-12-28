@@ -1,6 +1,7 @@
 """Lets a system work on the cases of benchmark 1 and has every patch checked by the real CI."""
 
 import contextlib
+import logging
 import tempfile
 import time
 from collections.abc import Callable
@@ -34,6 +35,8 @@ from redtogreen.github.logs import until_failure
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import Limits
 from redtogreen.sandbox.container import downloaded_packages
+
+log = logging.getLogger(__name__)
 
 POLL_SECONDS = 30
 GITHUB_ATTEMPTS = 10
@@ -152,7 +155,11 @@ class CiBenchmark:
         attempt.tries.append(result)
         if result.broken_rules:
             return attempt
-        result.passes_sandbox = self._passes_sandbox(case, folder, repo, problems, patch)
+        try:
+            result.passes_sandbox = self._passes_sandbox(case, folder, repo, problems, patch)
+        except Exception:
+            # It is only a measurement, so trouble in the sandbox must not count against a baseline.
+            log.exception("The patch of %s for case %s can't be tried here", system, case.id)
         attempt.downloaded_itself = was_installed(package_names(repo, case.name), packages)
         with contextlib.suppress(ValueError):
             result.pushed = _patiently(lambda: self._judge.start(case, system, case.commit, patch))

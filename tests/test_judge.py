@@ -10,13 +10,18 @@ from fastapi.responses import JSONResponse
 from githubkit import GitHub
 from githubkit.exception import GitHubException, RateLimitExceeded
 
-from redtogreen.benchmark.attempt import prepare
-from redtogreen.benchmark.ci_run import ForkPublisher
+from redtogreen.benchmark.attempt import Attempt, System, prepare
+from redtogreen.benchmark.ci_run import CiBenchmark, ForkPublisher
 from redtogreen.benchmark.forks import CiPausedError, Forks, ProjectGoneError
 from redtogreen.benchmark.judge import Conclusion, Judge, start_on_push
+from redtogreen.flow.budget import Prices
+from redtogreen.flow.services import Services
 from redtogreen.flow.state import State
+from redtogreen.sandbox import Sandboxes
+from redtogreen.settings import Caps
 from tests.fake_github import serve
 from tests.helpers import case_of
+from tests.scripted import ScriptedModel, call
 
 
 class TestJudge:
@@ -69,6 +74,30 @@ class TestJudge:
         publisher.publish(State(commit=""))
 
         assert [attempt.pushed for attempt in publisher.tries] == ["abc"]
+
+    @pytest.mark.usefixtures("local")
+    def test_trouble_in_the_sandbox_does_not_count_against_a_baseline(
+        self, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        sandboxes = create_autospec(Sandboxes, instance=True)
+        sandboxes.open.side_effect = RuntimeError("a bug in RedToGreen")
+        edit = {"path": "fix.txt", "old": "", "new": "fixed"}
+        services = Services(
+            sandboxes=sandboxes,
+            model=ScriptedModel(answers=[call("Repair", explanation="Done.", edits=[edit])]),
+            prices=Prices(input=0, output=0),
+            caps=Caps(),
+            repos=tmp_path,
+        )
+        judge = create_autospec(Judge, instance=True)
+        judge.start.return_value = "abc"
+        judge.conclusion.return_value = Conclusion.PASSED
+
+        benchmark = CiBenchmark(services, judge, tmp_path / "results", tmp_path / "records")
+        benchmark.run(System.ONE_PROMPT, [case_of(demo_repo, "lint", "lint", "ruff check .")], 1)
+
+        saved = (tmp_path / "results" / "one-prompt" / "1.json").read_text()
+        assert Attempt.model_validate_json(saved).fixed
 
 
 class TestForks:
