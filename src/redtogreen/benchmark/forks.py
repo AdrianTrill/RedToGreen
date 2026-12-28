@@ -7,6 +7,7 @@ import threading
 import time
 from collections.abc import Mapping
 from typing import Any
+from urllib.request import urlopen
 
 from githubkit import GitHub
 from githubkit.exception import RateLimitExceeded, RequestFailed
@@ -15,10 +16,16 @@ from redtogreen.github.project import Project
 
 GONE = {404, 403, 451}
 READY_SECONDS = 180
+WEBSITE = "https://github.com"
+PAUSED = b"Workflows are not currently being run on this fork"
 
 
 class ProjectGoneError(Exception):
     """The project was deleted, made private or blocked."""
+
+
+class CiPausedError(Exception):
+    """GitHub runs no workflows on a fork, until a maintainer switches them on again."""
 
 
 class Forks:
@@ -29,10 +36,21 @@ class Forks:
         self._lock = threading.Lock()
 
     def project(self, owner: str, name: str) -> Project:
-        """Return our fork of a project, and create it if needed.
+        """Return our fork of a project, and create it if needed."""
+        return Project(self._github, self._fork_of(owner, name))
 
-        Projects that are forks of each other share one, because GitHub allows only one per family.
+    def require_ci(self, owner: str, name: str) -> None:
+        """Make sure that GitHub runs workflows on the fork. Only its web page tells.
+
+        GitHub pauses forks that use a lot of CI. Then every patch would seem to fail.
         """
+        page = f"{WEBSITE}/{self._fork_of(owner, name)}/actions"
+        with urlopen(page, timeout=60) as answer:
+            if PAUSED in answer.read():
+                raise CiPausedError(f"GitHub has paused CI. A maintainer can restart it: {page}")
+
+    def _fork_of(self, owner: str, name: str) -> str:
+        """Projects that are forks of each other share one: GitHub allows only one per family."""
         source = self._look_up(owner, name)
         if source is None:
             raise ProjectGoneError(f"{owner}/{name}")
@@ -42,7 +60,7 @@ class Forks:
                 fork = self._find(family) or self._create(owner, name)
                 self._switch_on_ci(fork)
                 self._known[family] = fork
-        return Project(self._github, f"{self._organization}/{self._known[family]}")
+        return f"{self._organization}/{self._known[family]}"
 
     def _find(self, family: str) -> str | None:
         found = self._look_up(self._organization, family.split("/")[1])

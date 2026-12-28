@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from redtogreen.benchmark.ci_cases import Case
+from redtogreen.benchmark.forks import CiPausedError
 from redtogreen.benchmark.judge import Conclusion
 from redtogreen.checks.models import Rejection
 from redtogreen.flow.budget import Spent
@@ -91,6 +92,10 @@ def save(file: Path, case: str, system: System, run: Callable[[], Attempt]) -> N
     """
     try:
         attempt = run()
+    except CiPausedError as error:
+        # Without the real check, there is no result. The case stays open.
+        log.warning("%s has to wait with case %s: %s", system, case, error)
+        return
     except Exception as error:
         log.exception("%s crashed on case %s", system, case)
         crashes = 1 + (_load(file).crashes if file.exists() else 0)

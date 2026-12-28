@@ -1,8 +1,9 @@
 """Tests what the numbers depend on: hidden answers, fair baselines and correct counting."""
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import create_autospec
+from unittest.mock import create_autospec, patch
 
 import pytest
 from docker import DockerClient
@@ -16,7 +17,7 @@ from pydantic import ValidationError
 from redtogreen.benchmark.attempt import Attempt, System, Try, is_open, prepare, save
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.ci_run import ForkPublisher
-from redtogreen.benchmark.forks import Forks, ProjectGoneError
+from redtogreen.benchmark.forks import CiPausedError, Forks, ProjectGoneError
 from redtogreen.benchmark.formatters import (
     configured_tools,
     fixing_commands,
@@ -111,6 +112,25 @@ class TestJudge:
         assert "on: push\n" in pushed.read(case.workflow_path, tree)
         assert "- run: ruff .\n" in pushed.read(case.workflow_path, tree), "not the edited one"
 
+    @pytest.mark.usefixtures("local")
+    def test_same_files_are_only_checked_once(self, demo_repo: Path, tmp_path: Path) -> None:
+        case = _case(demo_repo, "lint", "lint", "ruff check .")
+        forks = create_autospec(Forks, instance=True)
+        project = forks.project.return_value
+        project.push.side_effect = ["first", "second"]
+        judge = Judge(forks, tmp_path)
+        assert judge.start(case, "redtogreen-1", case.commit) == "first"
+        project.ci_status.return_value = None
+        assert judge.conclusion(case, "first") is Conclusion.RUNNING
+        project.ci_status.return_value = (True, [])
+        assert judge.conclusion(case, "first") is Conclusion.PASSED
+
+        later = Judge(forks, tmp_path)
+
+        assert later.start(case, "one-prompt", case.commit) == "first"
+        other = "--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+new\n"
+        assert later.start(case, "one-prompt", case.commit, other) == "second"
+
     def test_lost_connection_does_not_waste_a_run(
         self, demo_repo: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -164,7 +184,11 @@ class TestSelection:
 class TestForks:
     """Trouble on GitHub's side must not count against a project."""
 
-    def _requests(self, *answers: JSONResponse) -> list[str]:
+    def _requests(
+        self,
+        *answers: JSONResponse,
+        ask: Callable[[Forks], object] = lambda forks: forks.project("owner", "project"),
+    ) -> list[str]:
         """Ask for a fork while GitHub gives these answers, and return what was requested."""
         app = FastAPI()
         requests: list[str] = []
@@ -177,7 +201,8 @@ class TestForks:
 
         with serve(app) as address:
             github = GitHub("token", base_url=address, auto_retry=False)
-            Forks(github, "forks").project("owner", "project")
+            with patch("redtogreen.benchmark.forks.WEBSITE", address):
+                ask(Forks(github, "forks"))
         return requests
 
     def test_deleted_project_is_gone(self) -> None:
@@ -194,6 +219,19 @@ class TestForks:
         fork = {"name": "project", "source": original}
         requests = self._requests(JSONResponse(original), JSONResponse(fork), JSONResponse(None))
         assert requests[-1] == "PUT /repos/forks/project/actions/permissions"
+
+    def test_paused_ci_is_noticed(self) -> None:
+        original = {"name": "project", "full_name": "owner/project"}
+        fork = {"name": "project", "source": original}
+        page = {"banner": "Workflows are not currently being run on this fork due to ..."}
+        known = [JSONResponse(original), JSONResponse(fork), JSONResponse(None)]
+
+        def ask(forks: Forks) -> None:
+            forks.require_ci("owner", "project")
+
+        assert self._requests(*known, JSONResponse({}), ask=ask)[-1] == "GET /forks/project/actions"
+        with pytest.raises(CiPausedError):
+            self._requests(*known, JSONResponse(page), ask=ask)
 
 
 class TestBaselines:
@@ -378,6 +416,15 @@ class TestCounting:
         assert not is_open(file)
         saved = Attempt.model_validate_json(file.read_text())
         assert (saved.outcome, saved.fixed) == ("crashed: RuntimeError", False)
+
+    def test_case_stays_open_while_ci_is_paused(self, tmp_path: Path) -> None:
+        def paused() -> Attempt:
+            raise CiPausedError
+
+        for _ in range(5):
+            save(tmp_path / "1.json", "1", System.REDTOGREEN, paused)
+
+        assert is_open(tmp_path / "1.json")
 
     def test_case_that_crashed_can_still_be_fixed(self, tmp_path: Path) -> None:
         file = tmp_path / "1.json"

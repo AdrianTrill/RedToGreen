@@ -30,7 +30,7 @@ These rules were written and committed before the final tests were run.
 
 **What a system may see.** The workflow, the CI logs, and the project at the failed commit, without any later history. The logs come from today's failing run and not from the dataset, because often different jobs fail today, as in 5 of the first 7 usable cases. The original fix, its changed files and the type of failure stay hidden. In the code, a case has no field for them.
 
-**The real check.** Every patch is pushed to a fork, where GitHub runs the project's own workflow. As in the original benchmark, the branch holds only the workflow that failed, and it starts on every push. I use my own code for this instead of the original runner, because that needs a token with access to all of a person's repositories.
+**The real check.** Every patch is pushed to a fork, where GitHub runs the project's own workflow. If two systems hand in exactly the same files, this happens once and counts for both. As in the original benchmark, the branch holds only the workflow that failed, and it starts on every push. I use my own code for this instead of the original runner, because that needs a token with access to all of a person's repositories.
 
 **Old packages.** Many workflows ask a small service, which GitHub starts next to the job, for the packages of a past date. My sandbox has no such services, so a small server inside it takes its place.
 

@@ -51,6 +51,12 @@ class Project:
         failed = [run.id for run in runs if run.conclusion not in NOT_A_FAILURE]
         return not failed, failed
 
+    def ci_has_started(self, commit: str) -> bool:
+        runs = self._github.rest.actions.list_workflow_runs_for_repo(
+            self._owner, self._name, head_sha=commit, per_page=1
+        ).parsed_data
+        return runs.total_count > 0
+
     def cancel_ci(self, commit: str) -> None:
         actions = self._github.rest.actions
         runs = actions.list_workflow_runs_for_repo(

@@ -18,6 +18,7 @@ from langgraph.types import Command
 
 from redtogreen.benchmark.attempt import Attempt, System, Try, is_open, prepare, save
 from redtogreen.benchmark.ci_cases import Case
+from redtogreen.benchmark.forks import CiPausedError
 from redtogreen.benchmark.formatters import run_formatters
 from redtogreen.benchmark.judge import Conclusion, Judge
 from redtogreen.benchmark.one_prompt import ask_once
@@ -36,6 +37,7 @@ from redtogreen.sandbox.container import downloaded_packages
 
 POLL_SECONDS = 30
 GITHUB_ATTEMPTS = 10
+LONGEST_START = timedelta(minutes=15)
 LONGEST_CI = timedelta(hours=2)
 CI_LOG_CHARACTERS = 20_000
 
@@ -78,6 +80,7 @@ class CiBenchmark:
         }[system]
 
         def run_in_new_folder(case: Case) -> Attempt:
+            self._judge.require_ci(case)
             with tempfile.TemporaryDirectory() as work:
                 return run_one(case, Path(work))
 
@@ -179,11 +182,11 @@ class CiBenchmark:
 
     def _wait(self, case: Case, attempt: Try) -> CiResult:
         """Wait for the real CI and note its conclusion."""
-        deadline = time.monotonic() + LONGEST_CI.total_seconds()
-        conclusion = Conclusion.RUNNING
-        while conclusion is Conclusion.RUNNING and time.monotonic() < deadline:
-            time.sleep(POLL_SECONDS)
-            conclusion = _patiently(lambda: self._judge.conclusion(case, attempt.pushed))
+        conclusion = self._ask_until(case, attempt.pushed, LONGEST_START)
+        if conclusion is Conclusion.RUNNING:
+            if not _patiently(lambda: self._judge.has_started(case, attempt.pushed)):
+                raise CiPausedError("GitHub didn't start any workflow for the patch")
+            conclusion = self._ask_until(case, attempt.pushed, LONGEST_CI)
         if conclusion is Conclusion.RUNNING:
             _patiently(lambda: self._judge.give_up(case, attempt.pushed))
         passed = conclusion is Conclusion.PASSED
@@ -193,6 +196,14 @@ class CiBenchmark:
             f"{name}:\n{until_failure(log)[-CI_LOG_CHARACTERS:]}" for name, log in logs.items()
         )
         return CiResult(status="passed" if passed else "failed", logs=text)
+
+    def _ask_until(self, case: Case, pushed: str, limit: timedelta) -> Conclusion:
+        deadline = time.monotonic() + limit.total_seconds()
+        while True:
+            conclusion = _patiently(lambda: self._judge.conclusion(case, pushed))
+            if conclusion is not Conclusion.RUNNING or time.monotonic() >= deadline:
+                return conclusion
+            time.sleep(POLL_SECONDS)
 
 
 def _patiently[T](ask: Callable[[], T]) -> T:
