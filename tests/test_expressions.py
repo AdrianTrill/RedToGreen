@@ -28,6 +28,8 @@ CONTEXT = {
         ("null == ''", True),
         ("secrets.TOKEN", None),
         ("hashFiles('**/lock')", None),
+        ("fromJSON(needs.setup.outputs.versions)[0]", None),
+        ("startsWith(matrix.os)", None),
         ("matrix.os ==", None),
         ("%%", None),
     ],

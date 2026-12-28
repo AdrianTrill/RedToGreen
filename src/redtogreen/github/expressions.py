@@ -36,7 +36,7 @@ def evaluate(expression: str, context: Context) -> Value:
     """Return the value of an expression, or None if it uses something unknown."""
     try:
         return _Parser(expression, context).parse()
-    except (IndexError, ValueError):
+    except (IndexError, TypeError, ValueError):
         return None
 
 
