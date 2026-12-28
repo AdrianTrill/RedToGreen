@@ -12,6 +12,8 @@ These rules were written and committed before the final tests were run.
 
 **Crashes.** The network, GitHub or the model can fail for a while, so a case is repeated if a system crashes. If that happens three times, it counts as not fixed. No case is left out.
 
+**Patches** counts the cases for which a system handed in anything at all. RedToGreen stays silent if it can't verify a fix, while *one prompt* nearly always answers.
+
 **Wrong fixes** are patches that a system handed in as a solution, but that fail the real check.
 
 **No looking up the solution.** Projects often publish the fix in a later release. In an early trial, the agent downloaded the next release from PyPI and copied the fix. So its command tool now refuses to download the project itself. Some projects still get their own release in another way, for example through their own setup steps. Those runs are listed below the results, together with a table without them.

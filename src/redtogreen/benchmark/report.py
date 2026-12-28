@@ -70,6 +70,7 @@ def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) 
     low, high = wilson_interval(fixed, len(cases))
     later = sum(attempt.fixed for attempt in known)
     wrong = sum(attempt.wrong_fix for attempt in known)
+    handed_in = sum(bool(attempt.tries) for attempt in known)
     minutes = median(attempt.spent.seconds for attempt in known) / 60 if known else 0
     cost = sum(attempt.spent.cost_usd for attempt in known) / max(1, len(known))
     second = f"{later} ({_percent(later, len(cases))})" if system is System.REDTOGREEN else "-"
@@ -78,6 +79,7 @@ def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) 
         "Fixed": f"{fixed} ({_percent(fixed, len(cases))})",
         "95% interval": f"{low:.0%} to {high:.0%}",
         SECOND_TRY: second,
+        "Patches": str(handed_in),
         "Wrong fixes": str(wrong),
         "Median time": f"{minutes:.1f} min",
         "Cost each": f"${cost:.4f}",
