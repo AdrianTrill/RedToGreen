@@ -55,9 +55,19 @@ def _still_fails(test: str, results: TestResults) -> bool:
     A file that couldn't be loaded is listed as "::module". Pytest loads all files before it runs
     the first test. So if any test ran and the file isn't listed, it loads now.
     """
-    if test in results:
-        return results[test].failed > 0
+    listed = [counts for name, counts in results.items() if _is_same(test, name)]
+    if listed:
+        return any(counts.failed for counts in listed)
     return not (test.startswith("::") and any_ran(results))
+
+
+def _is_same(test: str, other: str) -> bool:
+    """Compare two names of tests. One may start in a parent folder, as is common in monorepos.
+
+    The log names tests from where pytest was started, the report from where its settings are.
+    """
+    short, long = sorted((test.removeprefix("::"), other.removeprefix("::")), key=len)
+    return test.startswith("::") == other.startswith("::") and f".{long}".endswith(f".{short}")
 
 
 def run_step(sandbox: Sandbox, step: RunnableStep, seconds: float) -> StepRun:

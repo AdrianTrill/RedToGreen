@@ -54,6 +54,22 @@ def test_tests_that_only_fail_in_the_sandbox_do_not_count() -> None:
     assert run.shows(set())
 
 
+def test_tests_are_recognized_if_the_log_names_them_from_a_parent_folder() -> None:
+    result = CommandResult(command="pytest", exit_code=1, output="", seconds=1)
+    tests = {
+        "tests.test_a::test_bug": TestCounts(ran=1),
+        "tests.test_b::test_internet": TestCounts(ran=1, failed=1),
+        "::tests.test_c": TestCounts(failed=1),
+    }
+    run = StepRun(number=0, step="Run pytest", result=result, tests=tests)
+
+    assert run.not_fixed({"libs.shop.tests.test_a::test_bug"}) == []
+    broken = ["::libs.shop.tests.test_c", "libs.shop.tests.test_b::test_internet"]
+    assert run.not_fixed(set(broken)) == broken
+    missing = ["libs.shop.more_tests.test_a::test_bug"]
+    assert run.not_fixed(set(missing)) == missing, "only whole parts of a name count"
+
+
 def test_errors_are_found_and_compared_without_their_numbers() -> None:
     output = """\
 mypy.........Passed
