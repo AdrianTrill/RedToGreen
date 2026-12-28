@@ -4,6 +4,8 @@ from pathlib import Path
 import docker
 import pytest
 
+from redtogreen.benchmark.ci_cases import Case
+
 ROOT = Path(__file__).parent.parent
 
 
@@ -27,3 +29,8 @@ def patient(monkeypatch: pytest.MonkeyPatch) -> None:
     With the usual ten, it looks steady once in 500 times, and then this test suite is flaky too.
     """
     monkeypatch.setattr("redtogreen.flow.reproduce.MAX_ATTEMPTS", 50)
+
+
+@pytest.fixture
+def local(monkeypatch: pytest.MonkeyPatch, demo_repo: Path) -> None:
+    monkeypatch.setattr(Case, "url", str(demo_repo))

@@ -1,8 +1,18 @@
 import io
+import subprocess
 import tarfile
 from collections.abc import Mapping
+from pathlib import Path
 
+from redtogreen.benchmark.ci_cases import Case
 from redtogreen.sandbox import Sources
+
+LOG = """\
+##[group]Run {command}
+##[endgroup]
+{output}
+##[error]Process completed with exit code 1.
+"""
 
 
 def sources_of(files: Mapping[str, str]) -> Sources:
@@ -14,3 +24,17 @@ def sources_of(files: Mapping[str, str]) -> Sources:
             entry.size = len(content)
             archive.addfile(entry, io.BytesIO(content))
     return Sources(files=buffer.getvalue())
+
+
+def case_of(demo: Path, branch: str, job: str, command: str, output: str = "") -> Case:
+    show = ["git", "-C", str(demo), "show", f"{branch}:.github/workflows/ci.yml"]
+    parse = ["git", "-C", str(demo), "rev-parse", branch]
+    return Case(
+        id="1",
+        owner="owner",
+        name="demo",
+        commit=subprocess.run(parse, check=True, capture_output=True, text=True).stdout.strip(),
+        workflow_path=".github/workflows/ci.yml",
+        workflow=subprocess.run(show, check=True, capture_output=True, text=True).stdout,
+        logs={job: LOG.format(command=command, output=output)},
+    )
