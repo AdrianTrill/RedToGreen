@@ -243,6 +243,8 @@ def _unpack(sandbox: DockerSandbox, sources: Sources) -> None:
             f"git config --global url.{COPIES}/.insteadOf https://github.com/"
         )
     unpacked = sandbox.run(script)
+    if unpacked.timed_out:
+        raise SandboxStoppedError
     if not unpacked.passed:
         raise RuntimeError(f"Could not fill the sandbox: {unpacked.output}")
 

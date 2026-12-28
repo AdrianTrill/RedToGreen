@@ -61,6 +61,14 @@ def test_container_ends_on_its_own(docker_client: DockerClient) -> None:
             sandbox.run("echo still here")
 
 
+def test_too_little_time_to_fill_a_sandbox_is_not_a_crash(docker_client: DockerClient) -> None:
+    """This happens if a run reaches its time limit at the start of a check."""
+    limits = Limits(command_seconds=0.001)
+
+    with pytest.raises(SandboxStoppedError), open_sandbox(docker_client, PROJECT, limits=limits):
+        pass
+
+
 def test_networks_left_by_a_crash_are_removed(docker_client: DockerClient) -> None:
     with open_sandbox(docker_client, PROJECT):
         leftover = docker_client.networks.create("redtogreen-crashed", labels={LABEL: "sandbox"})
