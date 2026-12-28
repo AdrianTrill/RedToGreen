@@ -11,6 +11,7 @@ import tarfile
 from pathlib import Path
 
 import yaml
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from redtogreen.gitrepo import GitError, GitRepo
 from redtogreen.sandbox import Sources
@@ -23,12 +24,36 @@ MAX_REPOSITORIES = 40
 WORKS_HERE = {"python", "python_venv", "system", "script", "pygrep", "fail", "unsupported"}
 
 
+class _Check(BaseModel):
+    id: str
+    language: str = ""
+
+    @property
+    def works_here(self) -> bool:
+        """Other languages would need more downloads than the sandbox allows."""
+        return self.language in WORKS_HERE
+
+
+class _Source(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
+    repo: str
+    rev: str = ""
+    hooks: list[_Check] = []
+
+
+class _Config(BaseModel):
+    repos: list[_Source] = []
+
+
 def with_hooks(repo: GitRepo, tree: str, cache: Path) -> Sources:
     """Return a version of the project together with the checks that its pre-commit setup needs."""
     files = repo.archive(tree)
+    config = _read_config(repo, tree)
     hooks: list[tuple[str, GitRepo]] = []
-    skip: list[str] = []
-    for owner, name, revision in _wanted(repo, tree):
+    local = [check for source in config.repos if source.repo == "local" for check in source.hooks]
+    skip = [check.id for check in local if not check.works_here]
+    for owner, name, revision in _wanted(config):
         path = cache / f"{owner}__{name}__{revision.replace('/', '_')}.git"
         try:
             hook = GitRepo.open(path, f"https://github.com/{owner}/{name}.git", revision)
@@ -41,16 +66,16 @@ def with_hooks(repo: GitRepo, tree: str, cache: Path) -> Sources:
     return Sources(files=files, github_copies=_bundle(hooks), env=env, downloads=cache / DOWNLOADS)
 
 
-def _wanted(repo: GitRepo, tree: str) -> list[tuple[str, str, str]]:
-    """Read owner, name and revision from the project's file, and check them: it is untrusted."""
+def _read_config(repo: GitRepo, tree: str) -> _Config:
     try:
-        config = yaml.safe_load(repo.read(CONFIG, tree))
-        entries = [
-            (str(item["repo"]), str(item["rev"])) for item in config["repos"] if "rev" in item
-        ]
-    except (GitError, yaml.YAMLError, KeyError, TypeError):
-        return []
-    found = [(ON_GITHUB.fullmatch(url), revision) for url, revision in entries]
+        return _Config.model_validate(yaml.safe_load(repo.read(CONFIG, tree)))
+    except (GitError, yaml.YAMLError, ValidationError):
+        return _Config()
+
+
+def _wanted(config: _Config) -> list[tuple[str, str, str]]:
+    """Return owner, name and revision of the repositories, and check them: they are untrusted."""
+    found = [(ON_GITHUB.fullmatch(source.repo), source.rev) for source in config.repos]
     return [
         (match[1], match[2], revision)
         for match, revision in found[:MAX_REPOSITORIES]
@@ -59,12 +84,12 @@ def _wanted(repo: GitRepo, tree: str) -> list[tuple[str, str, str]]:
 
 
 def _unusable(hook: GitRepo) -> list[str]:
-    """List checks written in languages that would need more downloads than the sandbox allows."""
     try:
         entries = yaml.safe_load(hook.read(".pre-commit-hooks.yaml")) or []
-        return [str(item["id"]) for item in entries if item.get("language") not in WORKS_HERE]
-    except (GitError, yaml.YAMLError, KeyError, TypeError, AttributeError):
+        checks = [_Check.model_validate(entry) for entry in entries]
+    except (GitError, yaml.YAMLError, TypeError, ValidationError):
         return []
+    return [check.id for check in checks if not check.works_here]
 
 
 def _bundle(hooks: list[tuple[str, GitRepo]]) -> bytes:

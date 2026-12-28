@@ -19,6 +19,8 @@ repos:
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v3.1.0
     hooks: [{id: prettier}]
+  - repo: local
+    hooks: [{id: licenses, name: Licenses, entry: licenses, language: golang}]
 """
 
 
@@ -45,7 +47,7 @@ def test_checks_run_without_access_to_github(docker_client: DockerClient, tmp_pa
         result = sandbox.run("pre-commit run --all-files")
         code = sandbox.run("cat app.py").output
 
-    assert sources.env == {"SKIP": "prettier"}, "it needs Node.js, which the sandbox can't download"
+    assert sources.env == {"SKIP": "licenses,prettier"}, "they need downloads from other places"
     assert not result.passed
     assert "`os` imported but unused" in result.output
     assert code == 'import os\n\nx = {"a": 1}\n', "the formatter has fixed the file"
