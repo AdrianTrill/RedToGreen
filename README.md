@@ -2,7 +2,39 @@
 
 A GitHub App that turns failing CI runs into tested draft pull requests. It can also start from an issue.
 
-**Status:** the App works. The final benchmarks are running, and [their rules](results/README.md) are already fixed.
+## Does it work?
+
+For about half of the failures. I tested it once on 50 real CI failures from open-source projects, with the open-weight model DeepSeek-V4.1-Flash. I had set the failures aside before and never used them for development. One counts as fixed if the first patch passes the project's own CI.
+
+| | Fixed | Patches that were right | Typical time | Cost each |
+| --- | --- | --- | --- | --- |
+| **RedToGreen** | 27 of 50 (54%) | 27 of 31 (87%) | 5 minutes | $0.033 |
+| **One prompt** to the same model | 26 of 50 (52%) | 26 of 40 (65%) | 6 seconds | $0.006 |
+| **Formatters** of the project, no AI | 10 of 50 (20%) | 10 of 20 (50%) | 30 seconds | – |
+
+- **It doesn't fix more than one prompt.** The log often says exactly what is wrong, and then one question to the model is enough.
+- **But it is wrong less often.** It tests every patch and stays silent if the tests fail. So only 4 of its patches failed the real CI, against 14 from one prompt. Chance alone would lead to a gap this large in 2% of such tests.
+- **Testing has a price.** RedToGreen can't help if its sandbox doesn't show the failure. That happened 10 times, and one prompt fixed 5 of these.
+
+The test with 20 real issues is still running. The rules, the full tables and every single result are in [results/](results/README.md).
+
+### Where it fails
+
+I read the records of the 23 failures that RedToGreen didn't fix:
+
+- **The sandbox didn't show the failure (10).** Some steps need `sudo`, a ready-made GitHub action, the project's git history or a website.
+- **No fix passed its checks (5).** In two of these, the first patch was right, and a bug in my checks rejected it.
+- **There was another problem behind the first (4).** The reported failure was fixed, but then CI reached a later step that fails too.
+- **It crashed (3)** or wrongly blamed the infrastructure **(1).**
+
+So the weak point isn't the model. It is how closely the sandbox matches the real CI.
+
+These failures revealed seven bugs in RedToGreen, which I fixed after the test. The current version should do better, but only new failures could show by how much.
+
+### What the numbers can't tell
+
+- **The model may know some of the fixes.** It came out in September 2026, when all of them were public. So the comparison says more than the absolute numbers.
+- **The test is small.** With 95% confidence, the real success rate is between 40% and 67% for RedToGreen, and between 39% and 65% for one prompt.
 
 ## See it work
 
@@ -68,6 +100,13 @@ Logs and files can contain instructions aimed at the agent. The model is told to
 The App has no permission to change workflow files, so GitHub itself refuses such a change.
 
 **One risk remains.** CI runs on the pull request before you have reviewed it, with whatever secrets your workflow gives it. A manipulated agent could propose code that sends them away. So don't give secrets to the jobs that run tests, which is good practice anyway.
+
+## Limits
+
+- **Only Python on Linux.** Jobs on Windows and macOS are ignored.
+- **The sandbox is simpler than GitHub's machines.** It has no `sudo`, no npm, no databases next to the job and no Docker. On an ARM computer such as a Mac, it also runs ARM programs, while GitHub uses Intel.
+- **Rare flaky tests look steady.** RedToGreen repeats a failure at most ten times, for up to three minutes.
+- **Containers share the kernel of the host.** For projects from people you don't trust, run RedToGreen on a separate machine.
 
 ## Run it yourself
 
