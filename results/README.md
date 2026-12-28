@@ -4,7 +4,9 @@ These rules were written and committed before the final tests were run.
 
 ## Rules for both benchmarks
 
-**Same conditions.** RedToGreen and *one prompt* use the same model with the same settings and the same limits per case: 100 model calls, 60 minutes and $0.50. These are also the App's normal limits.
+**Same conditions.** RedToGreen and *one prompt* use the same model with the same settings and the same limits per case: 100 model calls, 60 minutes and $0.50. These are also the App's normal limits. The model is [DeepSeek-V4.1-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash), version 1017, with temperature 0. Its weights are open.
+
+**The model may know some fixes.** It came out in September 2026, when all fixes in both benchmarks were already public. That helps both systems that use it, so the comparison between them says more than the absolute numbers.
 
 **What counts as fixed.** The real check passes, and the patch doesn't break a rule, for example by deleting a test. A case without a patch counts as not fixed.
 
