@@ -1,0 +1,23 @@
+{
+  "case": "246",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/celery/backends/redis.py b/celery/backends/redis.py\nindex dc2fa56..cb77ba5 100644\n--- a/celery/backends/redis.py\n+++ b/celery/backends/redis.py\n@@ -79,6 +79,7 @@ store backend. The Celery application must be restarted.\n \n logger = get_logger(__name__)\n \n+\n class ResultConsumer(BaseResultConsumer):\n     _pubsub = None\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "00dbf350e3d81def369ffa1e71e49b45ccba1609",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 6,
+    "input_tokens": 49832,
+    "output_tokens": 710,
+    "cost_usd": 0.0024199399999999998,
+    "seconds": 240.54548949899618
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

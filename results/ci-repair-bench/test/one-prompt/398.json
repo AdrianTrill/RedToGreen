@@ -1,0 +1,23 @@
+{
+  "case": "398",
+  "system": "one-prompt",
+  "outcome": "MyPy complains that `_get_openai_compatible_provider_info` returns `str | None` for the API base, which is assigned to the `api_base: str` parameter. Assign to new variables and fall back to the original api_base so the type stays `str`.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/mistral/handler.py b/litellm/llms/mistral/handler.py\nindex d50e077..e431b7c 100644\n--- a/litellm/llms/mistral/handler.py\n+++ b/litellm/llms/mistral/handler.py\n@@ -38,9 +38,10 @@ def completion(\n     provider_config = MistralConfig()\n     \n     # Get the API base and key from the config\n-    api_base, api_key = provider_config._get_openai_compatible_provider_info(\n+    resolved_api_base, api_key = provider_config._get_openai_compatible_provider_info(\n         api_base=api_base, api_key=api_key\n     )\n+    api_base = resolved_api_base or api_base\n     \n     # Use the base handler for the actual HTTP calls\n     return base_llm_http_handler.completion(\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "aa700c1ac5f51fe53fece87215535a5d8c0752fd",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1556,
+    "output_tokens": 478,
+    "cost_usd": 0.00018952,
+    "seconds": 3.5019927909888793
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

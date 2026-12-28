@@ -1,0 +1,23 @@
+{
+  "case": "19",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/beetsplug/listenbrainz.py b/beetsplug/listenbrainz.py\nindex bb50209..a559564 100644\n--- a/beetsplug/listenbrainz.py\n+++ b/beetsplug/listenbrainz.py\n@@ -4,13 +4,15 @@ import datetime\n \n import musicbrainzngs\n import requests\n+\n from beets import config, ui\n from beets.plugins import BeetsPlugin\n from beetsplug.lastimport import process_tracks\n \n \n class ListenBrainzPlugin(BeetsPlugin):\n-    \"\"\" A Beets plugin for interacting with ListenBrainz.\"\"\"\n+    \"\"\"A Beets plugin for interacting with ListenBrainz.\"\"\"\n+\n     data_source = \"ListenBrainz\"\n     ROOT = \"http://api.listenbrainz.org/1/\"\n \n@@ -101,7 +103,6 @@ class ListenBrainzPlugin(BeetsPlugin):\n         else:\n             return None\n \n-\n     def get_tracks_from_listens(self, listens):\n         \"\"\"Returns a list of tracks from a list of listens.\"\"\"\n         tracks = []\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "eb18db16bed99c56d8eb035e5cc903e8d0dc0d87",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 18,
+    "input_tokens": 127599,
+    "output_tokens": 3066,
+    "cost_usd": 0.006508454999999999,
+    "seconds": 142.2714692930167
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

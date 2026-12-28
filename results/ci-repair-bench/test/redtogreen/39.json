@@ -1,0 +1,23 @@
+{
+  "case": "39",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/httpx/_config.py b/httpx/_config.py\nindex 69c3c6f..1af8a45 100644\n--- a/httpx/_config.py\n+++ b/httpx/_config.py\n@@ -12,7 +12,6 @@ from ._types import CertTypes, HeaderTypes, TimeoutTypes, URLTypes, VerifyTypes\n from ._urls import URL\n from ._utils import get_ca_bundle_from_env\n \n-\n SOCKET_OPTION = typing.Union[\n     typing.Tuple[int, int, int],\n     typing.Tuple[int, int, typing.Union[bytes, bytearray]],\ndiff --git a/httpx/_transports/default.py b/httpx/_transports/default.py\nindex 7802026..0829b57 100644\n--- a/httpx/_transports/default.py\n+++ b/httpx/_transports/default.py\n@@ -32,9 +32,9 @@ import httpcore\n from .._config import (\n     DEFAULT_LIMITS,\n     DEFAULT_NETWORK_OPTIONS,\n-    Proxy,\n     Limits,\n     NetworkOptions,\n+    Proxy,\n     create_ssl_context,\n )\n from .._exceptions import (\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "6110eaa5afa4aaa46107b676d7e642a1108191f7",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 15,
+    "input_tokens": 228237,
+    "output_tokens": 3762,
+    "cost_usd": 0.011211164999999999,
+    "seconds": 250.2289190000447
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

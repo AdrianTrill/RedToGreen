@@ -1,0 +1,23 @@
+{
+  "case": "21",
+  "system": "one-prompt",
+  "outcome": "Ruff reports two unused imports in src/diffusers/loaders/single_file_utils.py: `torch` and `load_file` (imported as `safe_load`). Remove them.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/diffusers/loaders/single_file_utils.py b/src/diffusers/loaders/single_file_utils.py\nindex 55b438b..bb5b0fa 100644\n--- a/src/diffusers/loaders/single_file_utils.py\n+++ b/src/diffusers/loaders/single_file_utils.py\n@@ -20,9 +20,7 @@ from contextlib import nullcontext\n from io import BytesIO\n \n import requests\n-import torch\n import yaml\n-from safetensors.torch import load_file as safe_load\n from transformers import (\n     CLIPTextConfig,\n     CLIPTextModel,\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d62bda1ff0d6ac56a14e29d7be0978d7591b0982",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5875,
+    "output_tokens": 368,
+    "cost_usd": 0.000356375,
+    "seconds": 4.65838204199099
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

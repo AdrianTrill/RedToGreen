@@ -1,0 +1,15 @@
+{
+  "case": "523",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: It reached the cap of 100 model calls.",
+  "tries": [],
+  "spent": {
+    "model_calls": 100,
+    "input_tokens": 5667283,
+    "output_tokens": 50451,
+    "cost_usd": 0.26764048499999993,
+    "seconds": 1105.112008709024
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

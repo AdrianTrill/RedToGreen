@@ -1,0 +1,23 @@
+{
+  "case": "204",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/team/team.py b/libs/agno/agno/team/team.py\nindex f9abf4f..8132d5a 100644\n--- a/libs/agno/agno/team/team.py\n+++ b/libs/agno/agno/team/team.py\n@@ -1913,10 +1913,12 @@ class Team:\n         self.session_state = self.session_state or {}\n         if user_id is not None:\n             self.session_state[\"current_user_id\"] = user_id\n-            self.team_session_state[\"current_user_id\"] = user_id\n+            if self.team_session_state is not None:\n+                self.team_session_state[\"current_user_id\"] = user_id\n         if session_id is not None:\n             self.session_state[\"current_session_id\"] = session_id\n-            self.team_session_state[\"current_session_id\"] = session_id\n+            if self.team_session_state is not None:\n+                self.team_session_state[\"current_session_id\"] = session_id\n \n     def _make_memories_and_summaries(\n         self, run_messages: RunMessages, session_id: str, user_id: Optional[str] = None\ndiff --git a/libs/agno/tests/unit/team/test_team_shared_session.py b/libs/agno/tests/unit/team/test_team_shared_session.py\nindex 1f36262..66408b5 100644\n--- a/libs/agno/tests/unit/team/test_team_shared_session.py\n+++ b/libs/agno/tests/unit/team/test_team_shared_session.py\n@@ -143,13 +143,16 @@ def test_initialize_session_state_updates_team_session_state():\n \n \n def test_initialize_session_state_requires_existing_team_session_state(basic_team):\n-    \"\"\"Test _initialize_session_state requires team_session_state to already exist\"\"\"\n+    \"\"\"Test _initialize_session_state tolerates a team_session_state that was never set\"\"\"\n     # Ensure team_session_state is not set\n     assert not hasattr(basic_team, \"team_session_state\") or basic_team.team_session_state is None\n \n-    # This should raise an error because team_session_state doesn't exist\n-    with pytest.raises((AttributeError, TypeError)):\n-        basic_team._initialize_session_state(user_id=\"test-user\", session_id=\"test-session\")\n+    # A team without team_session_state must not fail when a run initializes the session state\n+    basic_team._initialize_session_state(user_id=\"test-user\", session_id=\"test-session\")\n+\n+    # session_state is always initialized, team_session_state is left untouched\n+    assert basic_team.session_state == {\"current_user_id\": \"test-user\", \"current_session_id\": \"test-session\"}\n+    assert basic_team.team_session_state is None\n \n \n def test_initialize_session_state_with_empty_team_session_state(team_with_empty_session_state):\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "266b006e54e6c072579ef3398a77ee86c1275dfa",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 39,
+    "input_tokens": 749079,
+    "output_tokens": 6299,
+    "cost_usd": 0.035283305,
+    "seconds": 792.2018162909662
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

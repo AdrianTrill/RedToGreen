@@ -1,0 +1,23 @@
+{
+  "case": "186",
+  "system": "one-prompt",
+  "outcome": "Remove the unused TYPE_CHECKING import flagged by Ruff F401.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/v2/types.py b/libs/agno/agno/workflow/v2/types.py\nindex 3b4de70..d6330e9 100644\n--- a/libs/agno/agno/workflow/v2/types.py\n+++ b/libs/agno/agno/workflow/v2/types.py\n@@ -1,5 +1,5 @@\n from dataclasses import dataclass\n-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union\n+from typing import Any, Dict, List, Optional, Union\n \n from pydantic import BaseModel\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dab0e9aa298d5cb7cc584156e9799c95b771bf71",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 3774,
+    "output_tokens": 136,
+    "cost_usd": 0.00020382999999999998,
+    "seconds": 1.8570349579968024
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

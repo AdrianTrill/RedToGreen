@@ -15,6 +15,11 @@ NAMES = {
 
 SECOND_TRY = "Fixed after a second try"
 
+GAP = """\
+Each row counts the cases where the two systems differ. A wrong patch is one that fails the real
+check. The last column says how often chance alone would lead to a gap this large, if both systems
+were equally good."""
+
 Results = Mapping[System, Mapping[str, Attempt]]
 
 
@@ -47,7 +52,7 @@ def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
         raise ValueError(f"These cases have no result yet: {', '.join(dict.fromkeys(missing))}")
     parts = [_section(title, results, cases) for title, cases in groups.items()]
     everything = next(iter(groups.values()))
-    parts.append("### Is the difference real?\n\n" + "\n".join(_comparisons(results, everything)))
+    parts += ["### Is the difference real?", _markdown(_comparisons(results, everything)), GAP]
     parts.append(_flagged(results, everything))
     return "\n\n".join(parts) + "\n"
 
@@ -58,9 +63,14 @@ def _section(title: str, results: Results, cases: Sequence[str]) -> str:
 
 def _table(results: Results, cases: Sequence[str]) -> str:
     rows = [_row(system, results[system], cases) for system in System if system in results]
-    tried_twice = any(len(known[case].tries) > 1 for known in results.values() for case in cases)
-    columns = [name for name in rows[0] if name != SECOND_TRY or tried_twice] if rows else []
-    lines = [columns, ["---"] * len(columns), *([row[name] for name in columns] for row in rows)]
+    if not any(len(known[case].tries) > 1 for known in results.values() for case in cases):
+        for row in rows:
+            del row[SECOND_TRY]
+    return _markdown(rows)
+
+
+def _markdown(rows: Sequence[Mapping[str, str]]) -> str:
+    lines = [list(rows[0]), ["---"] * len(rows[0]), *(list(row.values()) for row in rows)]
     return "\n".join(f"| {' | '.join(line)} |" for line in lines)
 
 
@@ -79,7 +89,7 @@ def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) 
         "Fixed": f"{fixed} ({_percent(fixed, len(cases))})",
         "95% interval": f"{low:.0%} to {high:.0%}",
         SECOND_TRY: second,
-        "Patches": str(handed_in),
+        "Right patches": f"{fixed} of {handed_in} ({_percent(fixed, handed_in)})",
         "Wrong fixes": str(wrong),
         "Median time": f"{minutes:.1f} min",
         "Cost each": f"${cost:.4f}",
@@ -90,22 +100,36 @@ def _percent(count: int, total: int) -> str:
     return f"{count / total:.0%}" if total else "-"
 
 
-def _comparisons(results: Results, cases: Sequence[str]) -> list[str]:
-    ours = results.get(System.REDTOGREEN, {})
-    lines: list[str] = []
-    for system in (System.ONE_PROMPT, System.FORMATTERS):
-        if system not in results or not ours:
-            continue
-        theirs = results[system]
-        only_ours = sum(ours[c].fixed_at_once and not theirs[c].fixed_at_once for c in cases)
-        only_theirs = sum(theirs[c].fixed_at_once and not ours[c].fixed_at_once for c in cases)
-        chance = mcnemar(only_ours, only_theirs)
-        lines.append(
-            f"- **{NAMES[system]}:** RedToGreen fixed {only_ours} cases that it didn't, and missed "
-            f"{only_theirs} that it fixed. If both were equally good, a gap this large would show "
-            f"up {chance:.1%} of the time."
-        )
-    return lines
+def _comparisons(results: Results, cases: Sequence[str]) -> list[dict[str, str]]:
+    fixed, wrong = _fixed_and_wrong(results[System.REDTOGREEN], cases)
+    rows: list[dict[str, str]] = []
+    for system in System:
+        if system in results and system is not System.REDTOGREEN:
+            their_fixed, their_wrong = _fixed_and_wrong(results[system], cases)
+            rows += [
+                _gap(f"{NAMES[system]}: fixed", fixed, their_fixed),
+                _gap(f"{NAMES[system]}: wrong patch", wrong, their_wrong),
+            ]
+    return rows
+
+
+def _fixed_and_wrong(
+    attempts: Mapping[str, Attempt], cases: Sequence[str]
+) -> tuple[set[str], set[str]]:
+    handed_in = {case for case in cases if attempts[case].tries}
+    fixed = {case for case in handed_in if attempts[case].fixed_at_once}
+    return fixed, handed_in - fixed
+
+
+def _gap(name: str, ours: set[str], theirs: set[str]) -> dict[str, str]:
+    only_ours, only_theirs = len(ours - theirs), len(theirs - ours)
+    chance = mcnemar(only_ours, only_theirs)
+    return {
+        "Compared with": name,
+        "Only RedToGreen": str(only_ours),
+        "Only the other": str(only_theirs),
+        "By chance": "less than 0.1%" if chance < 0.001 else f"{chance:.1%}",
+    }
 
 
 def _flagged(results: Results, cases: Sequence[str]) -> str:

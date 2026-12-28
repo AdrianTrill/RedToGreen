@@ -103,13 +103,14 @@ class TestCounting:
 
     def test_tables_compare_the_same_cases(self) -> None:
         passed = Try(patch="x", passes_sandbox=True, conclusion=Conclusion.PASSED)
+        failed = Try(patch="x", passes_sandbox=False)
         results = {
             System.REDTOGREEN: {
                 case: self._attempt(System.REDTOGREEN, case, passed) for case in "123"
             },
             System.ONE_PROMPT: {
                 "1": self._attempt(System.ONE_PROMPT, "1", passed),
-                "2": self._attempt(System.ONE_PROMPT, "2"),
+                "2": self._attempt(System.ONE_PROMPT, "2", failed),
                 "3": self._attempt(System.ONE_PROMPT, "3"),
             },
         }
@@ -118,7 +119,9 @@ class TestCounting:
 
         assert "| RedToGreen | 3 (100%) | 44% to 100% |" in tables
         assert "| One prompt | 1 (33%) | 6% to 79% |" in tables
-        assert "RedToGreen fixed 2 cases that it didn't, and missed 0" in tables
+        assert "| 1 of 2 (50%) |" in tables
+        assert "| One prompt: fixed | 2 | 0 | 50.0% |" in tables
+        assert "| One prompt: wrong patch | 0 | 1 | 100.0% |" in tables
         assert "from PyPI\n\nNone." in tables
 
         results[System.ONE_PROMPT]["1"].downloaded_itself = True

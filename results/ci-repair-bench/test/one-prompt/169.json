@@ -1,0 +1,23 @@
+{
+  "case": "169",
+  "system": "one-prompt",
+  "outcome": "Ruff F821: the string annotations reference result classes that are never imported. Add type-checking-only imports so the names are defined for the linter without introducing runtime imports (avoiding circular imports).",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/eval/utils.py b/libs/agno/agno/eval/utils.py\nindex 08f8b29..9f1c3e9 100644\n--- a/libs/agno/agno/eval/utils.py\n+++ b/libs/agno/agno/eval/utils.py\n@@ -2,10 +2,15 @@\n \n from dataclasses import asdict\n from pathlib import Path\n-from typing import Optional, Union\n+from typing import TYPE_CHECKING, Optional, Union\n \n from agno.utils.log import logger\n \n+if TYPE_CHECKING:\n+    from agno.eval.accuracy import AccuracyResult\n+    from agno.eval.performance import PerformanceResult\n+    from agno.eval.reliability import ReliabilityResult\n+\n \n def store_result_in_file(\n     file_path: str,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "d66d9af661cd0c1e5ffdab684167dd432d2509f6",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1197,
+    "output_tokens": 439,
+    "cost_usd": 0.000163615,
+    "seconds": 4.924562125001103
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

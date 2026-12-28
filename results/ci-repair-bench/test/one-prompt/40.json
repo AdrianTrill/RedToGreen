@@ -1,0 +1,15 @@
+{
+  "case": "40",
+  "system": "one-prompt",
+  "outcome": "The async transport initialization still passes the removed `verify` and `cert` arguments to `AsyncHTTPTransport`, which now only accepts `ssl_context`. Removing those two arguments fixes the mypy errors.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 8609,
+    "output_tokens": 11756,
+    "cost_usd": 0.0033264049999999997,
+    "seconds": 61.33716062500025
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "373",
+  "system": "one-prompt",
+  "outcome": "The CI failure is caused by `poetry install` refusing to run because `pyproject.toml` no longer matches the committed `poetry.lock`. The only dependency that was appended to the `[tool.poetry.dependencies]` table without regenerating the lock is the trailing `httpx = \"~0.27.0\"` line (it sits after the section's trailing comment, right before `[tool.poetry.extras]`). Removing that line restores the pyproject content that the lock file was generated from, so `poetry install --all-extras --with test` can proceed. `httpx` is still installed transitively via `openai`, which is included by `--all-extras`.",
+  "tries": [
+    {
+      "patch": "diff --git a/pyproject.toml b/pyproject.toml\nindex 8bd30ee..a1d0b72 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -27,7 +27,6 @@ mcp = { version = \"^1.1.2\", optional = true }\n nest-asyncio = { version = \"^1.6.0\", optional = true }\n \n # Optional dependencies for different providers\n-httpx = \"~0.27.0\"\n [tool.poetry.extras]\n anthropic = [\"anthropic\"]\n aws = [\"boto3\"]\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "1e2ce2e40d8a95649e1302a71624fcda0e96dc42",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 6724,
+    "output_tokens": 9788,
+    "cost_usd": 0.0027495799999999997,
+    "seconds": 59.00029645799077
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "19",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/beet b/beet\nindex abf55ec..4fc82f6 100755\n--- a/beet\n+++ b/beet\n@@ -17,5 +17,5 @@\n \n import beets.ui\n \n-if __name__ == '__main__':\n+if __name__ == \"__main__\":\n     beets.ui.main()\ndiff --git a/beetsplug/listenbrainz.py b/beetsplug/listenbrainz.py\nindex bb50209..a559564 100644\n--- a/beetsplug/listenbrainz.py\n+++ b/beetsplug/listenbrainz.py\n@@ -4,13 +4,15 @@ import datetime\n \n import musicbrainzngs\n import requests\n+\n from beets import config, ui\n from beets.plugins import BeetsPlugin\n from beetsplug.lastimport import process_tracks\n \n \n class ListenBrainzPlugin(BeetsPlugin):\n-    \"\"\" A Beets plugin for interacting with ListenBrainz.\"\"\"\n+    \"\"\"A Beets plugin for interacting with ListenBrainz.\"\"\"\n+\n     data_source = \"ListenBrainz\"\n     ROOT = \"http://api.listenbrainz.org/1/\"\n \n@@ -101,7 +103,6 @@ class ListenBrainzPlugin(BeetsPlugin):\n         else:\n             return None\n \n-\n     def get_tracks_from_listens(self, listens):\n         \"\"\"Returns a list of tracks from a list of listens.\"\"\"\n         tracks = []\ndiff --git a/docs/conf.py b/docs/conf.py\nindex 8206124..c2f08f5 100644\n--- a/docs/conf.py\n+++ b/docs/conf.py\n@@ -60,9 +60,9 @@ man_pages = [\n ]\n \n # Options for pydata theme\n-html_theme = 'pydata_sphinx_theme'\n+html_theme = \"pydata_sphinx_theme\"\n html_theme_options = {\n-    'collapse_navigation': True,\n+    \"collapse_navigation\": True,\n     \"logo\": {\n         \"text\": \"beets\",\n     },\n@@ -70,5 +70,5 @@ html_theme_options = {\n }\n html_title = \"beets\"\n html_logo = \"_static/beets_logo_nobg.png\"\n-html_static_path = ['_static']\n-html_css_files = ['beets.css']\n+html_static_path = [\"_static\"]\n+html_css_files = [\"beets.css\"]\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e4869ff1a31a41ade356decbe1054a848d8a7bdc",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 26.654351292003412
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

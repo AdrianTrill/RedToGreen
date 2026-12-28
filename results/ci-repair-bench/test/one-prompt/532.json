@@ -1,0 +1,15 @@
+{
+  "case": "532",
+  "system": "one-prompt",
+  "outcome": "The model gave no usable answer.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 32018,
+    "output_tokens": 128000,
+    "cost_usd": 0.033440809999999994,
+    "seconds": 593.5651790830016
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

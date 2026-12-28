@@ -1,0 +1,23 @@
+{
+  "case": "60",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/octodns/provider/plan.py b/octodns/provider/plan.py\nindex e0f235d..2dcce17 100644\n--- a/octodns/provider/plan.py\n+++ b/octodns/provider/plan.py\n@@ -283,8 +283,7 @@ class PlanHtml(_PlanOutput):\n \n                 fh.write('<h3>')\n                 fh.write(target.id)\n-                fh.write(\n-                    '''</h3>\n+                fh.write('''</h3>\n <table>\n   <tr>\n     <th>Operation</th>\n@@ -294,8 +293,7 @@ class PlanHtml(_PlanOutput):\n     <th>Value</th>\n     <th>Source</th>\n   </tr>\n-'''\n-                )\n+''')\n \n                 if plan.exists is False:\n                     fh.write('  <tr>\\n    <td>Create</td>\\n    <td colspan=5>')\ndiff --git a/octodns/record/naptr.py b/octodns/record/naptr.py\nindex 14d541d..87ca435 100644\n--- a/octodns/record/naptr.py\n+++ b/octodns/record/naptr.py\n@@ -13,14 +13,9 @@ class NaptrValue(EqualityTupleMixin, dict):\n     @classmethod\n     def parse_rdata_text(cls, value):\n         try:\n-            (\n-                order,\n-                preference,\n-                flags,\n-                service,\n-                regexp,\n-                replacement,\n-            ) = value.split(' ')\n+            order, preference, flags, service, regexp, replacement = (\n+                value.split(' ')\n+            )\n         except ValueError:\n             raise RrParseError()\n         try:\ndiff --git a/tests/test_octodns_provider_yaml.py b/tests/test_octodns_provider_yaml.py\nindex b98c067..bb3e83e 100644\n--- a/tests/test_octodns_provider_yaml.py\n+++ b/tests/test_octodns_provider_yaml.py\n@@ -178,8 +178,7 @@ class TestYamlProvider(TestCase):\n \n             # create a idna named file\n             with open(join(td.dirname, idna_encode(filename)), 'w') as fh:\n-                fh.write(\n-                    '''---\n+                fh.write('''---\n '':\n   type: A\n   value: 1.2.3.4\n@@ -191,8 +190,7 @@ xn--dj-kia8a:\n これはテストです:\n   type: A\n   value: 3.4.5.6\n-'''\n-                )\n+''')\n \n             # populates fine when there's just the idna version (as a fallback)\n             provider.populate(zone)\ndiff --git a/tests/test_octodns_yaml.py b/tests/test_octodns_yaml.py\nindex 396d59c..2c73af7 100644\n--- a/tests/test_octodns_yaml.py\n+++ b/tests/test_octodns_yaml.py\n@@ -14,38 +14,32 @@ class TestYaml(TestCase):\n     def test_stuff(self):\n         self.assertEqual(\n             {1: 'a', 2: 'b', '3': 'c', 10: 'd', '11': 'e'},\n-            safe_load(\n-                '''\n+            safe_load('''\n 1: a\n 2: b\n '3': c\n 10: d\n '11': e\n-'''\n-            ),\n+'''),\n         )\n \n         self.assertEqual(\n             {'*.1.2': 'a', '*.2.2': 'b', '*.10.1': 'c', '*.11.2': 'd'},\n-            safe_load(\n-                '''\n+            safe_load('''\n '*.1.2': 'a'\n '*.2.2': 'b'\n '*.10.1': 'c'\n '*.11.2': 'd'\n-'''\n-            ),\n+'''),\n         )\n \n         with self.assertRaises(ConstructorError) as ctx:\n-            safe_load(\n-                '''\n+            safe_load('''\n '*.2.2': 'b'\n '*.1.2': 'a'\n '*.11.2': 'd'\n '*.10.1': 'c'\n-'''\n-            )\n+''')\n         self.assertTrue(\n             'keys out of order: expected *.1.2 got *.2.2 at'\n             in ctx.exception.problem\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "28fb3d734f3dee4bfcb8e253014c03df61ea84da",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 146.6069106660143
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

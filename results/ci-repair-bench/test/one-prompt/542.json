@@ -1,0 +1,23 @@
+{
+  "case": "542",
+  "system": "one-prompt",
+  "outcome": "The f-string at line 284 uses double quotes inside a double-quoted f-string, which is a SyntaxError on Python 3.10. Use single quotes for the inner strings.",
+  "tries": [
+    {
+      "patch": "diff --git a/test/integration/remote/test_local_recipes_index.py b/test/integration/remote/test_local_recipes_index.py\nindex 7206c98..8cfcd79 100644\n--- a/test/integration/remote/test_local_recipes_index.py\n+++ b/test/integration/remote/test_local_recipes_index.py\n@@ -281,7 +281,7 @@ class TestInstall:\n                     \"zlib-ng/all/main.cpp\": \"\\n\"}\n                    )\n         client = TestClient(default_server_user=True, light=True)\n-        client.run(f\"create '{os.path.join(recipes_folder, \"zlib-ng\", \"all\")}' --version=0.1\")\n+        client.run(f\"create '{os.path.join(recipes_folder, 'zlib-ng', 'all')}' --version=0.1\")\n         client.run(\"upload zlib-ng/0.1:* -r=default -c\")\n         client.run(\"remove zlib-ng/0.1 -c\")\n         client.run(f\"remote add local '{folder}' --index 0\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "9b794338b9365ef7fa90469882a1b8a324d45b7b",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 34340,
+    "output_tokens": 274,
+    "cost_usd": 0.0016137999999999999,
+    "seconds": 4.764362207992235
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

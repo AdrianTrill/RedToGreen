@@ -1,0 +1,15 @@
+{
+  "case": "212",
+  "system": "formatters",
+  "outcome": "crashed: ToolInputError",
+  "tries": [],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 0.0
+  },
+  "downloaded_itself": false,
+  "crashes": 3
+}

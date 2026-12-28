@@ -1,0 +1,23 @@
+{
+  "case": "69",
+  "system": "one-prompt",
+  "outcome": "InputOutput.__init__ calls Path(self.input_history_file) even when input_history_file is None (the default used by tests), causing a TypeError. Restore a sensible default history path before creating its parent directory.",
+  "tries": [
+    {
+      "patch": "diff --git a/aider/io.py b/aider/io.py\nindex 46621cf..5f22eaa 100644\n--- a/aider/io.py\n+++ b/aider/io.py\n@@ -308,7 +308,7 @@ class InputOutput:\n         self.yes = yes\n \n         self.input_history_file = input_history_file\n-        Path(self.input_history_file).parent.mkdir(parents=True, exist_ok=True)\n+        self.input_history_file = self.input_history_file or os.path.expanduser(\"~/.aider.input.history\"); Path(self.input_history_file).parent.mkdir(parents=True, exist_ok=True)\n         self.llm_history_file = llm_history_file\n         if chat_history_file is not None:\n             self.chat_history_file = Path(chat_history_file)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "7bcb1cfdef00b80c5fddcf3d8383c72fd29539cd",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 38469,
+    "output_tokens": 8500,
+    "cost_usd": 0.003856105,
+    "seconds": 70.97592833300587
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

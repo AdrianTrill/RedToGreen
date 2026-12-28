@@ -1,0 +1,23 @@
+{
+  "case": "76",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/knowledge/agent.py b/libs/agno/agno/knowledge/agent.py\nindex 5e8693d..f44b6ec 100644\n--- a/libs/agno/agno/knowledge/agent.py\n+++ b/libs/agno/agno/knowledge/agent.py\n@@ -308,7 +308,7 @@ class AgentKnowledge(BaseModel):\n             else:\n                 log_info(\"No new documents to load\")\n \n-    async def load_document(\n+    def load_document(\n         self,\n         document: Document,\n         upsert: bool = False,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "881292187caae1ba49842d6923581c19fc92d506",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 25,
+    "input_tokens": 319919,
+    "output_tokens": 3679,
+    "cost_usd": 0.015316105,
+    "seconds": 497.874287292012
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

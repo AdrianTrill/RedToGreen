@@ -1,0 +1,15 @@
+{
+  "case": "386",
+  "system": "redtogreen",
+  "outcome": "gave up: None of its 3 patches passed the checks.",
+  "tries": [],
+  "spent": {
+    "model_calls": 60,
+    "input_tokens": 2633425,
+    "output_tokens": 27808,
+    "cost_usd": 0.12545612499999995,
+    "seconds": 3639.6758392490156
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

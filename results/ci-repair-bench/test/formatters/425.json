@@ -1,0 +1,23 @@
+{
+  "case": "425",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/application/agents/base.py b/application/agents/base.py\nindex 32d860b..7316240 100644\n--- a/application/agents/base.py\n+++ b/application/agents/base.py\n@@ -157,7 +157,7 @@ class BaseAgent(ABC):\n             }\n             yield {\"type\": \"tool_call\", \"data\": {**tool_call_data, \"status\": \"error\"}}\n             self.tool_calls.append(tool_call_data)\n-            return f\"Failed to parse tool call.\", call_id\n+            return \"Failed to parse tool call.\", call_id\n         \n         # Check if tool_id exists in available tools\n         if tool_id not in tools_dict:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "e1213de0539b72d116507ec5d164dbbf1230db4e",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 7.536265250004362
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

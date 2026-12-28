@@ -1,0 +1,23 @@
+{
+  "case": "40",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/httpx/_client.py b/httpx/_client.py\nindex e5cff5d..4dd2d07 100644\n--- a/httpx/_client.py\n+++ b/httpx/_client.py\n@@ -1455,8 +1455,6 @@ class AsyncClient(BaseClient):\n     ) -> AsyncBaseTransport:\n         return AsyncHTTPTransport(\n             ssl_context=ssl_context,\n-            verify=verify,\n-            cert=cert,\n             http1=http1,\n             http2=http2,\n             limits=limits,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "44ce44cef10e6415469fd01fbb8652b054ce1f31",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 20,
+    "input_tokens": 347989,
+    "output_tokens": 2795,
+    "cost_usd": 0.016358255000000002,
+    "seconds": 267.4509998760477
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

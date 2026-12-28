@@ -1,0 +1,23 @@
+{
+  "case": "95",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/aider/models.py b/aider/models.py\nindex 0216777..8e839f5 100644\n--- a/aider/models.py\n+++ b/aider/models.py\n@@ -979,7 +979,7 @@ class Model(ModelSettings):\n \n             self.github_copilot_token_to_open_ai_key(kwargs[\"extra_headers\"])\n \n-        res = litellm.completion(tools=[{\"googleSearch\": {}}], **kwargs)\n+        res = litellm.completion(**kwargs)\n         return hash_object, res\n \n     def simple_send_with_retries(self, messages):\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f0ebb4a6f52565a42925525401793019717d79ef",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 26,
+    "input_tokens": 485363,
+    "output_tokens": 4767,
+    "cost_usd": 0.023033085000000005,
+    "seconds": 2791.6772736239363
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "60",
+  "system": "one-prompt",
+  "outcome": "The failing test asserts that the ManagerException message contains 'Requested zone:'. The manager currently raises 'Requested zone \"...\" not found in config' (no colon after 'zone'). Add the colon so the message matches the test expectation.",
+  "tries": [
+    {
+      "patch": "diff --git a/octodns/manager.py b/octodns/manager.py\nindex 791b3ec..da34cb3 100644\n--- a/octodns/manager.py\n+++ b/octodns/manager.py\n@@ -604,7 +604,7 @@ class Manager(object):\n         for zone_name, config in zones.items():\n             if config is None:\n                 raise ManagerException(\n-                    f'Requested zone \"{zone_name}\" not found in config'\n+                    f'Requested zone: \"{zone_name}\" not found in config'\n                 )\n             decoded_zone_name = idna_decode(zone_name)\n             self.log.info('sync:   zone=%s', decoded_zone_name)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "05cb95c2f9f4cbc715604a77a8f55cec4a23e8ed",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 32331,
+    "output_tokens": 398,
+    "cost_usd": 0.001554395,
+    "seconds": 6.633866624993971
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

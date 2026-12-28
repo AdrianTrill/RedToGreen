@@ -1,0 +1,23 @@
+{
+  "case": "187",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/discord/client.py b/libs/agno/agno/app/discord/client.py\nindex 979c343..3f2ea10 100644\n--- a/libs/agno/agno/app/discord/client.py\n+++ b/libs/agno/agno/app/discord/client.py\n@@ -8,8 +8,6 @@ from agno.media import Audio, File, Image, Video\n from agno.team.team import Team, TeamRunResponse\n from agno.utils.log import log_info, log_warning\n \n-from typing import List\n-from agno.tools.function import UserInputField\n \n from textwrap import dedent\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dfd8c8ef4b3f7de43f5e370c3d8108ce9305c5a8",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 24.923513374989852
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

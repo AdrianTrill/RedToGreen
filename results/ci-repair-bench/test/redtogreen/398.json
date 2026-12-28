@@ -1,0 +1,23 @@
+{
+  "case": "398",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/mistral/handler.py b/litellm/llms/mistral/handler.py\nindex d50e077..cffb7ec 100644\n--- a/litellm/llms/mistral/handler.py\n+++ b/litellm/llms/mistral/handler.py\n@@ -36,12 +36,14 @@ def completion(\n     \"\"\"\n     # Create Mistral config for transformations\n     provider_config = MistralConfig()\n-    \n+\n     # Get the API base and key from the config\n-    api_base, api_key = provider_config._get_openai_compatible_provider_info(\n+    resolved_api_base, api_key = provider_config._get_openai_compatible_provider_info(\n         api_base=api_base, api_key=api_key\n     )\n-    \n+    if resolved_api_base is not None:\n+        api_base = resolved_api_base\n+\n     # Use the base handler for the actual HTTP calls\n     return base_llm_http_handler.completion(\n         model=model,\n@@ -88,7 +90,7 @@ async def acompletion(\n     \"\"\"\n     if provider_config is None:\n         provider_config = MistralConfig()\n-    \n+\n     return await base_llm_http_handler.async_completion(\n         custom_llm_provider=custom_llm_provider,\n         provider_config=provider_config,\n@@ -105,4 +107,4 @@ async def acompletion(\n         encoding=encoding,\n         api_key=api_key,\n         client=client,\n-    ) \n\\ No newline at end of file\n+    )\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ba278fa31cf30dfdcd920a05b77ca4c7c340bc40",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 20,
+    "input_tokens": 243495,
+    "output_tokens": 3977,
+    "cost_usd": 0.011951524999999998,
+    "seconds": 478.0632486240065
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

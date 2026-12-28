@@ -1,0 +1,23 @@
+{
+  "case": "458",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/processing_strategies.py b/src/axolotl/processing_strategies.py\nindex 9a11227..84d6514 100644\n--- a/src/axolotl/processing_strategies.py\n+++ b/src/axolotl/processing_strategies.py\n@@ -9,6 +9,7 @@ from torch import Tensor, zeros_like\n from transformers import ProcessorMixin, VoxtralProcessor\n from transformers.image_utils import load_image\n \n+from axolotl.utils.dict import remove_none_values\n from axolotl.utils.logging import get_logger\n \n LOG = get_logger(__name__)\n@@ -108,20 +109,6 @@ class ProcessingStrategy:\n \n             return new_messages\n \n-        def _remove_none_values(obj):\n-            \"\"\"\n-            Remove null from a dictionary-like obj or list.\n-            These can appear due to Dataset loading causing schema merge.\n-            See https://github.com/axolotl-ai-cloud/axolotl/pull/2909\n-            \"\"\"\n-            if hasattr(obj, \"items\"):\n-                return {\n-                    k: _remove_none_values(v) for k, v in obj.items() if v is not None\n-                }\n-            if isinstance(obj, list):\n-                return [_remove_none_values(elem) for elem in obj]\n-            return obj\n-\n         processed_examples = []\n         for example in examples:\n             if not (\"messages\" in example or \"conversations\" in example):\n@@ -218,7 +205,7 @@ class ProcessingStrategy:\n                         }\n                     )\n \n-            processed_examples.append(_remove_none_values(processed_example))\n+            processed_examples.append(remove_none_values(processed_example))\n \n         return processed_examples\n \ndiff --git a/src/axolotl/prompt_strategies/chat_template.py b/src/axolotl/prompt_strategies/chat_template.py\nindex e76c2d0..e168486 100644\n--- a/src/axolotl/prompt_strategies/chat_template.py\n+++ b/src/axolotl/prompt_strategies/chat_template.py\n@@ -14,6 +14,7 @@ from axolotl.prompt_strategies.jinja_template_analyzer import JinjaTemplateAnaly\n from axolotl.prompt_tokenizers import PromptTokenizingStrategy\n from axolotl.prompters import IGNORE_TOKEN_ID, Prompter\n from axolotl.utils.chat_templates import get_chat_template_from_config\n+from axolotl.utils.dict import remove_none_values\n from axolotl.utils.logging import get_logger\n from axolotl.utils.schemas.datasets import DatasetConfig\n \n@@ -379,21 +380,7 @@ class ChatTemplateStrategy(PromptTokenizingStrategy):\n         Public method that can handle either a single prompt or a batch of prompts.\n         \"\"\"\n \n-        def _remove_none_values(obj):\n-            \"\"\"\n-            Remove null from a dictionary-like obj or list.\n-            These can appear due to Dataset loading causing schema merge.\n-            See https://github.com/axolotl-ai-cloud/axolotl/pull/2909\n-            \"\"\"\n-            if hasattr(obj, \"items\"):\n-                return {\n-                    k: _remove_none_values(v) for k, v in obj.items() if v is not None\n-                }\n-            if isinstance(obj, list):\n-                return [_remove_none_values(elem) for elem in obj]\n-            return obj\n-\n-        prompt = _remove_none_values(prompt)\n+        prompt = remove_none_values(prompt)\n \n         if not self.is_prompt_batched(prompt) or not self.supports_batched:\n             return self._tokenize_single_prompt(prompt)\ndiff --git a/src/axolotl/utils/dict.py b/src/axolotl/utils/dict.py\nindex f24f7c4..07a54d1 100644\n--- a/src/axolotl/utils/dict.py\n+++ b/src/axolotl/utils/dict.py\n@@ -3,6 +3,19 @@\n from addict import Dict\n \n \n+def remove_none_values(obj):\n+    \"\"\"\n+    Remove null from a dictionary-like obj or list.\n+    These can appear due to Dataset loading causing schema merge.\n+    See https://github.com/axolotl-ai-cloud/axolotl/pull/2909\n+    \"\"\"\n+    if hasattr(obj, \"items\"):\n+        return {k: remove_none_values(v) for k, v in obj.items() if v is not None}\n+    if isinstance(obj, list):\n+        return [remove_none_values(elem) for elem in obj]\n+    return obj\n+\n+\n class DictDefault(Dict):\n     \"\"\"\n     A Dict that returns None instead of returning empty Dict for missing keys.\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f42b6f77a23e2abaf892b4a38248100d1df1b037",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 23,
+    "input_tokens": 286802,
+    "output_tokens": 3800,
+    "cost_usd": 0.01385609,
+    "seconds": 620.9489958740305
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

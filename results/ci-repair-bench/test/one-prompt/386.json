@@ -1,0 +1,23 @@
+{
+  "case": "386",
+  "system": "one-prompt",
+  "outcome": "The AnthropicStreamWrapper accesses `pending_new_content_block` (and potentially `current_content_block_start`) before they are initialized, causing an AttributeError that is converted into StopAsyncIteration. Use safe attribute access with sensible defaults so streaming works even when these optional state fields were never set.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py b/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\nindex 467b14c..88246d6 100644\n--- a/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\n+++ b/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\n@@ -74,7 +74,7 @@ class AnthropicStreamWrapper(AdapterCompletionStreamWrapper):\n                 }\n \n             # Handle pending new content block start\n-            if self.pending_new_content_block:\n+            if getattr(self, \"pending_new_content_block\", False):\n                 self.pending_new_content_block = False\n                 self.sent_content_block_finish = False  # Reset for new block\n                 return {\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "fe68e0f8d1b048bbcb787503c56ed2092455ea14",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 52269,
+    "output_tokens": 1619,
+    "cost_usd": 0.002756855,
+    "seconds": 15.837194541993085
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "37",
+  "system": "one-prompt",
+  "outcome": "mypy infers the type of `subtracted_statistic_estimator` from the first branch (`stats.Mean`) and then complains when the `median` branch assigns a `stats.Quantile`. Adding an explicit union annotation fixes the incompatible assignment error.",
+  "tries": [
+    {
+      "patch": "diff --git a/river/anomaly/sad.py b/river/anomaly/sad.py\nindex 959719a..8514939 100644\n--- a/river/anomaly/sad.py\n+++ b/river/anomaly/sad.py\n@@ -61,6 +61,7 @@ class StandardAbsoluteDeviation(anomaly.base.AnomalyDetector):\n     def __init__(self, sub_stat: str = \"mean\"):\n         self.variance = stats.Var()\n         self.sub_stat = sub_stat\n+        self.subtracted_statistic_estimator: stats.Mean | stats.Quantile\n \n         if self.sub_stat == \"mean\":\n             self.subtracted_statistic_estimator = stats.Mean()\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "4afee8d65e638b61ec791c1a7f5e0d4001b2cb16",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 15178,
+    "output_tokens": 326,
+    "cost_usd": 0.00076451,
+    "seconds": 3.995211667002877
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

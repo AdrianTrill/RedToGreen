@@ -1,0 +1,23 @@
+{
+  "case": "182",
+  "system": "one-prompt",
+  "outcome": "The DaytonaTools class is missing the `run_python_code` method expected by the unit tests. Add it to execute Python code through the sandbox process and return the result, with error handling.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/daytona.py b/libs/agno/agno/tools/daytona.py\nindex d2114c4..1231798 100644\n--- a/libs/agno/agno/tools/daytona.py\n+++ b/libs/agno/agno/tools/daytona.py\n@@ -54,6 +54,14 @@ DEFAULT_INSTRUCTIONS = dedent(\n \n \n class DaytonaTools(Toolkit):\n+    def run_python_code(self, agent, code: str) -> str:\n+        \"\"\"Run Python code in the Daytona sandbox.\"\"\"\n+        try:\n+            execution = self.sandbox.process.exec(f'python -c \"{code}\"')\n+            return execution.result\n+        except Exception as e:\n+            return f\"Error running Python code: {e}\"\n+\n     def __init__(\n         self,\n         api_key: Optional[str] = None,\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d8ed5296e1ed70a4c157a0d5f042730cd3f1d6dd",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 42877,
+    "output_tokens": 4204,
+    "cost_usd": 0.0029804650000000003,
+    "seconds": 29.81580125002074
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

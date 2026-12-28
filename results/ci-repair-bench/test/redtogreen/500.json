@@ -1,0 +1,23 @@
+{
+  "case": "500",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml\nindex 612128f..9064180 100644\n--- a/.pre-commit-config.yaml\n+++ b/.pre-commit-config.yaml\n@@ -29,10 +29,16 @@ repos:\n       - id: ruff-format\n       # see pyproject.toml for more details on ruff config\n \n-  - repo: https://github.com/RobertCraigie/pyright-python\n-    rev: v1.1.403\n+  # run pyright from the project environment (same as `uv run pyright` in CI) so the\n+  # hook does not need to download node.js / the pyright npm package at hook install time\n+  - repo: local\n     hooks:\n-    - id: pyright\n+      - id: pyright\n+        name: pyright\n+        entry: uv run pyright\n+        language: system\n+        types_or: [python, pyi]\n+        require_serial: true\n \n   - repo: https://github.com/pre-commit/pre-commit-hooks\n     rev: v5.0.0\ndiff --git a/browser_use/llm/google/chat.py b/browser_use/llm/google/chat.py\nindex 36a8e03..623961a 100644\n--- a/browser_use/llm/google/chat.py\n+++ b/browser_use/llm/google/chat.py\n@@ -19,8 +19,15 @@ T = TypeVar('T', bound=BaseModel)\n \n \n VerifiedGeminiModels = Literal[\n-\t'gemini-2.0-flash', 'gemini-2.0-flash-exp', 'gemini-2.0-flash-lite-preview-02-05', 'Gemini-2.0-exp',\n-\t'gemma-3-27b-it', 'gemma-3-4b', 'gemma-3-12b', 'gemma-3n-e2b', 'gemma-3n-e4b'\n+\t'gemini-2.0-flash',\n+\t'gemini-2.0-flash-exp',\n+\t'gemini-2.0-flash-lite-preview-02-05',\n+\t'Gemini-2.0-exp',\n+\t'gemma-3-27b-it',\n+\t'gemma-3-4b',\n+\t'gemma-3-12b',\n+\t'gemma-3n-e2b',\n+\t'gemma-3n-e4b',\n ]\n \n \n@@ -278,17 +285,17 @@ class ChatGoogle(BaseChatModel):\n \t\t\t\t\t# Fallback: Request JSON in the prompt for models without native JSON mode\n \t\t\t\t\t# Add JSON instruction to the last message\n \t\t\t\t\tif messages and isinstance(messages[-1].content, str):\n-\t\t\t\t\t\tjson_instruction = f\"\\n\\nPlease respond with a valid JSON object that matches this schema: {SchemaOptimizer.create_optimized_json_schema(output_format)}\"\n+\t\t\t\t\t\tjson_instruction = f'\\n\\nPlease respond with a valid JSON object that matches this schema: {SchemaOptimizer.create_optimized_json_schema(output_format)}'\n \t\t\t\t\t\tmessages[-1].content += json_instruction\n \n \t\t\t\t\t# Re-serialize with modified messages\n-\t\t\t\t\tcontents, _ = GoogleMessageSerializer.serialize_messages(\n+\t\t\t\t\tfallback_contents, _ = GoogleMessageSerializer.serialize_messages(\n \t\t\t\t\t\tmessages, include_system_in_user=self.include_system_in_user\n \t\t\t\t\t)\n \n \t\t\t\t\tresponse = await self.get_client().aio.models.generate_content(\n \t\t\t\t\t\tmodel=self.model,\n-\t\t\t\t\t\tcontents=contents,  # type: ignore\n+\t\t\t\t\t\tcontents=fallback_contents,  # type: ignore\n \t\t\t\t\t\tconfig=config,\n \t\t\t\t\t)\n \ndiff --git a/browser_use/llm/google/serializer.py b/browser_use/llm/google/serializer.py\nindex 5cf46ca..45ee237 100644\n--- a/browser_use/llm/google/serializer.py\n+++ b/browser_use/llm/google/serializer.py\n@@ -14,7 +14,9 @@ class GoogleMessageSerializer:\n \t\"\"\"Serializer for converting messages to Google Gemini format.\"\"\"\n \n \t@staticmethod\n-\tdef serialize_messages(messages: list[BaseMessage], include_system_in_user: bool = False) -> tuple[ContentListUnion, str | None]:\n+\tdef serialize_messages(\n+\t\tmessages: list[BaseMessage], include_system_in_user: bool = False\n+\t) -> tuple[ContentListUnion, str | None]:\n \t\t\"\"\"\n \t\tConvert a list of BaseMessages to Google format, extracting system message.\n \n@@ -78,7 +80,7 @@ class GoogleMessageSerializer:\n \t\t\tif include_system_in_user and system_parts and role == 'user' and not formatted_messages:\n \t\t\t\tsystem_text = '\\n\\n'.join(system_parts)\n \t\t\t\tif isinstance(message.content, str):\n-\t\t\t\t\tmessage_parts.append(Part.from_text(text=f\"{system_text}\\n\\n{message.content}\"))\n+\t\t\t\t\tmessage_parts.append(Part.from_text(text=f'{system_text}\\n\\n{message.content}'))\n \t\t\t\telse:\n \t\t\t\t\t# Add system text as the first part\n \t\t\t\t\tmessage_parts.append(Part.from_text(text=system_text))\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4be634be7d0b1539680f3941ff60cb7b93b55232",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 38,
+    "input_tokens": 768536,
+    "output_tokens": 13065,
+    "cost_usd": 0.03785037,
+    "seconds": 695.3226363749418
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

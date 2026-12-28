@@ -1,0 +1,23 @@
+{
+  "case": "160",
+  "system": "one-prompt",
+  "outcome": "Remove the unused `log_info` import flagged by Ruff F401.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/utils/models/claude.py b/libs/agno/agno/utils/models/claude.py\nindex 0863b76..c1dc9cd 100644\n--- a/libs/agno/agno/utils/models/claude.py\n+++ b/libs/agno/agno/utils/models/claude.py\n@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional, Tuple\n \n from agno.media import File, Image\n from agno.models.message import Message\n-from agno.utils.log import log_error, log_info, log_warning\n+from agno.utils.log import log_error, log_warning\n \n try:\n     from anthropic.types import (\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "cdf735a04e6385991b344ce55bb692338b5b5802",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2683,
+    "output_tokens": 134,
+    "cost_usd": 0.00015423500000000002,
+    "seconds": 1.3037965840194374
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

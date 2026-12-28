@@ -1,6 +1,20 @@
 # How the benchmarks work
 
-These rules were written and committed before the final tests were run.
+These rules were written and committed before the final tests were run. Everything that I added or changed later is in the first section.
+
+## Results
+
+- [Benchmark 1: 50 failing CI runs](ci-repair-bench/test/README.md)
+
+Next to the page, every system has a file for every case, with its patch and what the real check said.
+
+**Which version was tested.** Every system ran once, with the code of commit [e7114cb](https://github.com/AdrianTrill/RedToGreen/tree/e7114cba9d2ae1e28700a6af1daeb4dba138da00). The tests revealed some bugs in RedToGreen. I fixed them afterwards, so the numbers don't include that.
+
+**One run was repeated.** In case 21, a bug in my own measurement stopped both baselines after they had handed in their patch. That must not count against them, so I [fixed it](https://github.com/AdrianTrill/RedToGreen/commit/b02994a1f769ae102eb06eeeb42ea2790f7e688e) and ran them again. The same bug also crashed RedToGreen in cases 21 and 22. That is its own fault, so it counts as not fixed.
+
+**One column was added.** *Wrong fixes* only counts patches that pass in the sandbox but fail the real check. That made *one prompt* look more careful than it is, because most of its wrong patches already fail in the sandbox, which it never asks. So the tables now also show how many patches of a system were right.
+
+**When one prompt gave no patch.** This happened 10 times. In 6 cases, the model thought until its limit of 64,000 tokens, twice in a row. In 4 cases, its changes didn't match the files.
 
 ## Rules for both benchmarks
 
@@ -12,9 +26,9 @@ These rules were written and committed before the final tests were run.
 
 **Crashes.** The network, GitHub or the model can fail for a while, so a case is repeated if a system crashes. If that happens three times, it counts as not fixed. No case is left out.
 
-**Patches** counts the cases for which a system handed in anything at all. RedToGreen stays silent if it can't verify a fix, while *one prompt* nearly always answers.
+**Right patches.** RedToGreen stays silent if it can't verify a fix, while *one prompt* nearly always answers. So this number counts only the cases for which a system handed in anything at all.
 
-**Wrong fixes** are patches that a system handed in as a solution, but that fail the real check.
+**Wrong fixes** are patches that passed every check before, but fail the real check.
 
 **No looking up the solution.** Projects often publish the fix in a later release. In an early trial, the agent downloaded the next release from PyPI and copied the fix. So its command tool now refuses to download the project itself. Some projects still get their own release in another way, for example through their own setup steps. Those runs are listed below the results, together with a table without them.
 

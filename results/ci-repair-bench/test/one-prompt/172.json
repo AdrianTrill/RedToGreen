@@ -1,0 +1,15 @@
+{
+  "case": "172",
+  "system": "one-prompt",
+  "outcome": "The failing test expects non-string content passed to add_memory to be coerced to a string before being sent to the Mem0 client. Update the toolkit to cast content to str when building the message.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 42707,
+    "output_tokens": 878,
+    "cost_usd": 0.0021413149999999995,
+    "seconds": 10.071550166991074
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

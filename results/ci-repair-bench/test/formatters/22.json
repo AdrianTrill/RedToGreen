@@ -1,0 +1,23 @@
+{
+  "case": "22",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/examples/community/rerender_a_video.py b/examples/community/rerender_a_video.py\nindex b28145a..f19b169 100644\n--- a/examples/community/rerender_a_video.py\n+++ b/examples/community/rerender_a_video.py\n@@ -37,7 +37,6 @@ from diffusers.utils.torch_utils import is_compiled_module, randn_tensor\n gmflow_dir = \"/path/to/gmflow\"\n sys.path.insert(0, gmflow_dir)\n from gmflow.gmflow import GMFlow  # noqa: E402\n-\n from utils.utils import InputPadder  # noqa: E402\n \n \ndiff --git a/src/diffusers/pipelines/pipeline_flax_utils.py b/src/diffusers/pipelines/pipeline_flax_utils.py\nindex 7ddde8f..4d39b82 100644\n--- a/src/diffusers/pipelines/pipeline_flax_utils.py\n+++ b/src/diffusers/pipelines/pipeline_flax_utils.py\n@@ -474,7 +474,7 @@ class FlaxDiffusionPipeline(ConfigMixin, PushToHubMixin):\n                 class_obj = import_flax_or_no_model(pipeline_module, class_name)\n \n                 importable_classes = ALL_IMPORTABLE_CLASSES\n-                class_candidates = {c: class_obj for c in importable_classes.keys()}\n+                class_candidates = dict.fromkeys(importable_classes.keys(), class_obj)\n             else:\n                 # else we just import it from the library.\n                 library = importlib.import_module(library_name)\ndiff --git a/src/diffusers/pipelines/pipeline_utils.py b/src/diffusers/pipelines/pipeline_utils.py\nindex 4d0bc8b..69dfc14 100644\n--- a/src/diffusers/pipelines/pipeline_utils.py\n+++ b/src/diffusers/pipelines/pipeline_utils.py\n@@ -332,13 +332,13 @@ def get_class_obj_and_candidates(\n         pipeline_module = getattr(pipelines, library_name)\n \n         class_obj = getattr(pipeline_module, class_name)\n-        class_candidates = {c: class_obj for c in importable_classes.keys()}\n+        class_candidates = dict.fromkeys(importable_classes.keys(), class_obj)\n     elif os.path.isfile(os.path.join(component_folder, library_name + \".py\")):\n         # load custom component\n         class_obj = get_class_from_dynamic_module(\n             component_folder, module_file=library_name + \".py\", class_name=class_name\n         )\n-        class_candidates = {c: class_obj for c in importable_classes.keys()}\n+        class_candidates = dict.fromkeys(importable_classes.keys(), class_obj)\n     else:\n         # else we just import it from the library.\n         library = importlib.import_module(library_name)\ndiff --git a/tests/pipelines/stable_diffusion/test_stable_diffusion_pix2pix_zero.py b/tests/pipelines/stable_diffusion/test_stable_diffusion_pix2pix_zero.py\nindex 2b4dc98..f70bc72 100644\n--- a/tests/pipelines/stable_diffusion/test_stable_diffusion_pix2pix_zero.py\n+++ b/tests/pipelines/stable_diffusion/test_stable_diffusion_pix2pix_zero.py\n@@ -193,7 +193,7 @@ class StableDiffusionPix2PixZeroPipelineFastTests(PipelineLatentTesterMixin, Pip\n         # set all optional components to None and update pipeline config accordingly\n         for optional_component in pipe._optional_components:\n             setattr(pipe, optional_component, None)\n-        pipe.register_modules(**{optional_component: None for optional_component in pipe._optional_components})\n+        pipe.register_modules(**dict.fromkeys(pipe._optional_components))\n \n         inputs = self.get_dummy_inputs(torch_device)\n         output = pipe(**inputs)[0]\ndiff --git a/tests/pipelines/stable_diffusion_2/test_stable_diffusion_diffedit.py b/tests/pipelines/stable_diffusion_2/test_stable_diffusion_diffedit.py\nindex da83a65..1fd382a 100644\n--- a/tests/pipelines/stable_diffusion_2/test_stable_diffusion_diffedit.py\n+++ b/tests/pipelines/stable_diffusion_2/test_stable_diffusion_diffedit.py\n@@ -202,7 +202,7 @@ class StableDiffusionDiffEditPipelineFastTests(PipelineLatentTesterMixin, Pipeli\n         # set all optional components to None and update pipeline config accordingly\n         for optional_component in pipe._optional_components:\n             setattr(pipe, optional_component, None)\n-        pipe.register_modules(**{optional_component: None for optional_component in pipe._optional_components})\n+        pipe.register_modules(**dict.fromkeys(pipe._optional_components))\n \n         inputs = self.get_dummy_inputs(torch_device)\n         output = pipe(**inputs)[0]\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "bb709ac1a9b8b3b3f7e177fabc823e59e9504930",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 65.89069275002112
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

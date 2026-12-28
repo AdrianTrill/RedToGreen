@@ -1,0 +1,23 @@
+{
+  "case": "237",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag/kg/deprecated/chroma_impl.py b/lightrag/kg/deprecated/chroma_impl.py\nindex a6c4350..75a7d4b 100644\n--- a/lightrag/kg/deprecated/chroma_impl.py\n+++ b/lightrag/kg/deprecated/chroma_impl.py\n@@ -164,9 +164,7 @@ class ChromaVectorDBStorage(BaseVectorStorage):\n             logger.error(f\"Error during ChromaDB upsert: {str(e)}\")\n             raise\n \n-    async def query(\n-        self, query: str, top_k: int\n-    ) -> list[dict[str, Any]]:\n+    async def query(self, query: str, top_k: int) -> list[dict[str, Any]]:\n         try:\n             embedding = await self.embedding_func(\n                 [query], _priority=5\ndiff --git a/lightrag/kg/postgres_impl.py b/lightrag/kg/postgres_impl.py\nindex 55cc6e0..5e4a481 100644\n--- a/lightrag/kg/postgres_impl.py\n+++ b/lightrag/kg/postgres_impl.py\n@@ -788,9 +788,9 @@ class PostgreSQLDB:\n                 WHERE table_name = $1 AND column_name = $2\n                 \"\"\"\n                 params = {\n-                        \"table_name\": migration[\"table\"].lower(),\n-                        \"column_name\": migration[\"column\"],\n-                    }\n+                    \"table_name\": migration[\"table\"].lower(),\n+                    \"column_name\": migration[\"column\"],\n+                }\n                 column_info = await self.query(\n                     check_column_sql,\n                     list(params.values()),\n@@ -1036,9 +1036,7 @@ class PostgreSQLDB:\n                 AND table_schema = 'public'\n                 \"\"\"\n                 params = {\"table_name\": table_name.lower()}\n-                table_exists = await self.query(\n-                    check_table_sql, list(params.values())\n-                )\n+                table_exists = await self.query(check_table_sql, list(params.values()))\n \n                 if not table_exists:\n                     logger.info(f\"Creating table {table_name}\")\n@@ -3175,7 +3173,6 @@ class PGGraphStorage(BaseGraphStorage):\n             return result[node_id]\n \n     async def edge_degree(self, src_id: str, tgt_id: str) -> int:\n-\n         result = await self.edge_degrees_batch(edges=[(src_id, tgt_id)])\n         if result and (src_id, tgt_id) in result:\n             return result[(src_id, tgt_id)]\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dfb27ceaa61c409c1711dd06a27aef1cdc6f5b01",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 31.920535207987996
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

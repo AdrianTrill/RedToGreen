@@ -1,0 +1,23 @@
+{
+  "case": "508",
+  "system": "one-prompt",
+  "outcome": "Ruff removed two unused imports (json and anyio) from browser_use/sync/service.py. Apply the same change so the lint hook passes.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/sync/service.py b/browser_use/sync/service.py\nindex 0530118..6e6729a 100644\n--- a/browser_use/sync/service.py\n+++ b/browser_use/sync/service.py\n@@ -3,11 +3,9 @@ Cloud sync service for sending events to the Browser Use cloud.\n \"\"\"\n \n import asyncio\n-import json\n import logging\n import shutil\n \n-import anyio\n import httpx\n from bubus import BaseEvent\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "6848e1b6decab27aa9cfb4cb96ab5384cfd3101f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1434,
+    "output_tokens": 267,
+    "cost_usd": 0.00013128,
+    "seconds": 2.0677900000009686
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

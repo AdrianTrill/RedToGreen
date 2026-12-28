@@ -1,0 +1,30 @@
+{
+  "case": "532",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/conan/internal/model/cpp_info.py b/conan/internal/model/cpp_info.py\nindex 5180dee..cb183dc 100644\n--- a/conan/internal/model/cpp_info.py\n+++ b/conan/internal/model/cpp_info.py\n@@ -12,7 +12,7 @@ from conan.internal.util.files import load, save\n \n _DIRS_VAR_NAMES = [\"_includedirs\", \"_srcdirs\", \"_libdirs\", \"_resdirs\", \"_bindirs\", \"_builddirs\",\n                    \"_frameworkdirs\", \"_objects\"]\n-_FIELD_VAR_NAMES = [\"_system_libs\", \"_package_framework\", \"_frameworks\", \"_libs\", \"_defines\",\n+_FIELD_VAR_NAMES = [\"_system_libs\", \"_frameworks\", \"_libs\", \"_defines\",\n                     \"_cflags\", \"_cxxflags\", \"_sharedlinkflags\", \"_exelinkflags\", \"_sources\"]\n _ALL_NAMES = _DIRS_VAR_NAMES + _FIELD_VAR_NAMES\n _SINGLE_VALUE_VARS = \"type\", \"exe\", \"location\", \"link_location\", \"languages\", \"package_framework\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e64ba98421aca0d88a4dbf642da9eedb594c87aa",
+      "conclusion": "failed"
+    },
+    {
+      "patch": "diff --git a/conan/internal/model/cpp_info.py b/conan/internal/model/cpp_info.py\nindex 5180dee..cb183dc 100644\n--- a/conan/internal/model/cpp_info.py\n+++ b/conan/internal/model/cpp_info.py\n@@ -12,7 +12,7 @@ from conan.internal.util.files import load, save\n \n _DIRS_VAR_NAMES = [\"_includedirs\", \"_srcdirs\", \"_libdirs\", \"_resdirs\", \"_bindirs\", \"_builddirs\",\n                    \"_frameworkdirs\", \"_objects\"]\n-_FIELD_VAR_NAMES = [\"_system_libs\", \"_package_framework\", \"_frameworks\", \"_libs\", \"_defines\",\n+_FIELD_VAR_NAMES = [\"_system_libs\", \"_frameworks\", \"_libs\", \"_defines\",\n                     \"_cflags\", \"_cxxflags\", \"_sharedlinkflags\", \"_exelinkflags\", \"_sources\"]\n _ALL_NAMES = _DIRS_VAR_NAMES + _FIELD_VAR_NAMES\n _SINGLE_VALUE_VARS = \"type\", \"exe\", \"location\", \"link_location\", \"languages\", \"package_framework\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e64ba98421aca0d88a4dbf642da9eedb594c87aa",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 30,
+    "input_tokens": 779250,
+    "output_tokens": 12603,
+    "cost_usd": 0.038216999999999994,
+    "seconds": 274.1626790409791
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

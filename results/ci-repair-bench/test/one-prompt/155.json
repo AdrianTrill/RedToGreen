@@ -1,0 +1,23 @@
+{
+  "case": "155",
+  "system": "one-prompt",
+  "outcome": "Mypy reports that classifier_response is Optional[str] and calling .lower() on it is unsafe. Guard against None before calling .lower() in the three flagged locations.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/memory/agent.py b/libs/agno/agno/memory/agent.py\nindex 450d62d..4464e04 100644\n--- a/libs/agno/agno/memory/agent.py\n+++ b/libs/agno/agno/memory/agent.py\n@@ -273,7 +273,7 @@ class AgentMemory(BaseModel):\n \n         self.classifier.existing_memories = self.memories\n         classifier_response = self.classifier.run(input)\n-        if classifier_response.lower() == \"yes\":\n+        if classifier_response is not None and classifier_response.lower() == \"yes\":\n             return True\n         return False\n \n@@ -286,7 +286,7 @@ class AgentMemory(BaseModel):\n \n         self.classifier.existing_memories = self.memories\n         classifier_response = await self.classifier.arun(input)\n-        if classifier_response.lower() == \"yes\":\n+        if classifier_response is not None and classifier_response.lower() == \"yes\":\n             return True\n         return False\n \ndiff --git a/libs/agno/agno/memory/team.py b/libs/agno/agno/memory/team.py\nindex b4a8f61..8641a97 100644\n--- a/libs/agno/agno/memory/team.py\n+++ b/libs/agno/agno/memory/team.py\n@@ -326,7 +326,7 @@ class TeamMemory:\n \n         self.classifier.existing_memories = self.memories\n         classifier_response = await self.classifier.arun(input)\n-        if classifier_response.lower() == \"yes\":\n+        if classifier_response is not None and classifier_response.lower() == \"yes\":\n             return True\n         return False\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "df251e7bacea082314b208a61e4414be72ce47f6",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 7959,
+    "output_tokens": 416,
+    "cost_usd": 0.00046215499999999996,
+    "seconds": 3.173895582993282
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

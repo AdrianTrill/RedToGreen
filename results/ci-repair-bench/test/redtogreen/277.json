@@ -1,0 +1,23 @@
+{
+  "case": "277",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/setup.py b/setup.py\nindex 6e60122..94185cc 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -16,7 +16,7 @@ def sqlglotrs_version():\n setup(\n     extras_require={\n         \"dev\": [\n-            \"duckdb>=0.6\",\n+            \"duckdb==1.2.2\",\n             \"mypy\",\n             \"pandas\",\n             \"pandas-stubs\",\ndiff --git a/tests/dialects/test_dremio.py b/tests/dialects/test_dremio.py\nindex d5fc362..9e99d26 100644\n--- a/tests/dialects/test_dremio.py\n+++ b/tests/dialects/test_dremio.py\n@@ -191,5 +191,7 @@ class TestDremio(Validator):\n \n         self.validate_all(\n             \"SELECT DATE_FORMAT(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n-            \"SELECT TO_CHAR(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n+            write={\n+                \"dremio\": \"SELECT TO_CHAR(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\"\n+            },\n         )\ndiff --git a/tests/test_executor.py b/tests/test_executor.py\nindex a339d95..5f8a0d3 100644\n--- a/tests/test_executor.py\n+++ b/tests/test_executor.py\n@@ -35,6 +35,8 @@ class TestExecutor(unittest.TestCase):\n     def setUpClass(cls):\n         cls.tpch_conn = duckdb.connect()\n         cls.tpcds_conn = duckdb.connect()\n+        cls.tpch_conn.execute(\"SET memory_limit='2GB'\")\n+        cls.tpcds_conn.execute(\"SET memory_limit='2GB'\")\n \n         for table, columns in TPCH_SCHEMA.items():\n             cls.tpch_conn.execute(\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "99d49d2decc05af42dccf227c1e0f1c84b1d417f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 79,
+    "input_tokens": 3793313,
+    "output_tokens": 47229,
+    "cost_usd": 0.18250633499999996,
+    "seconds": 1697.0131277089822
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

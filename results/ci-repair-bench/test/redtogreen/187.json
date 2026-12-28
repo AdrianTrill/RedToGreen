@@ -1,0 +1,23 @@
+{
+  "case": "187",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/discord/client.py b/libs/agno/agno/app/discord/client.py\nindex 979c343..87616e0 100644\n--- a/libs/agno/agno/app/discord/client.py\n+++ b/libs/agno/agno/app/discord/client.py\n@@ -8,9 +8,6 @@ from agno.media import Audio, File, Image, Video\n from agno.team.team import Team, TeamRunResponse\n from agno.utils.log import log_info, log_warning\n \n-from typing import List\n-from agno.tools.function import UserInputField\n-\n from textwrap import dedent\n \n try:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ee40eaab96e1683c147fc5c45631a564ce53d83f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 9,
+    "input_tokens": 37175,
+    "output_tokens": 1033,
+    "cost_usd": 0.001931125,
+    "seconds": 217.35724562496762
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

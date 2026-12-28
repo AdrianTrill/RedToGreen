@@ -1,0 +1,23 @@
+{
+  "case": "462",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/monkeypatch/accelerate/fsdp2.py b/src/axolotl/monkeypatch/accelerate/fsdp2.py\nindex 2819acc..f878d4c 100644\n--- a/src/axolotl/monkeypatch/accelerate/fsdp2.py\n+++ b/src/axolotl/monkeypatch/accelerate/fsdp2.py\n@@ -206,8 +206,8 @@ def fsdp2_prepare_model(accelerator, model: torch.nn.Module) -> torch.nn.Module:\n     )\n \n     is_type_fsdp = isinstance(model, FSDPModule) or (\n-        is_compiled_module(model) and\n-        isinstance(model._orig_mod, FSDPModule)  # pylint: disable=protected-access\n+        is_compiled_module(model)\n+        and isinstance(model._orig_mod, FSDPModule)  # pylint: disable=protected-access\n     )\n     if is_type_fsdp:\n         return model\n@@ -300,8 +300,8 @@ def fsdp2_prepare_model(accelerator, model: torch.nn.Module) -> torch.nn.Module:\n     if auto_wrap_policy is not None:\n         for module in get_module_children_bottom_up(model)[:-1]:\n             if is_peft_model and isinstance(module, lora_layer):\n-                module_log_bias_mismatch = (\n-                    _process_lora_module_for_fsdp(module, fsdp2_kwargs)\n+                module_log_bias_mismatch = _process_lora_module_for_fsdp(\n+                    module, fsdp2_kwargs\n                 )\n                 log_bias_dtype_mismatch |= module_log_bias_mismatch\n                 # torch.distributed.breakpoint()\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "8b2eca92062c3069e6e1cea14a230281e7c38da3",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 123.50474837500951
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

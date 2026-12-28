@@ -1,0 +1,15 @@
+{
+  "case": "69",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: It reached the cap of 60 minutes.",
+  "tries": [],
+  "spent": {
+    "model_calls": 35,
+    "input_tokens": 863383,
+    "output_tokens": 83281,
+    "cost_usd": 0.059672485,
+    "seconds": 3627.346562208986
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

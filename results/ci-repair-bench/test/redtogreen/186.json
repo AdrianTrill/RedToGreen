@@ -1,0 +1,23 @@
+{
+  "case": "186",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/v2/types.py b/libs/agno/agno/workflow/v2/types.py\nindex 3b4de70..d6330e9 100644\n--- a/libs/agno/agno/workflow/v2/types.py\n+++ b/libs/agno/agno/workflow/v2/types.py\n@@ -1,5 +1,5 @@\n from dataclasses import dataclass\n-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union\n+from typing import Any, Dict, List, Optional, Union\n \n from pydantic import BaseModel\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dab0e9aa298d5cb7cc584156e9799c95b771bf71",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 11,
+    "input_tokens": 60943,
+    "output_tokens": 1113,
+    "cost_usd": 0.0030206849999999995,
+    "seconds": 450.75453800102696
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

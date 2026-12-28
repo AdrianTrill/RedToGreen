@@ -1,0 +1,23 @@
+{
+  "case": "364",
+  "system": "one-prompt",
+  "outcome": "Apply the ruff-format changes reported by pre-commit: remove whitespace-only lines and add the required blank line after the local import.",
+  "tries": [
+    {
+      "patch": "diff --git a/airbyte-integrations/connectors/source-amazon-grafana/source_amazon_grafana/source_amazon_grafana.py b/airbyte-integrations/connectors/source-amazon-grafana/source_amazon_grafana/source_amazon_grafana.py\nindex 7f65958c..7d9e0873 100644\n--- a/airbyte-integrations/connectors/source-amazon-grafana/source_amazon_grafana/source_amazon_grafana.py\n+++ b/airbyte-integrations/connectors/source-amazon-grafana/source_amazon_grafana/source_amazon_grafana.py\n@@ -53,25 +53,21 @@ class SigV4Authenticator:\n         date_stamp = t.strftime(\"%Y%m%d\")\n         parsed_url = urlparse(url)\n \n-        \n         canonical_uri = parsed_url.path or \"/\"\n         canonical_querystring = parsed_url.query\n \n-        \n         netloc = parsed_url.netloc\n         if \":\" in netloc:\n             netloc = netloc.split(\":\")[0]\n \n         payload_hash = hashlib.sha256(body or b\"\").hexdigest()\n \n-        \n         if body and \"Content-Type\" not in headers:\n             headers[\"Content-Type\"] = \"application/json\"\n \n         canonical_headers = f\"host:{netloc}\\n\" + f\"x-amz-date:{amz_date}\\n\"\n         signed_headers = \"host;x-amz-date\"\n \n-        \n         if \"Content-Type\" in headers:\n             canonical_headers += f\"content-type:{headers['Content-Type'].strip().lower()}\\n\"\n             signed_headers += \";content-type\"\n@@ -107,7 +103,6 @@ class SigV4Authenticator:\n         headers[\"Authorization\"] = authorization_header\n         headers[\"host\"] = netloc\n \n-        \n         logger.debug(f\"SigV4 Auth generated for {method} {canonical_uri}\")\n \n \n@@ -257,7 +252,6 @@ class SourceAmazonGrafana(Source):\n             },\n         }\n \n-    \n         streams = [\n             AirbyteStream(\n                 name=\"users\",\n@@ -273,7 +267,6 @@ class SourceAmazonGrafana(Source):\n             ),\n         ]\n \n-    \n         return AirbyteCatalog(streams=streams)\n \n     def streams(self, config: Mapping[str, Any]) -> List[BaseGrafanaStream]:\n@@ -281,6 +274,7 @@ class SourceAmazonGrafana(Source):\n \n     def read(self, logger, config, configured_catalog, state=None):\n         from datetime import datetime\n+\n         streams_to_read = self.streams(config)\n         token_manager = streams_to_read[0] if streams_to_read else None\n         try:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "ae32e7cc0582ed76c6dd0217264be2e1f80ac5b2",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4374,
+    "output_tokens": 1380,
+    "cost_usd": 0.00054183,
+    "seconds": 7.63542704100837
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

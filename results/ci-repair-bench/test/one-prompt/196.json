@@ -1,0 +1,23 @@
+{
+  "case": "196",
+  "system": "one-prompt",
+  "outcome": "Remove extraneous f-string prefixes flagged by Ruff F541.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/tools/models/test_gemini.py b/libs/agno/tests/unit/tools/models/test_gemini.py\nindex 35a6f11..2836452 100644\n--- a/libs/agno/tests/unit/tools/models/test_gemini.py\n+++ b/libs/agno/tests/unit/tools/models/test_gemini.py\n@@ -122,7 +122,7 @@ def test_generate_image_success(mock_gemini_tools, mock_agent, mock_successful_r\n         result = mock_gemini_tools.generate_image(mock_agent, prompt)\n \n         expected_media_id = \"12345678-1234-5678-1234-567812345678\"\n-        assert result == f\"Image generated successfully\"\n+        assert result == \"Image generated successfully\"\n         mock_gemini_tools.client.models.generate_images.assert_called_once_with(model=image_model, prompt=prompt)\n \n         # Verify agent.add_image was called with the correct ImageArtifact\n@@ -208,7 +208,7 @@ def test_generate_video_success(mock_gemini_tools, mock_agent, mock_video_operat\n     with patch(\"agno.tools.models.gemini.uuid4\", return_value=UUID(\"87654321-4321-8765-4321-876543214321\")):\n         result = mock_gemini_tools.generate_video(mock_agent, prompt)\n         expected_id = \"87654321-4321-8765-4321-876543214321\"\n-        assert result == f\"Video generated successfully\" \n+        assert result == \"Video generated successfully\"\n         assert mock_gemini_tools.client.models.generate_videos.called\n         call_args = mock_gemini_tools.client.models.generate_videos.call_args\n         assert call_args.kwargs[\"model\"] == mock_gemini_tools.video_model\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dadf0fdcc0f4ae92b4f5d2550464033e87a57434",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 3304,
+    "output_tokens": 179,
+    "cost_usd": 0.00019343,
+    "seconds": 2.052708083007019
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

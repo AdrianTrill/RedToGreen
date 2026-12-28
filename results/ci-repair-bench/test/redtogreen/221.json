@@ -1,0 +1,23 @@
+{
+  "case": "221",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/data/txt/sha256sums.txt b/data/txt/sha256sums.txt\nindex 44707cb..cd474c2 100644\n--- a/data/txt/sha256sums.txt\n+++ b/data/txt/sha256sums.txt\n@@ -110,7 +110,7 @@ b9017db1f0167dda23780949b4d618baf877375dc14e08ebd6983331b945ed44  doc/translatio\n 070cc897789e98f144a6b6b166d11289b3cda4d871273d2afe0ab81ac7ae90ad  doc/translations/README-rs-RS.md\n 927743c0a1f68dc76969bda49b36a6146f756b907896078af2a99c3340d6cc34  doc/translations/README-ru-RU.md\n 65de5053b014b0e0b9ab5ab68fe545a7f9db9329fa0645a9973e457438b4fde5  doc/translations/README-sk-SK.md\n-43de61a9defc5eda42a6c3d746f422b43f486eacefb97862f637ab60650e9ef2  doc/translations/README-tr-TR.md\n+a101a1d68362adbf6a82bf66be55a3bef4b6dc8a8855f363a284c71b2ec4e144  doc/translations/README-tr-TR.md\n 0db2d479b1512c948a78ce5c1cf87b5ce0b5b94e3cb16b19e9afcbed2c7f5cae  doc/translations/README-uk-UA.md\n 82f9ec2cf2392163e694c99efa79c459a44b6213a5881887777db8228ea230fa  doc/translations/README-vi-VN.md\n 0e8f0a2186f90fabd721072972c571a7e5664496d88d6db8aedcb1d0e34c91f0  doc/translations/README-zh-CN.md\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4fba662fa61a4a88bd0794ed5ddccd06504228dd",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 28,
+    "input_tokens": 492794,
+    "output_tokens": 73427,
+    "cost_usd": 0.040532479999999996,
+    "seconds": 421.7811366240203
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}
