@@ -23,7 +23,8 @@ KILLED = 137
 INSTALLED = f"{SCRATCH}/installed.patch"
 REMEMBER_INSTALLATION = (
     f"git diff --binary --ignore-submodules HEAD > {INSTALLED};"
-    "git ls-files --others --exclude-standard --directory | sed 's|^|/|' >> .git/info/exclude"
+    "git -c core.quotePath=off ls-files --others --exclude-standard --directory |"
+    "sed 's|^|/|' >> .git/info/exclude"
 )
 """Save the changes to known files, such as uv.lock, and tell git to ignore the unknown ones."""
 DELETE_FILES = r"git ls-files -z --stage | grep -zv '^160000 ' | cut -zf2- | xargs -0 rm -f"
@@ -180,8 +181,9 @@ class HarborSandboxes:
             "git config user.name redtogreen; git config user.email redtogreen@localhost;"
             f"git reset --quiet --hard {self._start}; git clean --quiet -fd;"
             f"{DELETE_FILES}; tar -xf {archive}; git apply {INSTALLED} 2>/dev/null || true;"
-            f"git add --update; tar -tf {archive} | grep -v '/$' | git add --force "
-            "--pathspec-from-file=-; git commit --quiet --allow-empty --no-verify --message=start"
+            f"git add --update; tar -tf {archive} --quoting-style=literal | grep -v '/$' |"
+            "git add --force --pathspec-from-file=-;"
+            "git commit --quiet --allow-empty --no-verify --message=start"
         )
         if not filled.passed:
             raise RuntimeError(f"Could not set the project back: {filled.output[-1_000:]}")

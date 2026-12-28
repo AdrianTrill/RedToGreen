@@ -75,7 +75,9 @@ class PreparedContainer:
 @pytest.fixture
 def container(docker_client: DockerClient) -> Iterator[Container]:
     image = python_image(docker_client, "3.12")
-    container = docker_client.containers.run(image, ["sleep", "300"], detach=True, user="root")
+    container = docker_client.containers.run(
+        image, ["sleep", "300"], detach=True, user="root", environment={"LC_ALL": "C"}
+    )
     assert container.exec_run(["bash", "-c", SET_UP]).exit_code == 0
     yield container
     container.remove(force=True)
@@ -99,6 +101,12 @@ def test_every_sandbox_starts_from_the_given_files(sandboxes: HarborSandboxes) -
     with sandboxes.open(files) as sandbox:
         assert sandbox.run("ls").output == "code.py\nmodule.so\nsubmodule\nuv.lock\n"
         assert sandbox.run("cat code.py submodule/run.sh").output == "new\ntool\n"
+
+
+def test_file_names_can_contain_invisible_characters(sandboxes: HarborSandboxes) -> None:
+    name = "run.sh\u200e"
+    with sandboxes.open(sources_of({**FILES, name: "tool\n"})) as sandbox:
+        assert sandbox.run(f"git show HEAD:{name}").output == "tool\n"
 
 
 def test_what_the_installation_did_stays(sandboxes: HarborSandboxes) -> None:
