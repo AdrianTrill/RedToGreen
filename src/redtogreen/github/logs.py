@@ -38,12 +38,15 @@ def failed_step(log: str, job: RunnableJob) -> tuple[RunnableStep, str] | None:
     if end is None:
         return None
     error_line = log[end.start() :].split("\n")[0]
-    starts = list(STEP_START.finditer(log, 0, end.start()))
-    for start in reversed(starts):
+    unknown_script = False
+    for start in reversed(list(STEP_START.finditer(log, 0, end.start()))):
         part = log[start.start() : end.start()]
         step = _find_step(job, start[1].strip(), part)
         if step:
-            return step, part + error_line
+            # A script that isn't in the job can only come from an action. Otherwise, the step
+            # that failed looks different in the workflow file, and it isn't this earlier one.
+            return None if unknown_script and step.action is None else (step, part + error_line)
+        unknown_script = unknown_script or "\nshell: " in part.partition("##[endgroup]")[0]
     return None
 
 

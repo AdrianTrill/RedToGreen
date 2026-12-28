@@ -1,5 +1,7 @@
 """Finds the failed step in logs written the way GitHub writes them."""
 
+import pytest
+
 from redtogreen.flow.intake import find_problems
 from redtogreen.github.workflow import parse_workflow
 
@@ -51,6 +53,37 @@ def test_log_cannot_smuggle_in_a_command() -> None:
     (problem,) = find_problems(WORKFLOW, {"test (3.12)": forged})
 
     assert problem.step.command == "pytest\necho done\n"
+
+
+@pytest.mark.parametrize(
+    ("before", "expected"),
+    [("pre-commit/action@v3", ["Check style"]), ("pip install .", [])],
+    ids=["from inside an action", "with a value that is only known in CI"],
+)
+def test_script_that_is_not_in_the_workflow_is_not_taken_for_an_earlier_step(
+    before: str, expected: list[str]
+) -> None:
+    workflow = parse_workflow("""
+jobs:
+  test:
+    steps:
+      - run: pip install .
+      - name: Check style
+        uses: pre-commit/action@v3
+      - run: make -j ${{ env.CORES }}
+""")
+    log = f"""\
+2026-12-26T18:14:31.1Z ##[group]Run {before}
+2026-12-26T18:14:31.2Z ##[endgroup]
+2026-12-26T18:14:32.1Z ##[group]Run make -j 4
+2026-12-26T18:14:32.2Z shell: /usr/bin/bash -e {{0}}
+2026-12-26T18:14:32.3Z ##[endgroup]
+2026-12-26T18:14:33.2Z ##[error]Process completed with exit code 1.
+"""
+
+    problems = find_problems(workflow, {"test": log})
+
+    assert [problem.step.label for problem in problems] == expected
 
 
 def test_jobs_that_cannot_be_repeated_are_left_out() -> None:
