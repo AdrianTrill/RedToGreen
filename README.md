@@ -29,7 +29,7 @@ I read the records of the 23 failures that RedToGreen didn't fix:
 
 So the weak point isn't the model. It is how closely the sandbox matches the real CI.
 
-These failures revealed seven bugs in RedToGreen, which I fixed after the test. The current version should do better, but only new failures could show by how much.
+These failures revealed eight bugs in RedToGreen, which I fixed after the test. Then I repeated 7 of them, and 6 ended with a passing CI. That isn't a fair test, because I knew these cases when I fixed the bugs. So the current version should do better, but only new failures could show by how much.
 
 ### What the numbers can't tell
 
