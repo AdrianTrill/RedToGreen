@@ -1,5 +1,7 @@
 # Run RedToGreen on AWS
 
+**You don't need this to use RedToGreen.** It also runs for free on a laptop, because it doesn't need a public address. That's why I haven't deployed it on AWS. I only tested the containers and the template on my computer.
+
 One small server runs three containers: the app, PostgreSQL, and Caddy for HTTPS. [aws.yaml](aws.yaml) describes everything for CloudFormation, so you can also delete everything with one click.
 
 **Costs.** Nothing with the [AWS Free plan](https://aws.amazon.com/free/), which new customers get for six months. It never charges you. Its credits last for about a month if the server runs all the time, and longer if you stop it in between. Without the Free plan, choose `t4g.medium`, which costs about $35 a month in Frankfurt.
