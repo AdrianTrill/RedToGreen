@@ -1,0 +1,15 @@
+{
+  "case": "marimo-team__marimo-9626",
+  "system": "one-prompt",
+  "outcome": "Skip the file-watcher callback when the watched notebook contains git merge conflict markers, so `marimo edit --watch` does not reload and parse the conflicted file.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 12793,
+    "output_tokens": 13081,
+    "cost_usd": 0.003845935,
+    "seconds": 71.69300404100795
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

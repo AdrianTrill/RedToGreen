@@ -1,0 +1,15 @@
+{
+  "case": "nesquena__hermes-webui-3069",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: It reached the cap of 100 model calls.",
+  "tries": [],
+  "spent": {
+    "model_calls": 100,
+    "input_tokens": 2080202,
+    "output_tokens": 17446,
+    "cost_usd": 0.09797059000000004,
+    "seconds": 478.7922887080349
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

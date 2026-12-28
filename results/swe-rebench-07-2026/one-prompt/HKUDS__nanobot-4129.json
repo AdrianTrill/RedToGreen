@@ -1,0 +1,15 @@
+{
+  "case": "HKUDS__nanobot-4129",
+  "system": "one-prompt",
+  "outcome": "In the else branch (recent N messages are all assistant/tool), `cut` is computed from the initial `kept = tail[-max_messages:]`, but then `kept` is reassigned to `tail[latest_user:]` to include the latest user message. The `cut` value is left stale, so the archived prefix (`tail[:cut]`) still contains the user message while the retained suffix (`tail[latest_user:]`) also contains it — causing the user message to be duplicated across archive and kept. The fix updates `cut` to `latest_user` whenever `kept` is extended back to the user message, keeping the archive/kept boundary consistent.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 24166,
+    "output_tokens": 23154,
+    "cost_usd": 0.00687597,
+    "seconds": 132.86751345801167
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

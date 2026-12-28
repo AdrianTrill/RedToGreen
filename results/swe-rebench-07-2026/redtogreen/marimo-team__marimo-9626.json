@@ -1,0 +1,23 @@
+{
+  "case": "marimo-team__marimo-9626",
+  "system": "redtogreen",
+  "outcome": "fixed",
+  "tries": [
+    {
+      "patch": "diff --git a/marimo/_session/file_change_handler.py b/marimo/_session/file_change_handler.py\nindex 91c04ff..064d1f3 100644\n--- a/marimo/_session/file_change_handler.py\n+++ b/marimo/_session/file_change_handler.py\n@@ -24,6 +24,19 @@ from marimo._utils import async_path\n \n LOGGER = _loggers.marimo_logger()\n \n+# Git writes conflict markers at the start of a line. Reloading a file with\n+# unresolved conflicts would turn the markers into unparsable cells and\n+# interfere with conflict-resolution tools.\n+_CONFLICT_MARKER = \"<<<<<<<\"\n+\n+\n+def _has_merge_conflict_markers(content: str) -> bool:\n+    \"\"\"Return True if ``content`` contains unresolved merge conflict markers.\"\"\"\n+    return any(\n+        line.startswith(_CONFLICT_MARKER) for line in content.splitlines()\n+    )\n+\n+\n if TYPE_CHECKING:\n     from pathlib import Path\n \n@@ -221,6 +234,21 @@ class FileChangeCoordinator:\n             )\n             return FileChangeResult(handled=False)\n \n+        # Don't reload a file with unresolved merge conflicts: the markers\n+        # would be parsed as unparsable cells, clobbering the notebook while\n+        # the user is resolving the conflict.\n+        try:\n+            content = session.app_file_manager.read_file()\n+        except Exception as e:\n+            LOGGER.debug(f\"Error reading file to check for conflicts: {e}\")\n+        else:\n+            if _has_merge_conflict_markers(content):\n+                LOGGER.info(\n+                    f\"File {file_path} has merge conflict markers, \"\n+                    \"skipping reload\"\n+                )\n+                return FileChangeResult(handled=False)\n+\n         # Reload the file manager to get the latest code. ``reload``\n         # mutates the existing document in place via ``apply()`` and\n         # returns the stamped transaction, so we just relay it.\ndiff --git a/tests/_session/test_file_change_handler.py b/tests/_session/test_file_change_handler.py\nindex 1caec18..823bd0b 100644\n--- a/tests/_session/test_file_change_handler.py\n+++ b/tests/_session/test_file_change_handler.py\n@@ -744,6 +744,41 @@ async def test_file_change_coordinator_handles_syntax_errors(\n     assert result.error is None\n \n \n+async def test_file_change_coordinator_skips_merge_conflict_markers(\n+    tmp_path: Path, mock_session: MagicMock\n+) -> None:\n+    \"\"\"A file with unresolved merge conflict markers should not be reloaded.\"\"\"\n+    test_file = tmp_path / \"test.py\"\n+    test_file.write_text(SINGLE_CELL_NOTEBOOK)\n+    mock_session.app_file_manager = AppFileManager(filename=str(test_file))\n+\n+    strategy = MagicMock()\n+    coordinator = FileChangeCoordinator(strategy)\n+\n+    test_file.write_text(\n+        dedent(\n+            \"\"\"\\\n+            import marimo\n+            app = marimo.App()\n+\n+            @app.cell\n+            def cell1():\n+            <<<<<<< HEAD\n+                x = 1\n+            =======\n+                x = 2\n+            >>>>>>> branch\n+                return x\n+            \"\"\"\n+        )\n+    )\n+\n+    result = await coordinator.handle_change(test_file, mock_session)\n+\n+    assert not result.handled\n+    strategy.handle_reload.assert_not_called()\n+\n+\n async def test_file_change_coordinator_path_mismatch(\n     tmp_path: Path, mock_session: MagicMock\n ) -> None:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 39,
+    "input_tokens": 1011715,
+    "output_tokens": 8243,
+    "cost_usd": 0.04758792500000001,
+    "seconds": 698.613598625001
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

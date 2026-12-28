@@ -1,0 +1,23 @@
+{
+  "case": "raullenchai__Rapid-MLX-426",
+  "system": "redtogreen",
+  "outcome": "fixed",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_tool_parsers.py b/tests/test_tool_parsers.py\nindex c332b63..16bf506 100644\n--- a/tests/test_tool_parsers.py\n+++ b/tests/test_tool_parsers.py\n@@ -1001,6 +1001,47 @@ class TestQwen3CoderParser:\n         assert result.tool_calls[0][\"name\"] == \"read_file\"\n         assert result.tool_calls[1][\"name\"] == \"write_file\"\n \n+    def test_qwen3_coder_streaming_recovers_xml_split_across_chunks(self):\n+        \"\"\"Streaming must recover XML tool calls even when tags are split.\"\"\"\n+        from vllm_mlx.tool_parsers.qwen3coder_tool_parser import (\n+            Qwen3CoderToolParser,\n+        )\n+\n+        parser = Qwen3CoderToolParser()\n+        text = (\n+            \"<tool_call>\\n\"\n+            \"<function=read_file>\\n\"\n+            \"<parameter=path>/src/main.py</parameter>\\n\"\n+            \"</function>\\n\"\n+            \"</tool_call>\\n\"\n+            \"<tool_call>\\n\"\n+            \"<function=list_files>\\n\"\n+            \"<parameter=directory>/src</parameter>\\n\"\n+            \"</function>\\n\"\n+            \"</tool_call>\"\n+        )\n+\n+        previous = \"\"\n+        streamed_calls = []\n+        for i in range(0, len(text), 5):\n+            delta = text[i : i + 5]\n+            current = previous + delta\n+            result = parser.extract_tool_calls_streaming(\n+                previous, current, delta\n+            )\n+            if result and result.get(\"tool_calls\"):\n+                streamed_calls.extend(\n+                    call\n+                    for call in result[\"tool_calls\"]\n+                    if call.get(\"function\", {}).get(\"name\")\n+                )\n+            previous = current\n+\n+        assert [call[\"function\"][\"name\"] for call in streamed_calls] == [\n+            \"read_file\",\n+            \"list_files\",\n+        ]\n+\n     def test_qwen3_coder_multiple_tool_calls(self):\n         \"\"\"Test multiple Nemotron XML tool calls (multi-tool scenario).\"\"\"\n         parser = HermesToolParser()\ndiff --git a/vllm_mlx/tool_parsers/qwen3coder_tool_parser.py b/vllm_mlx/tool_parsers/qwen3coder_tool_parser.py\nindex 378c948..7f7a565 100644\n--- a/vllm_mlx/tool_parsers/qwen3coder_tool_parser.py\n+++ b/vllm_mlx/tool_parsers/qwen3coder_tool_parser.py\n@@ -281,7 +281,7 @@ class Qwen3CoderToolParser(ToolParser):\n             if (\n                 self.tool_call_start_token_id is not None\n                 and self.tool_call_start_token_id in delta_token_ids\n-            ) or self.tool_call_start_token in delta_text:\n+            ) or self.tool_call_start_token in current_text:\n                 self.is_tool_call_started = True\n                 if self.tool_call_start_token in delta_text:\n                     content_before = delta_text[\ndiff --git a/vllm_mlx/tool_parsers/seed_oss_tool_parser.py b/vllm_mlx/tool_parsers/seed_oss_tool_parser.py\nindex 422c7b6..eb5fa9c 100644\n--- a/vllm_mlx/tool_parsers/seed_oss_tool_parser.py\n+++ b/vllm_mlx/tool_parsers/seed_oss_tool_parser.py\n@@ -314,7 +314,7 @@ class SeedOssToolParser(ToolParser):\n                     self.think_end_token_id is not None\n                     and self.think_end_token_id in delta_token_ids\n                 )\n-                or self.think_end_token in delta_text\n+                or self.think_end_token in current_text\n             ):\n                 self.is_thinking_end = True\n \n@@ -326,7 +326,7 @@ class SeedOssToolParser(ToolParser):\n             if (\n                 self.tool_call_start_token_id is not None\n                 and self.tool_call_start_token_id in delta_token_ids\n-            ) or self.tool_call_start_token in delta_text:\n+            ) or self.tool_call_start_token in current_text:\n                 self.is_tool_call_started = True\n                 if self.tool_call_start_token in delta_text:\n                     content_before = delta_text[\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 96,
+    "input_tokens": 2038976,
+    "output_tokens": 21537,
+    "cost_usd": 0.09713817,
+    "seconds": 433.3370365409646
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

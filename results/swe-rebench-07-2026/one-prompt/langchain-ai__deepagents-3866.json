@@ -1,0 +1,23 @@
+{
+  "case": "langchain-ai__deepagents-3866",
+  "system": "one-prompt",
+  "outcome": "The sync glob timeout currently uses a per-call `ThreadPoolExecutor` in a `with` block. When `future.result(timeout=...)` times out, leaving the `with` block calls `shutdown(wait=True)`, which joins the still-running glob thread and defeats the timeout. Replace the per-call executor with a shared executor wrapped in `contextlib.nullcontext`, so the timeout returns immediately and the executor is reused across calls.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/deepagents/deepagents/middleware/filesystem.py b/libs/deepagents/deepagents/middleware/filesystem.py\nindex 7038675..8a89733 100644\n--- a/libs/deepagents/deepagents/middleware/filesystem.py\n+++ b/libs/deepagents/deepagents/middleware/filesystem.py\n@@ -3,6 +3,7 @@\n \n import asyncio\n import concurrent.futures\n+import contextlib\n import contextvars\n import mimetypes\n import uuid\n@@ -70,6 +71,14 @@ from deepagents.middleware._utils import append_to_system_message\n \n _FS_WCMATCH_FLAGS = wcglob.BRACE | wcglob.GLOBSTAR\n \n+_GLOB_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=4)\n+\"\"\"Shared executor for synchronous glob calls.\n+\n+A timed-out glob cannot be cancelled, so this executor is intentionally not\n+shut down when the timeout fires. Reusing one pool also avoids per-call\n+thread-creation overhead.\n+\"\"\"\n+\n FilesystemOperation = Literal[\"read\", \"write\"]\n \n _DEFAULT_FS_TOOL_OPS: dict[str, FilesystemOperation] = {\n@@ -1269,7 +1278,7 @@ class FilesystemMiddleware(AgentMiddleware[FilesystemState, ContextT, ResponseT]\n                 )\n             backend_path = permission_path if path is not None else None\n             ctx = contextvars.copy_context()\n-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:\n+            with contextlib.nullcontext(_GLOB_EXECUTOR) as executor:\n                 future = executor.submit(lambda: ctx.run(resolved_backend.glob, pattern, path=backend_path))\n                 try:\n                     glob_result = future.result(timeout=GLOB_TIMEOUT)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 23836,
+    "output_tokens": 6569,
+    "cost_usd": 0.00271487,
+    "seconds": 47.030829208000796
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

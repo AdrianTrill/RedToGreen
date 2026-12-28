@@ -1,0 +1,15 @@
+{
+  "case": "pydantic__pydantic-ai-5842",
+  "system": "one-prompt",
+  "outcome": "The model gave no usable answer.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 50524,
+    "output_tokens": 128000,
+    "cost_usd": 0.034273580000000005,
+    "seconds": 668.0886818330036
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

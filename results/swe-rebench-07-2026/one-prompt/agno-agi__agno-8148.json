@@ -1,0 +1,15 @@
+{
+  "case": "agno-agi__agno-8148",
+  "system": "one-prompt",
+  "outcome": "When a team continues a paused run and routes requirements to member agents/teams, the member's `acontinue_run` was invoked without the team's `run_context`. As a result, the member built a fresh run context that lacked the team's `session_state` and `dependencies`, so tools reading `run_context.session_state[\"user_token\"]` (or `dependencies`) saw `None`. Forwarding the team's `run_context` to the member continuation restores those values.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 14508,
+    "output_tokens": 12834,
+    "cost_usd": 0.0038613600000000003,
+    "seconds": 105.80418416700559
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

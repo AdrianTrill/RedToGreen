@@ -1,0 +1,23 @@
+{
+  "case": "verl-project__verl-6506",
+  "system": "one-prompt",
+  "outcome": "`preprocess_bshd_engine` assumes a 2D nested tensor `[b, length]`, but the OPD distillation loss passes a 3D nested tensor `[b, length, topk]` (teacher top-k log-probs/ids). This causes shape errors. Generalize the function to preserve trailing dimensions (e.g. `topk`) so it works for both 2D and 3D inputs, while keeping 2D behavior identical.",
+  "tries": [
+    {
+      "patch": "diff --git a/verl/models/mcore/util.py b/verl/models/mcore/util.py\nindex 85eb50f..e9f7df6 100644\n--- a/verl/models/mcore/util.py\n+++ b/verl/models/mcore/util.py\n@@ -597,8 +597,13 @@ def preprocess_bshd_engine(\n         max_seqlen = ((max_seqlen + fp8_seq_align - 1) // fp8_seq_align) * fp8_seq_align\n \n     local_max_seqlen = max_seqlen // cp_size if cp_size > 1 else max_seqlen\n+    # Preserve any trailing dimensions (e.g. top-k for distillation targets) so this\n+    # function works for both [b, length] and [b, length, ...] nested tensors.\n+    trailing_shape = input_ids.shape[2:]\n     attention_mask = torch.zeros(batch_size, local_max_seqlen, dtype=torch.bool, device=input_ids.device)\n-    input_ids_bshd = torch.zeros(batch_size, local_max_seqlen, dtype=input_ids.dtype, device=input_ids.device)\n+    input_ids_bshd = torch.zeros(\n+        batch_size, local_max_seqlen, *trailing_shape, dtype=input_ids.dtype, device=input_ids.device\n+    )\n     seqlens_in_batch_cpu: list[int] = seqlens_in_batch.tolist()\n     for i in range(batch_size):\n         seqlen_i = int(seqlens_in_batch_cpu[i])\n@@ -609,7 +614,7 @@ def preprocess_bshd_engine(\n \n         seq = input_ids[i]\n         if seqlen_i < max_seqlen:\n-            seq_padded = torch.zeros(max_seqlen, dtype=seq.dtype, device=seq.device)\n+            seq_padded = torch.zeros(max_seqlen, *trailing_shape, dtype=seq.dtype, device=seq.device)\n             seq_padded[:seqlen_i] = seq\n             seq = seq_padded\n \n@@ -639,7 +644,7 @@ def preprocess_bshd_engine(\n \n     if cp_size <= 1:\n         position_ids = torch.arange(local_max_seqlen, dtype=torch.long, device=input_ids.device)\n-        position_ids = position_ids.unsqueeze(0).expand_as(input_ids_bshd)\n+        position_ids = position_ids.unsqueeze(0).expand(batch_size, -1)\n     else:\n         chunk_len = max_seqlen // (2 * cp_size)\n         first_pos = torch.arange(\n@@ -651,7 +656,7 @@ def preprocess_bshd_engine(\n             dtype=torch.long,\n             device=input_ids.device,\n         )\n-        position_ids = torch.cat((first_pos, second_pos), dim=0).unsqueeze(0).expand_as(input_ids_bshd)\n+        position_ids = torch.cat((first_pos, second_pos), dim=0).unsqueeze(0).expand(batch_size, -1)\n     if need_roll and cp_size <= 1:\n         input_ids_bshd = torch.roll(input_ids_bshd, shifts=-1, dims=1)\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 24223,
+    "output_tokens": 5596,
+    "cost_usd": 0.0024890349999999997,
+    "seconds": 30.88557120799669
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

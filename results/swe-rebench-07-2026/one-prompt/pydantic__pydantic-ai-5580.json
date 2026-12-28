@@ -1,0 +1,15 @@
+{
+  "case": "pydantic__pydantic-ai-5580",
+  "system": "one-prompt",
+  "outcome": "Stop Bedrock from auto-promoting `strict=None` tool definitions to `strict=True`. This preserves explicit `strict=True`/`strict=False` behavior while avoiding Bedrock's 20-strict-tool limit for callers that did not opt in.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 25093,
+    "output_tokens": 7165,
+    "cost_usd": 0.002920435,
+    "seconds": 57.42349158399156
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

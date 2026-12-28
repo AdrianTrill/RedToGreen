@@ -1,0 +1,23 @@
+{
+  "case": "harbor-framework__harbor-1764",
+  "system": "one-prompt",
+  "outcome": "Add opt-in OAuth credential injection to the gemini-cli agent, mirroring the codex auth.json flow. This adds a `_resolve_oauth_creds_path()` helper (honoring `GEMINI_OAUTH_CREDS_PATH` / `GEMINI_FORCE_OAUTH`, including `extra_env`) and wires it into `run()` to upload the creds, chown them, and copy them to `~/.gemini/oauth_creds.json`. Default behavior is unchanged (returns None when no env vars are set).",
+  "tries": [
+    {
+      "patch": "diff --git a/src/harbor/agents/installed/gemini_cli.py b/src/harbor/agents/installed/gemini_cli.py\nindex 5af86af..6d8dcbe 100644\n--- a/src/harbor/agents/installed/gemini_cli.py\n+++ b/src/harbor/agents/installed/gemini_cli.py\n@@ -33,6 +33,52 @@ _FLASH_ONLY_REASONING_EFFORTS = frozenset((\"minimal\", \"medium\"))\n \n \n class GeminiCli(BaseInstalledAgent):\n+    def _resolve_oauth_creds_path(self):\n+        \"\"\"Resolve the OAuth credentials file to inject, if any.\n+\n+        Mirrors the codex auth.json flow. Returns ``None`` by default so\n+        behavior is fully backward-compatible; opt in via\n+        ``GEMINI_OAUTH_CREDS_PATH`` (explicit file) or ``GEMINI_FORCE_OAUTH``\n+        (use ``~/.gemini/oauth_creds.json``).\n+        \"\"\"\n+        import os\n+        from pathlib import Path\n+\n+        extra_env = (\n+            getattr(self, \"_extra_env\", None)\n+            or getattr(self, \"extra_env\", None)\n+            or {}\n+        )\n+\n+        explicit = extra_env.get(\"GEMINI_OAUTH_CREDS_PATH\") or os.environ.get(\n+            \"GEMINI_OAUTH_CREDS_PATH\"\n+        )\n+        if explicit:\n+            path = Path(explicit).expanduser()\n+            if not path.is_file():\n+                raise ValueError(\n+                    f\"GEMINI_OAUTH_CREDS_PATH points to a non-existent file: {path}\"\n+                )\n+            return path\n+\n+        force = extra_env.get(\"GEMINI_FORCE_OAUTH\") or os.environ.get(\n+            \"GEMINI_FORCE_OAUTH\"\n+        )\n+        if force is None:\n+            return None\n+\n+        normalized = force.strip().lower()\n+        if normalized in (\"1\", \"true\", \"yes\"):\n+            path = Path.home() / \".gemini\" / \"oauth_creds.json\"\n+            if not path.is_file():\n+                raise ValueError(\n+                    f\"GEMINI_FORCE_OAUTH is set but {path} does not exist\"\n+                )\n+            return path\n+        if normalized in (\"0\", \"false\", \"no\"):\n+            return None\n+        raise ValueError(f\"cannot parse GEMINI_FORCE_OAUTH value: {force!r}\")\n+\n     \"\"\"\n     The Gemini CLI agent uses Google's Gemini CLI tool to solve tasks.\n     \"\"\"\n@@ -652,6 +698,27 @@ class GeminiCli(BaseInstalledAgent):\n         environment: BaseEnvironment,\n         context: AgentContext,\n     ) -> None:\n+        oauth_creds_path = self._resolve_oauth_creds_path()\n+        if oauth_creds_path is not None:\n+            await environment.upload_file(\n+                oauth_creds_path, \"/tmp/gemini-secrets/oauth_creds.json\"\n+            )\n+            if environment.default_user:\n+                await environment.exec(\n+                    command=(\n+                        f\"chown {environment.default_user} \"\n+                        \"/tmp/gemini-secrets/oauth_creds.json\"\n+                    ),\n+                    user=\"root\",\n+                )\n+            await environment.exec(\n+                command=(\n+                    \"mkdir -p ~/.gemini && \"\n+                    \"cp /tmp/gemini-secrets/oauth_creds.json \"\n+                    \"~/.gemini/oauth_creds.json\"\n+                ),\n+            )\n+\n         escaped_instruction = shlex.quote(instruction)\n \n         if not self.model_name or \"/\" not in self.model_name:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 23245,
+    "output_tokens": 24794,
+    "cost_usd": 0.007244525,
+    "seconds": 166.2343934160017
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

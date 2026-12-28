@@ -1,0 +1,23 @@
+{
+  "case": "marimo-team__marimo-9766",
+  "system": "redtogreen",
+  "outcome": "fixed",
+  "tries": [
+    {
+      "patch": "diff --git a/marimo/_runtime/patches.py b/marimo/_runtime/patches.py\nindex 23eeda3..32c011f 100644\n--- a/marimo/_runtime/patches.py\n+++ b/marimo/_runtime/patches.py\n@@ -14,7 +14,7 @@ from marimo._dependencies.dependencies import DependencyManager\n from marimo._runtime import marimo_browser, marimo_pdb\n \n if TYPE_CHECKING:\n-    from collections.abc import Callable, Iterator\n+    from collections.abc import Callable, Generator\n \n     from jedi.inference.base_value import (  # type: ignore[import-untyped]\n         ValueSet,\n@@ -196,8 +196,10 @@ def create_main_module(\n \n     if input_override is not None:\n         _module.__dict__.setdefault(\"input\", input_override)\n-    if print_override is not None:\n-        _module.__dict__.setdefault(\"print\", print_override)\n+    # print is installed lazily by mo.Thread (see marimo._runtime.threads).\n+    # Notebooks that never use mo.Thread keep the builtin print, which Numba\n+    # requires in order to compile functions that call print.\n+    del print_override\n \n     if file is not None:\n         _module.__dict__.setdefault(\"__file__\", file)\n@@ -244,7 +246,7 @@ def patch_main_module(\n @contextlib.contextmanager\n def patch_main_module_context(\n     module: types.ModuleType,\n-) -> Iterator[types.ModuleType]:\n+) -> Generator[types.ModuleType, None, None]:\n     main = sys.modules[\"__main__\"]\n     try:\n         sys.modules[\"__main__\"] = module\ndiff --git a/marimo/_runtime/threads.py b/marimo/_runtime/threads.py\nindex 62a991e..1122d2f 100644\n--- a/marimo/_runtime/threads.py\n+++ b/marimo/_runtime/threads.py\n@@ -149,6 +149,14 @@ class Thread(threading.Thread):\n             except RuntimeError:\n                 pass\n \n+            # Install the print override lazily, only once a marimo thread\n+            # actually runs. Notebooks that never use mo.Thread keep the\n+            # builtin print, which Numba requires to compile functions that\n+            # call print.\n+            from marimo._messaging.print_override import print_override\n+\n+            self._marimo_ctx.globals.setdefault(\"print\", print_override)\n+\n         output = CellOutputList()\n         if self._marimo_ctx is not None:\n             if (exec_ctx := self._marimo_ctx.execution_context) is not None:\ndiff --git a/tests/_runtime/test_threads.py b/tests/_runtime/test_threads.py\nindex c6c3007..74ac0f1 100644\n--- a/tests/_runtime/test_threads.py\n+++ b/tests/_runtime/test_threads.py\n@@ -8,6 +8,29 @@ from tests._messaging.mocks import MockStream\n from tests.conftest import ExecReqProvider\n \n \n+async def test_print_is_builtin_without_threads(\n+    k: Kernel, exec_req: ExecReqProvider\n+) -> None:\n+    \"\"\"Notebooks that don't use mo.Thread must keep the builtin print.\n+\n+    Numba resolves `print` at compile time and requires it to be the builtin\n+    function, so marimo must not shadow it unless thread routing is needed.\n+    \"\"\"\n+    await k.run(\n+        [\n+            exec_req.get(\n+                \"\"\"\n+                import builtins\n+                print_is_builtin = print is builtins.print\n+                \"\"\"\n+            ),\n+        ]\n+    )\n+\n+    assert not k.errors\n+    assert k.globals[\"print_is_builtin\"]\n+\n+\n # Doesn't work with strict kernel ...\n async def test_thread_set_global(k: Kernel, exec_req: ExecReqProvider) -> None:\n     \"\"\"Test that a thread starts and runs.\"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 74,
+    "input_tokens": 3174578,
+    "output_tokens": 29963,
+    "cost_usd": 0.15034676,
+    "seconds": 576.471965167002
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

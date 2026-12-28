@@ -1,0 +1,15 @@
+{
+  "case": "open-jarvis__OpenJarvis-465",
+  "system": "one-prompt",
+  "outcome": "The traceback is caused by rich interpreting markup-like characters inside the exception message. Escape the exception text before embedding it in a rich markup string so `jarvis agents list` prints the error instead of crashing with MarkupError.",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 23607,
+    "output_tokens": 723,
+    "cost_usd": 0.001243065,
+    "seconds": 6.829502167005558
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

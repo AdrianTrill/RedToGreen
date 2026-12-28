@@ -1,0 +1,15 @@
+{
+  "case": "pydantic__pydantic-ai-5842",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: It reached the cap of 100 model calls.",
+  "tries": [],
+  "spent": {
+    "model_calls": 100,
+    "input_tokens": 2286178,
+    "output_tokens": 25085,
+    "cost_usd": 0.10914926,
+    "seconds": 299.92319920801674
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

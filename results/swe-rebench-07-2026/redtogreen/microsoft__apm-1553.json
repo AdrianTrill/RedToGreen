@@ -1,0 +1,23 @@
+{
+  "case": "microsoft__apm-1553",
+  "system": "redtogreen",
+  "outcome": "fixed",
+  "tries": [
+    {
+      "patch": "diff --git a/src/apm_cli/deps/github_downloader.py b/src/apm_cli/deps/github_downloader.py\nindex 65131a9..04834e4 100644\n--- a/src/apm_cli/deps/github_downloader.py\n+++ b/src/apm_cli/deps/github_downloader.py\n@@ -911,7 +911,13 @@ class GitHubPackageDownloader:\n \n         # Download the file content\n         try:\n-            file_content = self.download_raw_file(dep_ref, dep_ref.virtual_path, ref)\n+            # Download at the resolved commit when we have one so the bytes\n+            # match the commit recorded in the lockfile.  Fetching from the\n+            # branch head here made a later install (which replays the pinned\n+            # commit) see different content and fail the hash check.\n+            file_content = self.download_raw_file(\n+                dep_ref, dep_ref.virtual_path, resolved_commit or ref\n+            )\n         except RuntimeError as e:\n             raise RuntimeError(f\"Failed to download virtual package: {e}\") from e\n \ndiff --git a/tests/test_virtual_file_package_commit_pinning.py b/tests/test_virtual_file_package_commit_pinning.py\nnew file mode 100644\nindex 0000000..4556b4d\n--- /dev/null\n+++ b/tests/test_virtual_file_package_commit_pinning.py\n@@ -0,0 +1,64 @@\n+\"\"\"Virtual file packages must be downloaded at the commit recorded in the lockfile.\n+\n+Regression test for the second `apm install` failing with a content hash\n+mismatch: the first install resolved a commit SHA for the lockfile but fetched\n+the file from the branch head, so a later install fetched the pinned commit and\n+saw different bytes.\n+\"\"\"\n+\n+from unittest.mock import patch\n+\n+import src.apm_cli.deps.github_downloader as gd\n+from src.apm_cli.models.apm_package import DependencyReference\n+\n+SHA = \"d479f42e\" + \"0\" * 32\n+BRANCH_CONTENT = \"# Testing\\n\\ncontent from the branch head\\n\"\n+PINNED_CONTENT = \"# Testing\\n\\ncontent at the resolved commit\\n\"\n+\n+\n+class _Resp:\n+    def __init__(self, text, status_code=200):\n+        self.text = text\n+        self.content = text.encode()\n+        self.status_code = status_code\n+        self.headers = {}\n+\n+    def raise_for_status(self):\n+        if self.status_code >= 400:\n+            raise RuntimeError(f\"HTTP {self.status_code}\")\n+\n+    def json(self):\n+        return {}\n+\n+\n+def _fake_get(url, *args, **kwargs):\n+    headers = kwargs.get(\"headers\") or {}\n+    accept = headers.get(\"Accept\", \"\") if isinstance(headers, dict) else \"\"\n+    if \"application/vnd.github.sha\" in accept:\n+        return _Resp(SHA)\n+    if SHA in str(url):\n+        return _Resp(PINNED_CONTENT)\n+    return _Resp(BRANCH_CONTENT)\n+\n+\n+def _downloader_class():\n+    for name in dir(gd):\n+        obj = getattr(gd, name)\n+        if isinstance(obj, type) and hasattr(obj, \"download_virtual_file_package\"):\n+            return obj\n+    raise AssertionError(\"downloader class not found\")\n+\n+\n+def test_virtual_file_download_uses_resolved_commit(tmp_path):\n+    downloader = _downloader_class()()\n+    dep_ref = DependencyReference.parse(\"owner/repo/.apm/instructions/testing.instructions.md\")\n+    target = tmp_path / \"pkg\"\n+\n+    with (\n+        patch(\"requests.get\", side_effect=_fake_get),\n+        patch(\"requests.Session.get\", side_effect=_fake_get),\n+    ):\n+        downloader.download_virtual_file_package(dep_ref, target)\n+\n+    downloaded = target / \".apm\" / \"instructions\" / \"testing.instructions.md\"\n+    assert downloaded.read_text() == PINNED_CONTENT\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 98,
+    "input_tokens": 5058917,
+    "output_tokens": 103425,
+    "cost_usd": 0.25350751499999996,
+    "seconds": 1129.7385171259812
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

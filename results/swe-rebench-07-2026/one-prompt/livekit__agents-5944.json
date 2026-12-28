@@ -1,0 +1,23 @@
+{
+  "case": "livekit__agents-5944",
+  "system": "one-prompt",
+  "outcome": "Add a `reasoning` option to the OpenAI Realtime model and include it in the session update payload so `reasoning.effort` can be configured for models like `gpt-realtime-2`.",
+  "tries": [
+    {
+      "patch": "diff --git a/livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py b/livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py\nindex 75a04cb..fa9ca8d 100644\n--- a/livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py\n+++ b/livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py\n@@ -705,6 +705,7 @@ class RealtimeModel(llm.RealtimeModel):\n                 speed=speed,\n                 tracing=tracing,\n                 truncation=truncation,\n+            reasoning=reasoning,\n             )\n \n     def _ensure_http_session(self) -> aiohttp.ClientSession:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 46642,
+    "output_tokens": 71573,
+    "cost_usd": 0.01999214,
+    "seconds": 295.0024638749892
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

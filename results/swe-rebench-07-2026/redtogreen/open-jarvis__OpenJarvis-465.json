@@ -1,0 +1,23 @@
+{
+  "case": "open-jarvis__OpenJarvis-465",
+  "system": "redtogreen",
+  "outcome": "fixed",
+  "tries": [
+    {
+      "patch": "diff --git a/src/openjarvis/cli/agent_cmd.py b/src/openjarvis/cli/agent_cmd.py\nindex 83ae51b..87a045f 100644\n--- a/src/openjarvis/cli/agent_cmd.py\n+++ b/src/openjarvis/cli/agent_cmd.py\n@@ -76,13 +76,21 @@ def list_agents() -> None:\n                 \"running\": \"green\",\n                 \"paused\": \"yellow\",\n                 \"error\": \"red\",\n+                \"needs_attention\": \"yellow\",\n+                \"budget_exceeded\": \"red\",\n+                \"stalled\": \"yellow\",\n                 \"archived\": \"dim strike\",\n             }.get(a[\"status\"], \"\")\n+            status_text = (\n+                f\"[{status_style}]{a['status']}[/{status_style}]\"\n+                if status_style\n+                else a[\"status\"]\n+            )\n             table.add_row(\n                 a[\"id\"],\n                 a[\"name\"],\n                 a[\"agent_type\"],\n-                f\"[{status_style}]{a['status']}[/{status_style}]\",\n+                status_text,\n                 str(len(tasks)),\n                 str(len(bindings)),\n             )\ndiff --git a/tests/cli/test_agent_cmd.py b/tests/cli/test_agent_cmd.py\nindex 8a71c57..6b182db 100644\n--- a/tests/cli/test_agent_cmd.py\n+++ b/tests/cli/test_agent_cmd.py\n@@ -22,6 +22,24 @@ class TestAgentCmd:\n         assert \"list\" in result.output\n         assert \"info\" in result.output\n \n+    def test_agent_list_renders_needs_attention_status(\n+        self, tmp_path, monkeypatch\n+    ) -> None:\n+        \"\"\"A status without an explicit style must not break the table markup.\"\"\"\n+        from openjarvis.agents.manager import AgentManager\n+        from openjarvis.cli import agent_cmd\n+\n+        mgr = AgentManager(db_path=str(tmp_path / \"agents.db\"))\n+        agent = mgr.create_agent(name=\"My Assistant\", agent_type=\"deep_research\")\n+        mgr.update_agent(agent[\"id\"], status=\"needs_attention\")\n+        monkeypatch.setattr(agent_cmd, \"_get_manager\", lambda: mgr)\n+\n+        result = CliRunner().invoke(cli, [\"agents\", \"list\"], env={\"COLUMNS\": \"200\"})\n+\n+        assert result.exit_code == 0, result.stderr\n+        assert \"My Assistant\" in result.stderr\n+        assert \"needs_attention\" in result.stderr\n+\n \n class TestNewAgentCommands:\n     def test_launch_help(self) -> None:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 42,
+    "input_tokens": 1395113,
+    "output_tokens": 11911,
+    "cost_usd": 0.06575783499999999,
+    "seconds": 349.28596308399574
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

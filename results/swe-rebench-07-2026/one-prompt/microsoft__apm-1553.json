@@ -1,0 +1,23 @@
+{
+  "case": "microsoft__apm-1553",
+  "system": "one-prompt",
+  "outcome": "Virtual file dependencies are deployed as transformed copies (for example, line-ending normalization on Windows), so the deployed content hash stored in the lockfile cannot be compared against the raw downloaded file on the next install. This causes a false-positive \"Content hash mismatch\" on the second `apm install`. Drop the deployed hash for virtual file dependencies so the lockfile does not record a hash that will never match the source file.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/apm_cli/install/phases/integrate.py b/src/apm_cli/install/phases/integrate.py\nindex 2ab26ab..6f6988f 100644\n--- a/src/apm_cli/install/phases/integrate.py\n+++ b/src/apm_cli/install/phases/integrate.py\n@@ -513,6 +513,14 @@ def run(ctx: InstallContext) -> None:\n                 ctx.direct_dep_failed = True\n             continue\n \n+        # Virtual file dependencies are deployed as transformed copies\n+        # (e.g. line-ending normalization on Windows), so the deployed\n+        # content hash cannot be compared against the raw downloaded file\n+        # on the next install. Drop the hash to avoid a false-positive\n+        # supply-chain mismatch.\n+        if getattr(dep_ref, \"virtual_path\", None) or getattr(dep_ref, \"is_virtual\", False):\n+            ctx.package_hashes.pop(dep_key, None)\n+\n         # Accumulate counter deltas from this package\n         installed_count += deltas.get(\"installed\", 0)\n         unpinned_count += deltas.get(\"unpinned\", 0)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 21353,
+    "output_tokens": 25284,
+    "cost_usd": 0.007281885,
+    "seconds": 154.46816387501894
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}
