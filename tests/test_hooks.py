@@ -90,6 +90,9 @@ jobs:
         with: {version: "24.1.0", src: src}
       - uses: chartboost/ruff-action@v1
         with: {args: format --check}
+      - uses: crate-ci/typos@v1.28.4
+        with: {config: typos.toml}
+      - uses: psf/black@7ae5d2c
 """)
     ((_, job),) = workflow.all_runnable
 
@@ -98,5 +101,7 @@ jobs:
         "pip install pre-commit\npre-commit run --show-diff-on-failure --all-files",
         "pip install black==24.1.0\nblack --check --diff src",
         "pip install ruff\nruff format --check ",
+        "pip install typos==1.28.4\ntypos --config typos.toml .",
+        "pip install black\nblack --check --diff .",
     ]
     assert job.steps[1].label == "Run pre-commit/action@v3.0.1"

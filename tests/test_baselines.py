@@ -49,6 +49,7 @@ class TestBaselines:
             ("poetry run black \\\n  --check .", ["poetry run black    ."]),
             ("pip install black\npytest\nmypy .", []),
             ("pre-commit run --all-files", ["pre-commit run --all-files"]),
+            ("pip install typos\ntypos .", ["typos . --write-changes"]),
         ],
     )
     def test_checks_become_fixes(self, script: str, expected: list[str]) -> None:
@@ -76,6 +77,7 @@ class TestBaselines:
                 id="the same step installs it",
             ),
             pytest.param("echo tidy >> README.md", ["+tidy"], id="the step fixes files itself"),
+            pytest.param("black --check .", STYLE_FIXES[1:], id="nothing installs the tool"),
         ],
     )
     def test_formatters_fix_style_without_a_model(
@@ -100,6 +102,18 @@ class TestBaselines:
         assert all(change in patch for change in expected)
         assert ".github/workflows" not in patch
         assert spent.model_calls == 0
+
+    @pytest.mark.docker
+    @pytest.mark.usefixtures("local")
+    def test_formatters_run_even_if_the_failed_step_is_unknown(
+        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        repo, _ = prepare(case_of(demo_repo, "lint", "lint", "ruff check ."), tmp_path)
+        services = _services(tmp_path, ScriptedModel(answers=[]), DockerSandboxes(docker_client))
+
+        patch, _ = run_formatters(services, repo, [], Limits())
+
+        assert all(change in patch for change in STYLE_FIXES)
 
     @pytest.mark.usefixtures("local")
     def test_one_prompt_sees_the_files_in_the_log(self, demo_repo: Path, tmp_path: Path) -> None:
