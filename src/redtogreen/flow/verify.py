@@ -7,7 +7,7 @@ from redtogreen.checks.models import Rejection, Rule
 from redtogreen.checks.patch import check_patch
 from redtogreen.checks.results import any_ran, broken_tests, missing_tests, reject_tests
 from redtogreen.flow.hooks import with_hooks
-from redtogreen.flow.job import StepRun, run_step
+from redtogreen.flow.job import StepRun, error_lines, run_step
 from redtogreen.flow.reproduce import run_until
 from redtogreen.flow.state import Problem, Suite, Verification
 from redtogreen.github.workflow import RunnableJob
@@ -87,7 +87,7 @@ def _judge_job(
     before = problem.reproduction
     known_failures = before.failed_tests if before else set()
     not_fixed = check.shows(known_failures)
-    if excused and before and not known_failures and check.fails_differently_from(before.example):
+    if excused and not known_failures and _ci_errors_are_gone(problem, check):
         not_fixed = False
     tests = ", ".join(check.not_fixed(known_failures)[:MAX_NAMES])
     name = f"{problem.job.id}: {problem.step.label}" + (f" ({tests})" if tests else "")
@@ -98,6 +98,19 @@ def _judge_job(
             for run in broken
         ),
     ]
+
+
+def _ci_errors_are_gone(problem: Problem, check: StepRun) -> bool:
+    """Compare the errors that both CI and the sandbox reported before the patch.
+
+    An error that only the sandbox reported has nothing to do with the failure in CI.
+    """
+    if problem.reproduction is None:
+        return False
+    errors = error_lines(problem.reproduction.example.result.output)
+    if problem.log:
+        errors &= error_lines(problem.log)
+    return bool(errors) and not errors & error_lines(check.result.output)
 
 
 def _broken(problem: Problem, runs: dict[int, StepRun]) -> list[StepRun]:

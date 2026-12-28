@@ -1,7 +1,6 @@
 """Runs the steps of a workflow job in the sandbox and collects the test results."""
 
 import re
-from typing import Self
 
 from pydantic import BaseModel
 
@@ -43,16 +42,11 @@ class StepRun(BaseModel):
         results = self.tests or {}
         return sorted(test for test in failed_tests if _still_fails(test, results))
 
-    def fails_differently_from(self, earlier: Self) -> bool:
-        """Tell whether every error that an earlier run reported is gone."""
-        errors = earlier.errors
-        return bool(errors) and not errors & self.errors
 
-    @property
-    def errors(self) -> set[str]:
-        """The lines that report a problem. Numbers are left out, because they often change."""
-        lines = clean_log(self.result.output).splitlines()
-        return {NUMBER.sub("#", line).strip() for line in lines if ERROR.search(line)}
+def error_lines(output: str) -> set[str]:
+    """Return the lines that report a problem, without their numbers, because those often change."""
+    lines = clean_log(output).splitlines()
+    return {NUMBER.sub("#", line).strip() for line in lines if ERROR.search(line)}
 
 
 def _still_fails(test: str, results: TestResults) -> bool:

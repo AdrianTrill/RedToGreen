@@ -24,6 +24,11 @@ test -e found.txt || { echo "error: found.txt is missing"; exit 1; }
 echo "error: Docker is missing"
 exit 1
 """
+NEEDS_DOCKER_FIRST = """
+echo "error: Docker is missing"
+test -e found.txt || echo "error: found.txt is missing"
+exit 1
+"""
 
 Judge = Callable[..., Verification]
 
@@ -81,7 +86,7 @@ def judge(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Judge
         job = _job("ci", steps)
         step = job.steps[-1]
         before = reproduce(sandboxes, sources, job, step, log)
-        problem = Problem(job=job, step=step, reproduction=before)
+        problem = Problem(job=job, step=step, log=log, reproduction=before)
         known = Suite(job=job, step=step, before=before.example)
         if suite:
             tests = _job("tests", [("Test", suite)])
@@ -140,3 +145,11 @@ def test_sandbox_is_only_an_excuse_once_the_failure_from_ci_is_gone(
     rejected = [Rejection(rule=Rule.NOT_FIXED, detail="ci: Check")]
     assert result.verdict.rejections == ([] if accepted else rejected)
     assert result.still_failing == ["ci: Check"], "a person has to hear about it"
+
+
+def test_error_that_ci_never_reported_does_not_have_to_go_away(judge: Judge) -> None:
+    log = "error: found.txt is missing"
+
+    result = judge([("Check", NEEDS_DOCKER_FIRST)], "found.txt", excuse="No Docker.", log=log)
+
+    assert result.verdict.rejections == []
