@@ -7,6 +7,7 @@ of the steps in the workflow file failed. The command itself always comes from t
 import re
 from difflib import SequenceMatcher
 
+from redtogreen.github.expressions import could_be
 from redtogreen.github.workflow import RunnableJob, RunnableStep
 
 ESCAPE_CODES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
@@ -55,6 +56,7 @@ def _find_step(job: RunnableJob, title: str, part: str) -> RunnableStep | None:
 
     GitHub names a step after its first line, which several steps can share, for example to
     activate an environment. But it also prints the whole script, so the most similar one wins.
+    Some scripts contain values that only CI knows, so they are compared without those.
     """
     printed = part.partition("\nshell: ")[0].splitlines()[1:]
 
@@ -63,4 +65,7 @@ def _find_step(job: RunnableJob, title: str, part: str) -> RunnableStep | None:
         return SequenceMatcher(None, script, printed).ratio()
 
     named = [step for step in job.steps if title in {step.action, step.first_line} - {None, ""}]
+    if not named:
+        script = "\n".join(printed).strip()
+        named = [step for step in [*job.steps, *job.skipped] if could_be(script, step.script)]
     return max(named, key=similarity, default=None)

@@ -9,7 +9,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 from redtogreen.github.actions import as_command
-from redtogreen.github.expressions import Context, fill_in, is_true
+from redtogreen.github.expressions import Context, fill_in, fill_in_script, is_true
 from redtogreen.github.local_actions import ReadFile, unfold
 from redtogreen.github.matrix import Combination, combinations
 from redtogreen.github.step import Step
@@ -47,7 +47,9 @@ class RunnableStep(BaseModel):
     label: str
     """The name GitHub shows."""
     command: str | None
-    """None for an action that can't be translated into a command."""
+    """None if it can't run in the sandbox, as for most actions."""
+    script: str = ""
+    """The command as the workflow file has it, before any value is filled in."""
     action: str | None = None
     env: dict[str, str] = {}
     folder: str = ""
@@ -55,6 +57,11 @@ class RunnableStep(BaseModel):
     @property
     def first_line(self) -> str:
         return (self.command or "").strip().split("\n")[0]
+
+    @property
+    def is_complete(self) -> bool:
+        """Whether the command has all of its values. The output of an earlier step is missing."""
+        return re.search(r"\$\{\{[^}]*\bsteps\.", self.script) is None
 
     @property
     def runs_tests(self) -> bool:
@@ -71,6 +78,8 @@ class RunnableJob(BaseModel):
     runner: str
     """The machine it asks for, such as "ubuntu-latest"."""
     steps: list[RunnableStep]
+    skipped: list[RunnableStep] = []
+    """Steps whose condition isn't true here. It can depend on something that only CI knows."""
 
     @property
     def on_linux(self) -> bool:
@@ -101,17 +110,22 @@ class Workflow(BaseModel):
         folder = job.defaults.get("run", {}).get("working-directory") or self.defaults.get(
             "run", {}
         ).get("working-directory", "")
-        steps = [
-            (number, step, inner)
-            for number, step in enumerate(job.steps)
-            if (inner := _inside(step, context)) is not None
-        ]
+        steps: list[RunnableStep] = []
+        skipped: list[RunnableStep] = []
+        for number, step in enumerate(job.steps):
+            inner = _inside(step, context)
+            runnable = _runnable_step(number, step, inner or context, folder)
+            if inner is not None:
+                steps.append(runnable)
+            else:
+                skipped.append(runnable.model_copy(update={"command": None}))
         return RunnableJob(
             id=job_id,
             name=_shown_name(job_id, job, matrix, context),
             python=_python(job, context),
             runner=_runner(job.runs_on, context),
-            steps=[_runnable_step(number, step, inner, folder) for number, step, inner in steps],
+            steps=steps,
+            skipped=skipped,
         )
 
     @cached_property
@@ -187,7 +201,7 @@ def _runnable_step(number: int, step: Step, context: Context, folder: str) -> Ru
     env = _filled(step.env, context)
     inner = {**context, "env": {**context["env"], **env}}
     if step.run is not None:
-        command: str | None = fill_in(step.run, inner)
+        command: str | None = fill_in_script(step.run, inner)
         shown = (command or "").strip().split("\n")[0]
     else:
         command = as_command(step.uses or "", _filled(step.inputs, inner))
@@ -196,6 +210,7 @@ def _runnable_step(number: int, step: Step, context: Context, folder: str) -> Ru
         number=number,
         label=fill_in(step.name, inner) if step.name else f"Run {shown}",
         command=command,
+        script=step.run or "",
         action=step.uses,
         env=inner["env"],
         folder=fill_in(step.folder or folder, inner),

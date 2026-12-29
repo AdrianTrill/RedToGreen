@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.DOTALL)
+VARIABLE = re.compile(r"\$\{\{\s*env\.(\w+)\s*\}\}")
 TOKEN = re.compile(
     r"\s*(?:(?P<text>'(?:[^']|'')*')|(?P<number>-?\d+(?:\.\d+)?)"
     r"|(?P<operator>\|\||&&|[=!<>]=|[!<>()\[\],])|(?P<name>[A-Za-z_][\w.*-]*))"
@@ -22,6 +23,30 @@ Context = Mapping[str, Value]
 def fill_in(text: str, context: Context) -> str:
     """Replace every `${{ ... }}` in a text by its value."""
     return EXPRESSION.sub(lambda match: _as_text(evaluate(match[1], context)), text)
+
+
+def fill_in_script(text: str, context: Context) -> str:
+    """Fill in a script. Variables that only an earlier step sets are left to the shell."""
+    known = context.get("env", {})
+    return fill_in(
+        VARIABLE.sub(lambda found: found[0] if found[1] in known else f"${{{found[1]}}}", text),
+        context,
+    )
+
+
+def could_be(printed: str, script: str) -> bool:
+    """Tell whether a script can look like this once CI has filled in its values."""
+    first, *others = (part for part in EXPRESSION.split(script.strip())[::2])
+    if not others or not printed.startswith(first):
+        return False
+    *middle, last = others
+    position = len(first)
+    for part in middle:
+        found = printed.find(part, position)
+        if found < 0:
+            return False
+        position = found + len(part)
+    return printed.endswith(last) and len(printed) - len(last) >= position
 
 
 def is_true(condition: str | bool, context: Context) -> bool:

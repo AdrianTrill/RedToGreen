@@ -58,7 +58,7 @@ def test_log_cannot_smuggle_in_a_command() -> None:
 @pytest.mark.parametrize(
     ("before", "expected"),
     [("pre-commit/action@v3", ["Check style"]), ("pip install .", [])],
-    ids=["from inside an action", "with a value that is only known in CI"],
+    ids=["from inside an action", "from nowhere"],
 )
 def test_script_that_is_not_in_the_workflow_is_not_taken_for_an_earlier_step(
     before: str, expected: list[str]
@@ -70,7 +70,6 @@ jobs:
       - run: pip install .
       - name: Check style
         uses: pre-commit/action@v3
-      - run: make -j ${{ env.CORES }}
 """)
     log = f"""\
 2026-12-26T18:14:31.1Z ##[group]Run {before}
@@ -84,6 +83,39 @@ jobs:
     problems = find_problems(workflow, {"test": log})
 
     assert [problem.step.label for problem in problems] == expected
+
+
+def test_step_with_a_value_that_only_ci_knows_is_recognized() -> None:
+    """GitHub prints the script with the value, and names the step after the first line of that."""
+    workflow = parse_workflow("""
+jobs:
+  test:
+    steps:
+      - id: files
+        run: echo "all=$(git ls-files)" >> $GITHUB_OUTPUT
+      - name: Check style
+        if: steps.files.outputs.all != ''
+        run: |
+          echo "${{ steps.files.outputs.all }}" \\
+            | xargs ruff check
+      - run: make -j ${{ env.CORES }}
+""")
+    (style,) = find_problems(
+        workflow, {"test": _failed('echo "a.py\nb.py" \\\n  | xargs ruff check')}
+    )
+    (build,) = find_problems(workflow, {"test": _failed("make -j 4")})
+
+    assert style.step.label == "Check style"
+    assert style.step.command is None
+    assert build.step.command == "make -j ${CORES}"
+
+
+def _failed(script: str) -> str:
+    """Write the log of a failed step as GitHub does."""
+    lines = script.splitlines()
+    log = [f"##[group]Run {lines[0]}", *lines, "shell: /usr/bin/bash -e {0}", "##[endgroup]"]
+    log.append("##[error]Process completed with exit code 1.")
+    return "\n".join(f"2026-12-26T18:14:32.1Z {line}" for line in log)
 
 
 def test_jobs_that_cannot_be_repeated_are_left_out() -> None:
