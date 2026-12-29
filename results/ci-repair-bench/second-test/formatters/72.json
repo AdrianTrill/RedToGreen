@@ -1,0 +1,23 @@
+{
+  "case": "72",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/models/meta/llama.py b/libs/agno/agno/models/meta/llama.py\nindex d5edf24..7c7e8e9 100644\n--- a/libs/agno/agno/models/meta/llama.py\n+++ b/libs/agno/agno/models/meta/llama.py\n@@ -4,7 +4,6 @@ from os import getenv\n from typing import Any, Dict, Iterator, List, Optional, Union\n \n import httpx\n-from pydantic import BaseModel\n \n from agno.exceptions import ModelProviderError\n from agno.models.base import Model\ndiff --git a/libs/agno/agno/models/perplexity/perplexity.py b/libs/agno/agno/models/perplexity/perplexity.py\nindex 542da43..cbe0a61 100644\n--- a/libs/agno/agno/models/perplexity/perplexity.py\n+++ b/libs/agno/agno/models/perplexity/perplexity.py\n@@ -2,7 +2,6 @@ from dataclasses import dataclass\n from os import getenv\n from typing import Any, Dict, Optional, Union\n \n-from pydantic import BaseModel\n \n from agno.exceptions import ModelProviderError\n from agno.models.message import Citations, UrlCitation\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f55a13eb25f1bfc0d5bed8d230e8c195e943a345",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 28.250146750000567
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,30 @@
+{
+  "case": "436",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/gui/notebook/test_notebook_simple_gui.py b/tests/gui/notebook/test_notebook_simple_gui.py\nindex a3e7a3f..4015a88 100644\n--- a/tests/gui/notebook/test_notebook_simple_gui.py\n+++ b/tests/gui/notebook/test_notebook_simple_gui.py\n@@ -18,6 +18,8 @@ from urllib.request import urlopen\n import pytest\n from testbook import testbook\n \n+from taipy.gui import Gui\n+\n \n def wait_for_content(url, expected_text, timeout=10):\n     start = time.time()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f85e314a1ffa3250c11e9ab4406556e8787a28ca",
+      "conclusion": "failed"
+    },
+    {
+      "patch": "diff --git a/tests/gui/notebook/test_notebook_simple_gui.py b/tests/gui/notebook/test_notebook_simple_gui.py\nindex a3e7a3f..4015a88 100644\n--- a/tests/gui/notebook/test_notebook_simple_gui.py\n+++ b/tests/gui/notebook/test_notebook_simple_gui.py\n@@ -18,6 +18,8 @@ from urllib.request import urlopen\n import pytest\n from testbook import testbook\n \n+from taipy.gui import Gui\n+\n \n def wait_for_content(url, expected_text, timeout=10):\n     start = time.time()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f85e314a1ffa3250c11e9ab4406556e8787a28ca",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 25,
+    "input_tokens": 589727,
+    "output_tokens": 76125,
+    "cost_usd": 0.045568965,
+    "seconds": 455.89212679200136
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

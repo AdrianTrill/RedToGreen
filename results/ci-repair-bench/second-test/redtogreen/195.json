@@ -1,0 +1,23 @@
+{
+  "case": "195",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/models/anthropic/claude.py b/libs/agno/agno/models/anthropic/claude.py\nindex 9b027f3..b45d2ba 100644\n--- a/libs/agno/agno/models/anthropic/claude.py\n+++ b/libs/agno/agno/models/anthropic/claude.py\n@@ -504,21 +504,24 @@ class Claude(Model):\n \n         # Capture citations from the final response\n         elif isinstance(response, MessageStopEvent):\n-            model_response.citations = Citations(raw=[], urls=[], documents=[])\n+            raw_citations: List[Any] = []\n+            url_citations: List[UrlCitation] = []\n+            document_citations: List[DocumentCitation] = []\n             for block in response.message.content:\n                 citations = getattr(block, \"citations\", None)\n                 if not citations:\n                     continue\n                 for citation in citations:\n-                    model_response.citations.raw.append(citation.model_dump())  # type: ignore\n+                    raw_citations.append(citation.model_dump())\n                     # Web search citations\n                     if isinstance(citation, CitationsWebSearchResultLocation):\n-                        model_response.citations.urls.append(UrlCitation(url=citation.url, title=citation.cited_text))  # type: ignore\n+                        url_citations.append(UrlCitation(url=citation.url, title=citation.cited_text))\n                     # Document citations\n                     elif isinstance(citation, CitationPageLocation):\n-                        model_response.citations.documents.append(\n-                            DocumentCitation(document_title=citation.document_title, cited_text=citation.cited_text)  # type: ignore\n+                        document_citations.append(\n+                            DocumentCitation(document_title=citation.document_title, cited_text=citation.cited_text)\n                         )\n+            model_response.citations = Citations(raw=raw_citations, urls=url_citations, documents=document_citations)\n \n         # Handle message completion and usage metrics\n         elif isinstance(response, MessageStopEvent):\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1799c62815ea5e2db2fb7393cc93cdd31a0f31f1",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 21,
+    "input_tokens": 293049,
+    "output_tokens": 4408,
+    "cost_usd": 0.014289205,
+    "seconds": 740.8697423339981
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

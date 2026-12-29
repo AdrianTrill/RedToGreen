@@ -1,0 +1,23 @@
+{
+  "case": "538",
+  "system": "one-prompt",
+  "outcome": "The Meson functional tests fail because `_check_binary` asserts the hardcoded string \"main __GNUC__9\", but the CI compiler is now GCC 15 (output shows \"main __GNUC__15\"). Make the assertion version-agnostic by checking only the \"__GNUC__\" prefix.",
+  "tries": [
+    {
+      "patch": "diff --git a/test/functional/toolchains/meson/_base.py b/test/functional/toolchains/meson/_base.py\nindex 4d2d8c5..b4cdd14 100644\n--- a/test/functional/toolchains/meson/_base.py\n+++ b/test/functional/toolchains/meson/_base.py\n@@ -33,4 +33,4 @@ class TestMesonBase(unittest.TestCase):\n             self.assertIn(\"main _MSVC_LANG2014\", self.t.out)\n         elif platform.system() == \"Linux\":\n             self.assertIn(f\"main {arch_macro['gcc'][host_arch]} defined\", self.t.out)\n-            self.assertIn(\"main __GNUC__9\", self.t.out)\n+            self.assertIn(\"main __GNUC__\", self.t.out)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "9ab606981832b686e7ee0e8b731270f0f101e50c",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 135096,
+    "output_tokens": 664,
+    "cost_usd": 0.0062453199999999995,
+    "seconds": 12.975372458000493
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

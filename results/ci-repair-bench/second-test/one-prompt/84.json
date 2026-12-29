@@ -1,0 +1,23 @@
+{
+  "case": "84",
+  "system": "one-prompt",
+  "outcome": "Remove the duplicate `default_headers` field declaration that mypy flags as a redefinition.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/models/anthropic/claude.py b/libs/agno/agno/models/anthropic/claude.py\nindex 84e0ab2..a634b74 100644\n--- a/libs/agno/agno/models/anthropic/claude.py\n+++ b/libs/agno/agno/models/anthropic/claude.py\n@@ -58,7 +58,6 @@ class Claude(Model):\n     api_key: Optional[str] = None\n     default_headers: Optional[Dict[str, Any]] = None\n     client_params: Optional[Dict[str, Any]] = None\n-    default_headers: Optional[Dict[str, Any]] = None\n \n     # Anthropic clients\n     client: Optional[AnthropicClient] = None\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ec21476b770ac6377d61bbadeb4d2d46928b7777",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5713,
+    "output_tokens": 185,
+    "cost_usd": 0.00030333499999999995,
+    "seconds": 1.847707957997045
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

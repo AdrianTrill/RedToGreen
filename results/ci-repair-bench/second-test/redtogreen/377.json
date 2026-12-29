@@ -1,0 +1,23 @@
+{
+  "case": "377",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py b/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py\nindex 8fe9f37..8c51a8b 100644\n--- a/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py\n+++ b/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py\n@@ -1,5 +1,5 @@\n import types\n-from typing import Any, Dict, List, Optional\n+from typing import Any, Dict, List, Optional, cast\n \n from openai.types.image import Image\n \n@@ -134,7 +134,7 @@ class AmazonNovaCanvasConfig:\n             inpainting_params = {\"text\": text, **inpainting_params}\n             try:\n                 inpainting_params_typed = AmazonNovaCanvasInpaintingParams(\n-                    **inpainting_params\n+                    **cast(AmazonNovaCanvasInpaintingParams, inpainting_params)\n                 )\n             except Exception as e:\n                 raise ValueError(\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "6a44a3d97a3071fbd3ee2fb1775023f457fbb28a",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 15,
+    "input_tokens": 89495,
+    "output_tokens": 2704,
+    "cost_usd": 0.004703275,
+    "seconds": 989.6809123740022
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

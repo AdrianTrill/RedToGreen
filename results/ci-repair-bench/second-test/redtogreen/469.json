@@ -1,0 +1,23 @@
+{
+  "case": "469",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/e2e/multigpu/patched/test_sp.py b/tests/e2e/multigpu/patched/test_sp.py\nindex 5593c7e..e3dc983 100644\n--- a/tests/e2e/multigpu/patched/test_sp.py\n+++ b/tests/e2e/multigpu/patched/test_sp.py\n@@ -9,7 +9,7 @@ from transformers.testing_utils import get_torch_dist_unique_port\n \n from axolotl.utils.dict import DictDefault\n \n-from ...utils import check_tensorboard\n+from ...utils import ALPACA_DATASET_CONFIG, check_tensorboard\n \n \n class TestSequenceParallelism:\n@@ -42,13 +42,7 @@ class TestSequenceParallelism:\n                 \"lora_target_linear\": True,\n                 \"lora_modules_to_save\": [\"embed_tokens\", \"lm_head\"],\n                 \"special_tokens\": {\"pad_token\": \"<|endoftext|>\"},\n-                \"datasets\": [\n-                    {\n-                        \"path\": \"tatsu-lab/alpaca\",\n-                        \"type\": \"alpaca\",\n-                        \"split\": \"train[:10%]\",\n-                    },\n-                ],\n+                \"datasets\": ALPACA_DATASET_CONFIG,\n                 \"num_epochs\": 1,\n                 \"max_steps\": 8,\n                 \"micro_batch_size\": micro_batch_size,\ndiff --git a/tests/e2e/test_preprocess.py b/tests/e2e/test_preprocess.py\nindex 6ab931f..a1bf41e 100644\n--- a/tests/e2e/test_preprocess.py\n+++ b/tests/e2e/test_preprocess.py\n@@ -7,6 +7,8 @@ from accelerate.test_utils import execute_subprocess_async\n \n from axolotl.utils.dict import DictDefault\n \n+from .utils import ALPACA_DATASET_CONFIG\n+\n AXOLOTL_ROOT = Path(__file__).parent.parent.parent\n \n \n@@ -20,13 +22,7 @@ class TestPreprocess:\n                 \"base_model\": \"Qwen/Qwen2.5-0.5B\",\n                 \"sequence_len\": 2048,\n                 \"val_set_size\": 0.01,\n-                \"datasets\": [\n-                    {\n-                        \"path\": \"tatsu-lab/alpaca\",\n-                        \"type\": \"alpaca\",\n-                        \"split\": \"train[:10%]\",\n-                    },\n-                ],\n+                \"datasets\": ALPACA_DATASET_CONFIG,\n                 \"num_epochs\": 1,\n                 \"micro_batch_size\": 2,\n                 \"gradient_accumulation_steps\": 1,\ndiff --git a/tests/e2e/utils.py b/tests/e2e/utils.py\nindex 696e3b0..9163f78 100644\n--- a/tests/e2e/utils.py\n+++ b/tests/e2e/utils.py\n@@ -15,6 +15,14 @@ from tbparse import SummaryReader\n \n from axolotl.utils.dict import DictDefault\n \n+ALPACA_DATASET_CONFIG = [\n+    {\n+        \"path\": \"tatsu-lab/alpaca\",\n+        \"type\": \"alpaca\",\n+        \"split\": \"train[:10%]\",\n+    },\n+]\n+\n \n def with_temp_dir(test_func):\n     @wraps(test_func)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "c083fbcfe5a85735a097ce8f11bf179352c0879a",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 23,
+    "input_tokens": 338288,
+    "output_tokens": 4538,
+    "cost_usd": 0.01635746,
+    "seconds": 1127.5315515000038
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

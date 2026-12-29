@@ -1,0 +1,23 @@
+{
+  "case": "154",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/integration/embedder/test_jina_embedder.py b/libs/agno/tests/integration/embedder/test_jina_embedder.py\nindex 7b972b0..d794d0a 100644\n--- a/libs/agno/tests/integration/embedder/test_jina_embedder.py\n+++ b/libs/agno/tests/integration/embedder/test_jina_embedder.py\n@@ -14,7 +14,7 @@ def test_embedder_initialization(embedder):\n     assert embedder.id == \"jina-embeddings-v3\"  # Field is 'id' not 'model'\n     assert embedder.dimensions == 1024\n     assert embedder.embedding_type == \"float\"\n-    assert embedder.late_chunking == False\n+    assert not embedder.late_chunking\n     assert embedder.api_key is not None  # Should load from environment\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1db651e4b16bdfb5c1157fd4e5ba825902aec9e2",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 10,
+    "input_tokens": 38670,
+    "output_tokens": 1000,
+    "cost_usd": 0.00199015,
+    "seconds": 521.9645243759987
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

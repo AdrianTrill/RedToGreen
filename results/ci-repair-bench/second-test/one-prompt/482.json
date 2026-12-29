@@ -1,0 +1,23 @@
+{
+  "case": "482",
+  "system": "one-prompt",
+  "outcome": "The test `test_loading_local_dataset_folder` is decorated with `@enable_hf_offline`, but it calls `snapshot_download(..., local_dir=tmp_ds_path)` where `tmp_ds_path` is an empty directory. In offline mode, `snapshot_download` only returns `local_dir` if it is non-empty, and it skips the cache lookup when `local_dir` is set, so it raises `LocalEntryNotFoundError`. The fix is to perform the download in a fixture (which runs before the offline context is entered) without `local_dir`, then copy the cached snapshot into the temp folder inside the test.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_datasets.py b/tests/test_datasets.py\nindex ded8286..94e1526 100644\n--- a/tests/test_datasets.py\n+++ b/tests/test_datasets.py\n@@ -44,6 +44,13 @@ class TestDatasetPreparation:\n             ]\n         )\n \n+    @pytest.fixture\n+    def alpaca_2k_snapshot(self):\n+        return snapshot_download(\n+            repo_id=\"mhenrichsen/alpaca_2k_test\",\n+            repo_type=\"dataset\",\n+        )\n+\n     @pytest.mark.skip(reason=\"TODO: fix hf hub offline to work with HF rate limits\")\n     @enable_hf_offline\n     def test_load_hub(self, tokenizer):\n@@ -405,18 +412,13 @@ class TestDatasetPreparation:\n                 shutil.rmtree(tmp_ds_path)\n \n     @enable_hf_offline\n-    def test_loading_local_dataset_folder(self, tokenizer):\n+    def test_loading_local_dataset_folder(self, tokenizer, alpaca_2k_snapshot):\n         \"\"\"Verify that a dataset downloaded to a local folder can be loaded\"\"\"\n \n         with tempfile.TemporaryDirectory() as tmp_dir:\n             tmp_ds_path = Path(tmp_dir) / \"mhenrichsen/alpaca_2k_test\"\n             tmp_ds_path.mkdir(parents=True, exist_ok=True)\n-            snapshot_path = snapshot_download(\n-                repo_id=\"mhenrichsen/alpaca_2k_test\",\n-                repo_type=\"dataset\",\n-                local_dir=tmp_ds_path,\n-            )\n-            shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)\n+            shutil.copytree(alpaca_2k_snapshot, tmp_ds_path, dirs_exist_ok=True)\n \n             prepared_path = Path(tmp_dir) / \"prepared\"\n             cfg = DictDefault(\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "afe466d66dfc54e4ed5300f1127bdc6575f49a7a",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 82243,
+    "output_tokens": 24295,
+    "cost_usd": 0.009774685,
+    "seconds": 100.7522165410046
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

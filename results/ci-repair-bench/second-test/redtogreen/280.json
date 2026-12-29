@@ -1,0 +1,23 @@
+{
+  "case": "280",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tools/pdf_downloader.py b/tools/pdf_downloader.py\nindex adb602b..ce55853 100644\n--- a/tools/pdf_downloader.py\n+++ b/tools/pdf_downloader.py\n@@ -109,10 +109,10 @@ async def perform_document_conversion(\n         try:\n             with open(file_path, \"rb\") as f:\n                 header = f.read(8)\n-                is_pdf_file = header.startswith(b'%PDF')\n+                is_pdf_file = header.startswith(b\"%PDF\")\n         except Exception:\n             is_pdf_file = file_path.lower().endswith(\".pdf\")\n-    \n+\n     if is_pdf_file and PYPDF2_AVAILABLE:\n         try:\n             simple_converter = SimplePdfConverter()\ndiff --git a/utils/file_processor.py b/utils/file_processor.py\nindex b25346f..9963286 100644\n--- a/utils/file_processor.py\n+++ b/utils/file_processor.py\n@@ -190,8 +190,10 @@ class FileProcessor:\n             # Check if file is actually a PDF by reading the first few bytes\n             with open(file_path, \"rb\") as f:\n                 header = f.read(8)\n-                if header.startswith(b'%PDF'):\n-                    raise IOError(f\"File {file_path} is a PDF file, not a text file. Please convert it to markdown format or use PDF processing tools.\")\n+                if header.startswith(b\"%PDF\"):\n+                    raise IOError(\n+                        f\"File {file_path} is a PDF file, not a text file. Please convert it to markdown format or use PDF processing tools.\"\n+                    )\n \n             # Read file content\n             # Note: Using async with would be better for large files\n@@ -202,7 +204,9 @@ class FileProcessor:\n             return content\n \n         except UnicodeDecodeError as e:\n-            raise IOError(f\"Error reading file {file_path}: File encoding is not UTF-8. Original error: {str(e)}\")\n+            raise IOError(\n+                f\"Error reading file {file_path}: File encoding is not UTF-8. Original error: {str(e)}\"\n+            )\n         except Exception as e:\n             raise IOError(f\"Error reading file {file_path}: {str(e)}\")\n \ndiff --git a/workflows/agent_orchestration_engine.py b/workflows/agent_orchestration_engine.py\nindex 027775d..3f2d602 100644\n--- a/workflows/agent_orchestration_engine.py\n+++ b/workflows/agent_orchestration_engine.py\n@@ -664,9 +664,11 @@ async def orchestrate_document_preprocessing_agent(\n             # Check if file is actually a PDF by reading the first few bytes\n             with open(md_path, \"rb\") as f:\n                 header = f.read(8)\n-                if header.startswith(b'%PDF'):\n-                    raise IOError(f\"File {md_path} is a PDF file, not a text file. Please convert it to markdown format or use PDF processing tools.\")\n-            \n+                if header.startswith(b\"%PDF\"):\n+                    raise IOError(\n+                        f\"File {md_path} is a PDF file, not a text file. Please convert it to markdown format or use PDF processing tools.\"\n+                    )\n+\n             with open(md_path, \"r\", encoding=\"utf-8\") as f:\n                 document_content = f.read()\n         except Exception as e:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a18ae5434158c49d3eeed77ebba357688e72fda3",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 6,
+    "input_tokens": 25571,
+    "output_tokens": 808,
+    "cost_usd": 0.0013526950000000001,
+    "seconds": 96.38896087501053
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "460",
+  "system": "one-prompt",
+  "outcome": "The pylint disable comment uses invalid syntax (`disable=too-many-public-methods (duplicate-code)`), so `duplicate-code` (R0801) is not actually disabled and pylint fails. Fix the comment to a valid comma-separated disable list.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_validation_dataset.py b/tests/test_validation_dataset.py\nindex ba142f3..05361ab 100644\n--- a/tests/test_validation_dataset.py\n+++ b/tests/test_validation_dataset.py\n@@ -24,7 +24,7 @@ def fixture_cfg():\n     )\n \n \n-# pylint: disable=too-many-public-methods (duplicate-code)\n+# pylint: disable=too-many-public-methods,duplicate-code\n class BaseValidation:\n     \"\"\"\n     Base validation module to setup the log capture\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "0dfa76399e7db5904e733e92dbfcb34a4feac356",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 6270,
+    "output_tokens": 436,
+    "cost_usd": 0.00039115,
+    "seconds": 3.0944984999950975
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

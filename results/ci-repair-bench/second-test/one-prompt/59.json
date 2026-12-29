@@ -1,0 +1,23 @@
+{
+  "case": "59",
+  "system": "one-prompt",
+  "outcome": "Fix pyflakes lint error: unused local variable in test_bad_config.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_octodns_processor_filter.py b/tests/test_octodns_processor_filter.py\nindex 6525900..7ee98a8 100644\n--- a/tests/test_octodns_processor_filter.py\n+++ b/tests/test_octodns_processor_filter.py\n@@ -196,7 +196,7 @@ class TestNetworkValueFilter(TestCase):\n \n     def test_bad_config(self):\n         with self.assertRaises(ValueError):\n-            filter_private = NetworkValueRejectlistFilter(\n+            NetworkValueRejectlistFilter(\n                 'rejectlist', set(('string', '42.42.42.42/43'))\n             )\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "7fd2a4d68e459522f71972d98d0dc8545aa1f109",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 19783,
+    "output_tokens": 202,
+    "cost_usd": 0.000940735,
+    "seconds": 3.276410833001137
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

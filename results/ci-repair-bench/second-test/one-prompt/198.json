@@ -1,0 +1,23 @@
+{
+  "case": "198",
+  "system": "one-prompt",
+  "outcome": "Remove unused imports flagged by ruff (F401).",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/integration/models/cerebras/test_tool_use.py b/libs/agno/tests/integration/models/cerebras/test_tool_use.py\nindex 1aa1675..4afd796 100644\n--- a/libs/agno/tests/integration/models/cerebras/test_tool_use.py\n+++ b/libs/agno/tests/integration/models/cerebras/test_tool_use.py\n@@ -1,10 +1,7 @@\n-from typing import Optional\n-\n import pytest\n \n from agno.agent import Agent, RunResponse  # noqa\n from agno.models.cerebras import Cerebras\n-from agno.tools.duckduckgo import DuckDuckGoTools\n from agno.tools.googlesearch import GoogleSearchTools\n \n \ndiff --git a/libs/agno/tests/integration/models/cerebras_openai/test_basic.py b/libs/agno/tests/integration/models/cerebras_openai/test_basic.py\nindex 96939ce..c6dfe92 100644\n--- a/libs/agno/tests/integration/models/cerebras_openai/test_basic.py\n+++ b/libs/agno/tests/integration/models/cerebras_openai/test_basic.py\n@@ -3,7 +3,6 @@ from pydantic import BaseModel, Field\n \n from agno.agent import Agent, RunResponse\n from agno.models.cerebras import CerebrasOpenAI\n-from agno.storage.sqlite import SqliteStorage\n \n \n def _assert_metrics(response: RunResponse):\ndiff --git a/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py b/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py\nindex 53ab63d..df22559 100644\n--- a/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py\n+++ b/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py\n@@ -2,7 +2,6 @@ import pytest\n \n from agno.agent import Agent, RunResponse  # noqa\n from agno.models.cerebras import CerebrasOpenAI\n-from agno.tools.duckduckgo import DuckDuckGoTools\n from agno.tools.googlesearch import GoogleSearchTools\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "7b03c04327419fcf569f351b37bf6152f743dd89",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4026,
+    "output_tokens": 394,
+    "cost_usd": 0.00027967,
+    "seconds": 3.228644542003167
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "179",
+  "system": "one-prompt",
+  "outcome": "Remove unused AsyncMock import flagged by ruff F401.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/reader/test_url_reader.py b/libs/agno/tests/unit/reader/test_url_reader.py\nindex ef2c6ab..c33ba25 100644\n--- a/libs/agno/tests/unit/reader/test_url_reader.py\n+++ b/libs/agno/tests/unit/reader/test_url_reader.py\n@@ -1,4 +1,4 @@\n-from unittest.mock import AsyncMock, Mock, patch\n+from unittest.mock import Mock, patch\n \n import httpx\n import pytest\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "77128f3b66e183a119c35aafcf5d70f4bc1d527a",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2535,
+    "output_tokens": 115,
+    "cost_usd": 0.000142825,
+    "seconds": 1.4673300420035957
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

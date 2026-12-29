@@ -1,0 +1,23 @@
+{
+  "case": "47",
+  "system": "one-prompt",
+  "outcome": "Ruff's isort (I001) requires the members of `from ... import (...)` to be sorted. In both files the `require_*` helpers are out of alphabetical order (`require_non_cpu` is placed before `require_deepspeed`/`require_fsdp`). Reordering them fixes the quality check.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/deepspeed/test_deepspeed.py b/tests/deepspeed/test_deepspeed.py\nindex 035965c..612f234 100644\n--- a/tests/deepspeed/test_deepspeed.py\n+++ b/tests/deepspeed/test_deepspeed.py\n@@ -36,9 +36,9 @@ from accelerate.test_utils.testing import (\n     AccelerateTestCase,\n     TempDirTestCase,\n     execute_subprocess_async,\n-    require_non_cpu,\n     require_deepspeed,\n     require_multi_device,\n+    require_non_cpu,\n     slow,\n )\n from accelerate.test_utils.training import RegressionDataset\ndiff --git a/tests/fsdp/test_fsdp.py b/tests/fsdp/test_fsdp.py\nindex d939991..c494f5e 100644\n--- a/tests/fsdp/test_fsdp.py\n+++ b/tests/fsdp/test_fsdp.py\n@@ -28,9 +28,9 @@ from accelerate.test_utils.testing import (\n     AccelerateTestCase,\n     TempDirTestCase,\n     execute_subprocess_async,\n-    require_non_cpu,\n     require_fsdp,\n     require_multi_device,\n+    require_non_cpu,\n     slow,\n )\n from accelerate.utils.constants import (\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "b08b742665a9a66bafbcf45b8bd0a3498cd5d0e9",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 14769,
+    "output_tokens": 6702,
+    "cost_usd": 0.002340105,
+    "seconds": 27.125855624995893
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

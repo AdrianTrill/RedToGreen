@@ -1,0 +1,23 @@
+{
+  "case": "20",
+  "system": "one-prompt",
+  "outcome": "Black would reformat listenbrainz.py: wrap the long regex line, fix the misindented append call, and collapse the strptime call that fits on one line.",
+  "tries": [
+    {
+      "patch": "diff --git a/beetsplug/listenbrainz.py b/beetsplug/listenbrainz.py\nindex 11ef715..06abd0d 100644\n--- a/beetsplug/listenbrainz.py\n+++ b/beetsplug/listenbrainz.py\n@@ -158,7 +158,9 @@ class ListenBrainzPlugin(BeetsPlugin):\n             playlist_info = playlist.get(\"playlist\")\n             if playlist_info.get(\"creator\") == \"listenbrainz\":\n                 title = playlist_info.get(\"title\")\n-                match = re.search(r\"(Missed Recordings of \\d{4}|Discoveries of \\d{4})\", title)\n+                match = re.search(\n+                    r\"(Missed Recordings of \\d{4}|Discoveries of \\d{4})\", title\n+                )\n                 if \"Exploration\" in title:\n                     playlist_type = \"Exploration\"\n                 elif \"Jams\" in title:\n@@ -169,16 +171,14 @@ class ListenBrainzPlugin(BeetsPlugin):\n                     playlist_type = None\n                 if \"week of \" in title:\n                     date_str = title.split(\"week of \")[1].split(\" \")[0]\n-                    date = datetime.datetime.strptime(\n-                        date_str, \"%Y-%m-%d\"\n-                    ).date()\n+                    date = datetime.datetime.strptime(date_str, \"%Y-%m-%d\").date()\n                 else:\n                     date = None\n                 identifier = playlist_info.get(\"identifier\")\n                 id = identifier.split(\"/\")[-1]\n                 if playlist_type in [\"Jams\", \"Exploration\"]:\n                     listenbrainz_playlists.append(\n-                    {\"type\": playlist_type, \"date\": date, \"identifier\": id}\n+                        {\"type\": playlist_type, \"date\": date, \"identifier\": id}\n                     )\n         return listenbrainz_playlists\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "843ca0a05adc66e9f338487c8bad7678643b9c28",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 3238,
+    "output_tokens": 933,
+    "cost_usd": 0.00037896,
+    "seconds": 4.353786917003163
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

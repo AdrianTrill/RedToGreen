@@ -1,0 +1,15 @@
+{
+  "case": "482",
+  "system": "redtogreen",
+  "outcome": "reported",
+  "tries": [],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4739,
+    "output_tokens": 2046,
+    "cost_usd": 0.000724755,
+    "seconds": 67.03662675099986
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

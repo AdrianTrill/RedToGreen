@@ -1,0 +1,23 @@
+{
+  "case": "377",
+  "system": "one-prompt",
+  "outcome": "MyPy complains about ** expansion of dict into TypedDict for inpainting params; add the same type: ignore used for the other branches.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py b/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py\nindex 8fe9f37..3ef7a40 100644\n--- a/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py\n+++ b/litellm/llms/bedrock/image/amazon_nova_canvas_transformation.py\n@@ -134,7 +134,7 @@ class AmazonNovaCanvasConfig:\n             inpainting_params = {\"text\": text, **inpainting_params}\n             try:\n                 inpainting_params_typed = AmazonNovaCanvasInpaintingParams(\n-                    **inpainting_params\n+                    **inpainting_params  # type: ignore\n                 )\n             except Exception as e:\n                 raise ValueError(\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "60d2b175cb0fcfc40105fe9354ac0ba1b3e38059",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2473,
+    "output_tokens": 211,
+    "cost_usd": 0.00016403499999999998,
+    "seconds": 1.4528207920011482
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

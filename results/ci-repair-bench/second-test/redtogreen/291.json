@@ -1,0 +1,23 @@
+{
+  "case": "291",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/bot.py b/bot.py\nindex 089a88d..671d9ab 100644\n--- a/bot.py\n+++ b/bot.py\n@@ -2035,4 +2035,3 @@ def main():\n \n if __name__ == \"__main__\":\n     main()\n-\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "bf639fe9a78416844fc76758d9e43f1d43bca1cc",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 4,
+    "input_tokens": 6441,
+    "output_tokens": 420,
+    "cost_usd": 0.000394845,
+    "seconds": 260.3374666670061
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

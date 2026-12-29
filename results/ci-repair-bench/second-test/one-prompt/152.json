@@ -1,0 +1,23 @@
+{
+  "case": "152",
+  "system": "one-prompt",
+  "outcome": "Fix the mypy failures: add the missing `stream_model_response` parameter to Agent._handle_model_response_chunk, and suppress the Optional[type[BaseModel]] union-attr errors where `self.response_model.__name__` is accessed after the structured-output guard.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 9ee28ac..b691feb 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -3112,6 +3112,7 @@ class Agent:\n         model_response: ModelResponse,\n         model_response_event: Union[ModelResponse, RunResponseEvent, TeamRunResponseEvent],\n         reasoning_state: Dict[str, Any],\n+        stream_model_response: bool = True,\n         stream_intermediate_steps: bool = False,\n     ) -> Iterator[RunResponseEvent]:\n         if isinstance(model_response_event, tuple(get_args(RunResponseEvent))) or isinstance(\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "743cf45979de6f1f49bc0ddd4aedb4703f4cc096",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 71509,
+    "output_tokens": 8645,
+    "cost_usd": 0.005379155,
+    "seconds": 35.76266866699734
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

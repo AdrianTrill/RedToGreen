@@ -1,0 +1,23 @@
+{
+  "case": "506",
+  "system": "one-prompt",
+  "outcome": "ruff-format reformatted a line containing only a tab (trailing whitespace) in browser_use/agent/service.py. Removing the whitespace makes the hook pass.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/agent/service.py b/browser_use/agent/service.py\nindex 2050deb..0142414 100644\n--- a/browser_use/agent/service.py\n+++ b/browser_use/agent/service.py\n@@ -607,7 +607,7 @@ class Agent(Generic[Context]):\n \t\t\t\t\t\tresult['error'] = e\n \t\t\t\t\tfinally:\n \t\t\t\t\t\tnew_loop.close()\n-\t\n+\n \t\t\t\tt = Thread(target=run_in_thread)\n \t\t\t\tt.start()\n \t\t\t\tt.join()\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "84f406f63d7fceffad4c867df8e72a2ffcde9e02",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1406,
+    "output_tokens": 232,
+    "cost_usd": 0.00012127,
+    "seconds": 1.9249355840001954
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

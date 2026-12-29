@@ -1,0 +1,23 @@
+{
+  "case": "291",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/bot.py b/bot.py\nindex 089a88d..671d9ab 100644\n--- a/bot.py\n+++ b/bot.py\n@@ -2035,4 +2035,3 @@ def main():\n \n if __name__ == \"__main__\":\n     main()\n-\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "bf639fe9a78416844fc76758d9e43f1d43bca1cc",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 76.41247437499987
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

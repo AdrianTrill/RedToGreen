@@ -1,0 +1,23 @@
+{
+  "case": "34",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/import_export/admin.py b/import_export/admin.py\nindex c5151ef..a39508d 100644\n--- a/import_export/admin.py\n+++ b/import_export/admin.py\n@@ -747,6 +747,7 @@ class ExportMixin(BaseExportMixin, ImportExportMixinBase):\n \n         class FakePaginator:\n             count = 0\n+\n         original_get_paginator = self.get_paginator\n         self.get_paginator = lambda request, queryset, per_page: FakePaginator()\n         cl = ChangeList(**changelist_kwargs)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f6a1b3b1fd8a171f6d560a0a4c55f838764e6e51",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 7,
+    "input_tokens": 52830,
+    "output_tokens": 725,
+    "cost_usd": 0.0025586,
+    "seconds": 265.0018379579924
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

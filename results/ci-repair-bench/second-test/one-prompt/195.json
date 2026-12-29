@@ -1,0 +1,23 @@
+{
+  "case": "195",
+  "system": "one-prompt",
+  "outcome": "Mypy reports that `model_response.citations.documents` is Optional and may be None when calling `.append`. Add a `# type: ignore` on the append call, consistent with the other citation appends in this method.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/models/anthropic/claude.py b/libs/agno/agno/models/anthropic/claude.py\nindex 9b027f3..3b65a22 100644\n--- a/libs/agno/agno/models/anthropic/claude.py\n+++ b/libs/agno/agno/models/anthropic/claude.py\n@@ -516,8 +516,8 @@ class Claude(Model):\n                         model_response.citations.urls.append(UrlCitation(url=citation.url, title=citation.cited_text))  # type: ignore\n                     # Document citations\n                     elif isinstance(citation, CitationPageLocation):\n-                        model_response.citations.documents.append(\n-                            DocumentCitation(document_title=citation.document_title, cited_text=citation.cited_text)  # type: ignore\n+                        model_response.citations.documents.append(  # type: ignore\n+                            DocumentCitation(document_title=citation.document_title, cited_text=citation.cited_text)\n                         )\n \n         # Handle message completion and usage metrics\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b68833fe09fa0439c23163330459024aa5cadeee",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5263,
+    "output_tokens": 553,
+    "cost_usd": 0.000375085,
+    "seconds": 3.134018083997944
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

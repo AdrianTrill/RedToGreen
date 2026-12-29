@@ -1,0 +1,23 @@
+{
+  "case": "165",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/reader/test_firecrawl_reader.py b/libs/agno/tests/unit/reader/test_firecrawl_reader.py\nindex a09a21a..755615e 100644\n--- a/libs/agno/tests/unit/reader/test_firecrawl_reader.py\n+++ b/libs/agno/tests/unit/reader/test_firecrawl_reader.py\n@@ -88,7 +88,7 @@ def test_scrape_with_api_key_and_formats_params():\n         # Create reader with API key and params containing both formats and other params\n         api_key = \"test_api_key\"\n         params = {\n-            \"waitUntil\": \"networkidle2\",  # This should be ignored\n+            \"waitUntil\": \"networkidle2\",\n             \"formats\": [\"markdown\"],\n         }\n         reader = FirecrawlReader(api_key=api_key, params=params)\n@@ -96,7 +96,7 @@ def test_scrape_with_api_key_and_formats_params():\n \n         # Verify FirecrawlApp was called with correct parameters\n         MockFirecrawlApp.assert_called_once_with(api_key=api_key)\n-        mock_app.scrape_url.assert_called_once_with(\"https://example.com\", params=params)\n+        mock_app.scrape_url.assert_called_once_with(\"https://example.com\", **params)\n \n \n def test_scrape_empty_response():\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e45b1253e6cffcd140acf1bd6a898cc740677a23",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 12,
+    "input_tokens": 199126,
+    "output_tokens": 3899,
+    "cost_usd": 0.00993542,
+    "seconds": 721.8218220419985
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

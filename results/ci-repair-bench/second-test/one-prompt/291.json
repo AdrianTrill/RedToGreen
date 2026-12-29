@@ -1,0 +1,23 @@
+{
+  "case": "291",
+  "system": "one-prompt",
+  "outcome": "Black requires the file to end with exactly one newline; remove the extra trailing blank line at the end of bot.py.",
+  "tries": [
+    {
+      "patch": "diff --git a/bot.py b/bot.py\nindex 089a88d..671d9ab 100644\n--- a/bot.py\n+++ b/bot.py\n@@ -2035,4 +2035,3 @@ def main():\n \n if __name__ == \"__main__\":\n     main()\n-\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "bf639fe9a78416844fc76758d9e43f1d43bca1cc",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 17614,
+    "output_tokens": 208,
+    "cost_usd": 0.00084463,
+    "seconds": 2.987941667000996
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

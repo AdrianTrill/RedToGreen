@@ -1,0 +1,23 @@
+{
+  "case": "154",
+  "system": "one-prompt",
+  "outcome": "Fix Ruff E712 by using `not embedder.late_chunking` instead of comparing to False.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/integration/embedder/test_jina_embedder.py b/libs/agno/tests/integration/embedder/test_jina_embedder.py\nindex 7b972b0..d794d0a 100644\n--- a/libs/agno/tests/integration/embedder/test_jina_embedder.py\n+++ b/libs/agno/tests/integration/embedder/test_jina_embedder.py\n@@ -14,7 +14,7 @@ def test_embedder_initialization(embedder):\n     assert embedder.id == \"jina-embeddings-v3\"  # Field is 'id' not 'model'\n     assert embedder.dimensions == 1024\n     assert embedder.embedding_type == \"float\"\n-    assert embedder.late_chunking == False\n+    assert not embedder.late_chunking\n     assert embedder.api_key is not None  # Should load from environment\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1db651e4b16bdfb5c1157fd4e5ba825902aec9e2",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2079,
+    "output_tokens": 138,
+    "cost_usd": 0.00012805500000000002,
+    "seconds": 1.5524831669972627
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

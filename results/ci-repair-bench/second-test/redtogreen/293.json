@@ -1,0 +1,23 @@
+{
+  "case": "293",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag/kg/postgres_impl.py b/lightrag/kg/postgres_impl.py\nindex 4663aad..25c48c6 100644\n--- a/lightrag/kg/postgres_impl.py\n+++ b/lightrag/kg/postgres_impl.py\n@@ -3387,7 +3387,9 @@ class PGGraphStorage(BaseGraphStorage):\n                 logger.error(f\"[{self.workspace}] Error during edge deletion: {str(e)}\")\n                 raise\n \n-    async def get_nodes_batch(self, node_ids: list[str], batch_size: int = 1000) -> dict[str, dict]:\n+    async def get_nodes_batch(\n+        self, node_ids: list[str], batch_size: int = 1000\n+    ) -> dict[str, dict]:\n         \"\"\"\n         Retrieve multiple nodes in one query using UNWIND.\n \n@@ -3453,7 +3455,9 @@ class PGGraphStorage(BaseGraphStorage):\n \n         return nodes_dict\n \n-    async def node_degrees_batch(self, node_ids: list[str], batch_size: int = 500) -> dict[str, int]:\n+    async def node_degrees_batch(\n+        self, node_ids: list[str], batch_size: int = 500\n+    ) -> dict[str, int]:\n         \"\"\"\n         Retrieve the degree for multiple nodes in a single query using UNWIND.\n         Calculates the total degree by counting distinct relationships.\n@@ -3482,7 +3486,7 @@ class PGGraphStorage(BaseGraphStorage):\n         in_degrees = {}\n \n         for i in range(0, len(unique_ids), batch_size):\n-            batch = unique_ids[i:i + batch_size]\n+            batch = unique_ids[i : i + batch_size]\n \n             query = f\"\"\"\n                     WITH input(v, ord) AS (\n@@ -3602,7 +3606,7 @@ class PGGraphStorage(BaseGraphStorage):\n         edges_dict: dict[tuple[str, str], dict] = {}\n \n         for i in range(0, len(uniq_pairs), batch_size):\n-            batch = uniq_pairs[i:i + batch_size]\n+            batch = uniq_pairs[i : i + batch_size]\n \n             pairs = [{\"src\": p[\"src\"], \"tgt\": p[\"tgt\"]} for p in batch]\n \n@@ -3709,7 +3713,7 @@ class PGGraphStorage(BaseGraphStorage):\n         edges_norm: dict[str, list[tuple[str, str]]] = {n: [] for n in unique_ids}\n \n         for i in range(0, len(unique_ids), batch_size):\n-            batch = unique_ids[i:i + batch_size]\n+            batch = unique_ids[i : i + batch_size]\n             # Format node IDs for the query\n             formatted_ids = \", \".join([f'\"{n}\"' for n in batch])\n \n@@ -4601,7 +4605,7 @@ SQL_TEMPLATES = {\n                               JOIN rc ON TRUE\n                      WHERE c.dist < $3\n                        AND c.chunk_ids && (rc.chunk_arr::varchar[])\n-                     ORDER BY c.dist, c.id \n+                     ORDER BY c.dist, c.id\n                          LIMIT $4;\n                      \"\"\",\n     \"entities\": \"\"\"\n@@ -4627,7 +4631,7 @@ SQL_TEMPLATES = {\n                          JOIN rc ON TRUE\n                 WHERE c.dist < $3\n                   AND c.chunk_ids && (rc.chunk_arr::varchar[])\n-                ORDER BY c.dist, c.id \n+                ORDER BY c.dist, c.id\n                     LIMIT $4;\n                 \"\"\",\n     \"chunks\": \"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1b88e72f6f969ff3a72907d57f9fd1232cd77954",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 6,
+    "input_tokens": 25072,
+    "output_tokens": 909,
+    "cost_usd": 0.00135549,
+    "seconds": 107.72443424899393
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

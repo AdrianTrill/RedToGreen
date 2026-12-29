@@ -1,0 +1,23 @@
+{
+  "case": "20",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/beetsplug/listenbrainz.py b/beetsplug/listenbrainz.py\nindex 11ef715..3127237 100644\n--- a/beetsplug/listenbrainz.py\n+++ b/beetsplug/listenbrainz.py\n@@ -150,6 +150,7 @@ class ListenBrainzPlugin(BeetsPlugin):\n     def get_listenbrainz_playlists(self):\n         \"\"\"Returns a list of playlists created by ListenBrainz.\"\"\"\n         import re\n+\n         resp = self.get_playlists_createdfor(self.username)\n         playlists = resp.get(\"playlists\")\n         listenbrainz_playlists = []\n@@ -158,7 +159,9 @@ class ListenBrainzPlugin(BeetsPlugin):\n             playlist_info = playlist.get(\"playlist\")\n             if playlist_info.get(\"creator\") == \"listenbrainz\":\n                 title = playlist_info.get(\"title\")\n-                match = re.search(r\"(Missed Recordings of \\d{4}|Discoveries of \\d{4})\", title)\n+                match = re.search(\n+                    r\"(Missed Recordings of \\d{4}|Discoveries of \\d{4})\", title\n+                )\n                 if \"Exploration\" in title:\n                     playlist_type = \"Exploration\"\n                 elif \"Jams\" in title:\n@@ -178,7 +181,7 @@ class ListenBrainzPlugin(BeetsPlugin):\n                 id = identifier.split(\"/\")[-1]\n                 if playlist_type in [\"Jams\", \"Exploration\"]:\n                     listenbrainz_playlists.append(\n-                    {\"type\": playlist_type, \"date\": date, \"identifier\": id}\n+                        {\"type\": playlist_type, \"date\": date, \"identifier\": id}\n                     )\n         return listenbrainz_playlists\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b01404cdff00451495029425cad4b5b56762d5cf",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 8,
+    "input_tokens": 46224,
+    "output_tokens": 1561,
+    "cost_usd": 0.0024703299999999997,
+    "seconds": 236.59211854300156
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

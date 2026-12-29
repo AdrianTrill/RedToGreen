@@ -1,0 +1,23 @@
+{
+  "case": "487",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/loaders/model.py b/src/axolotl/loaders/model.py\nindex 16e16ea..e156d56 100644\n--- a/src/axolotl/loaders/model.py\n+++ b/src/axolotl/loaders/model.py\n@@ -411,7 +411,7 @@ class ModelLoader:\n         if self.cfg.dp_shard_size and self.cfg.dp_shard_size > 1:\n             pc_kwargs[\"dp_shard_size\"] = self.cfg.dp_shard_size\n             remaining_world_size = remaining_world_size // self.cfg.dp_shard_size\n-            \n+\n         if self.cfg.dp_replicate_size and self.cfg.dp_replicate_size > 1:\n             pc_kwargs[\"dp_replicate_size\"] = self.cfg.dp_replicate_size\n             remaining_world_size = remaining_world_size // self.cfg.dp_replicate_size\n@@ -433,7 +433,6 @@ class ModelLoader:\n             partial_state.parallelism_config = parallelism_config\n             partial_state.device_mesh = device_mesh\n \n-\n     def _set_auto_model_loader(self):\n         \"\"\"Set `self.auto_model_loader`. Defaults to `transformers.AutoModelForCausalLM`\n         (set at `__init__`). When using a multimodal model, `self.auto_model_loader`\ndiff --git a/src/axolotl/monkeypatch/accelerate/fsdp2.py b/src/axolotl/monkeypatch/accelerate/fsdp2.py\nindex a5be81e..d514649 100644\n--- a/src/axolotl/monkeypatch/accelerate/fsdp2.py\n+++ b/src/axolotl/monkeypatch/accelerate/fsdp2.py\n@@ -254,10 +254,11 @@ def fsdp2_prepare_model(accelerator, model: torch.nn.Module) -> torch.nn.Module:\n         \"offload_policy\": fsdp2_plugin.cpu_offload,\n         # `fully_shard` doesn't accept `None` in case of `MixedPrecisionPolicy`\n         \"mp_policy\": fsdp2_plugin.mixed_precision_policy or MixedPrecisionPolicy(),\n-        \"mesh\": accelerator.state.device_mesh[accelerator.state.parallelism_config.model_shard_dim_names]\n     }\n     if accelerator.state.device_mesh and accelerator.state.parallelism_config:\n-        fsdp2_kwargs\n+        fsdp2_kwargs[\"mesh\"] = accelerator.state.device_mesh[\n+            accelerator.state.parallelism_config.model_shard_dim_names\n+        ]\n     model_has_params4bit = False\n     for _, param in model.named_parameters():\n         # this is a temporary fix whereby loading models with bnb params cannot be moved from\ndiff --git a/src/axolotl/utils/ctx_managers/sequence_parallel.py b/src/axolotl/utils/ctx_managers/sequence_parallel.py\nindex e63bfe2..46f8b68 100644\n--- a/src/axolotl/utils/ctx_managers/sequence_parallel.py\n+++ b/src/axolotl/utils/ctx_managers/sequence_parallel.py\n@@ -156,13 +156,15 @@ def apply_sequence_parallelism(\n             # ).sum() * gradient_accumulation_steps\n \n             local_valid_tokens = (batch[\"labels\"] != -100).sum()\n-            \n+\n             # All-reduce across sequence parallel ranks to get global token count\n             sp_group = get_ring_attn_group()\n             global_valid_tokens = local_valid_tokens.clone()\n             dist.all_reduce(global_valid_tokens, op=dist.ReduceOp.SUM, group=sp_group)\n-            \n-            batch[\"num_items_in_batch\"] = global_valid_tokens * gradient_accumulation_steps\n+\n+            batch[\"num_items_in_batch\"] = (\n+                global_valid_tokens * gradient_accumulation_steps\n+            )\n \n     return batch, original_seq_len, pad_len\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ab433c42168f6c4a4a59ea9272fcffbd79ed68f7",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 10,
+    "input_tokens": 123995,
+    "output_tokens": 2357,
+    "cost_usd": 0.006169025,
+    "seconds": 922.244192750004
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

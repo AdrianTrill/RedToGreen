@@ -1,0 +1,23 @@
+{
+  "case": "188",
+  "system": "one-prompt",
+  "outcome": "Mypy flags `self.agent.run(...)` because `agent` is `Optional[Agent]`. Add a guard that raises an EvalError when no agent is provided.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/eval/accuracy.py b/libs/agno/agno/eval/accuracy.py\nindex 6e38d89..2a3b0f0 100644\n--- a/libs/agno/agno/eval/accuracy.py\n+++ b/libs/agno/agno/eval/accuracy.py\n@@ -289,6 +289,9 @@ Remember: You must only compare the agent_output to the expected_output. The exp\n \n         set_log_level_to_debug() if self.debug_mode else set_log_level_to_info()\n \n+        if self.agent is None:\n+            raise EvalError(\"AccuracyEval requires an agent to run the evaluation.\")\n+\n         self.result = AccuracyResult()\n \n         logger.debug(f\"************ Evaluation Start: {self.eval_id} ************\")\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "9fc41b3c7dd65c9270c97332483de5053e30d46d",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4200,
+    "output_tokens": 328,
+    "cost_usd": 0.000271,
+    "seconds": 1.9619415000051958
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

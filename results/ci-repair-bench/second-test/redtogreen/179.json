@@ -1,0 +1,23 @@
+{
+  "case": "179",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/daytona.py b/libs/agno/agno/tools/daytona.py\nindex 0b0a2b0..b544f78 100644\n--- a/libs/agno/agno/tools/daytona.py\n+++ b/libs/agno/agno/tools/daytona.py\n@@ -99,6 +99,7 @@ class DaytonaTools(Toolkit):\n \n         # Last execution result for reference\n         self.last_execution: Optional[ExecuteResponse] = None\n+        self.result: str = \"\"\n \n         tools: List[Any] = []\n \n@@ -117,7 +118,7 @@ class DaytonaTools(Toolkit):\n             execution = self.sandbox.process.code_run(executable_code)\n \n             self.last_execution = execution\n-            self.result: str = execution.result\n+            self.result = execution.result\n             return self.result\n         except Exception as e:\n             return json.dumps({\"status\": \"error\", \"message\": f\"Error executing code: {str(e)}\"})\n@@ -128,7 +129,7 @@ class DaytonaTools(Toolkit):\n             response = self.sandbox.process.code_run(code)\n \n             self.last_execution = response\n-            self.result: str = response.result\n+            self.result = response.result\n             return self.result\n         except Exception as e:\n             return json.dumps({\"status\": \"error\", \"message\": f\"Error executing code: {str(e)}\"})\ndiff --git a/libs/agno/pyproject.toml b/libs/agno/pyproject.toml\nindex 370163f..5b11a28 100644\n--- a/libs/agno/pyproject.toml\n+++ b/libs/agno/pyproject.toml\n@@ -319,6 +319,7 @@ module = [\n   \"clip.*\",\n   \"cohere.*\",\n   \"crawl4ai.*\",\n+  \"daytona_sdk.*\",\n   \"docker.*\",\n   \"docx.*\",\n   \"duckdb.*\",\ndiff --git a/libs/agno/tests/unit/reader/test_url_reader.py b/libs/agno/tests/unit/reader/test_url_reader.py\nindex ef2c6ab..c33ba25 100644\n--- a/libs/agno/tests/unit/reader/test_url_reader.py\n+++ b/libs/agno/tests/unit/reader/test_url_reader.py\n@@ -1,4 +1,4 @@\n-from unittest.mock import AsyncMock, Mock, patch\n+from unittest.mock import Mock, patch\n \n import httpx\n import pytest\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "df82c68e2904395921aed0fb0addb680fb1a2e04",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 26,
+    "input_tokens": 270084,
+    "output_tokens": 3866,
+    "cost_usd": 0.013120279999999998,
+    "seconds": 697.1583808760042
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

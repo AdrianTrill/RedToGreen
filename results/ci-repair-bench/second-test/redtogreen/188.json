@@ -1,0 +1,23 @@
+{
+  "case": "188",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/eval/accuracy.py b/libs/agno/agno/eval/accuracy.py\nindex 6e38d89..645ee14 100644\n--- a/libs/agno/agno/eval/accuracy.py\n+++ b/libs/agno/agno/eval/accuracy.py\n@@ -287,6 +287,9 @@ Remember: You must only compare the agent_output to the expected_output. The exp\n         from rich.live import Live\n         from rich.status import Status\n \n+        if self.agent is None:\n+            raise EvalError(\"Agent is required for AccuracyEval\")\n+\n         set_log_level_to_debug() if self.debug_mode else set_log_level_to_info()\n \n         self.result = AccuracyResult()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e1908f61f782ff6915a4e0d4dcf94275cc1cf1eb",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 18,
+    "input_tokens": 173294,
+    "output_tokens": 2377,
+    "cost_usd": 0.00839248,
+    "seconds": 911.2969428330034
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

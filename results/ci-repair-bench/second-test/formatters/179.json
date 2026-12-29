@@ -1,0 +1,23 @@
+{
+  "case": "179",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/reader/test_url_reader.py b/libs/agno/tests/unit/reader/test_url_reader.py\nindex ef2c6ab..c33ba25 100644\n--- a/libs/agno/tests/unit/reader/test_url_reader.py\n+++ b/libs/agno/tests/unit/reader/test_url_reader.py\n@@ -1,4 +1,4 @@\n-from unittest.mock import AsyncMock, Mock, patch\n+from unittest.mock import Mock, patch\n \n import httpx\n import pytest\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "77128f3b66e183a119c35aafcf5d70f4bc1d527a",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 37.720594915997935
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

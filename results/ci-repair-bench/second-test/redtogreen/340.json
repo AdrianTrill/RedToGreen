@@ -1,0 +1,23 @@
+{
+  "case": "340",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py b/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py\nindex 3a80e9c..448faeb 100644\n--- a/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py\n+++ b/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py\n@@ -478,6 +478,7 @@ class ReMeToolLongTermMemory(ReMeLongTermMemoryBase):\n     async def retrieve(\n         self,\n         msg: Msg | list[Msg] | None,\n+        limit: int = 3,\n         **kwargs: Any,\n     ) -> str:\n         \"\"\"Retrieve tool guidelines from memory.\n@@ -488,6 +489,10 @@ class ReMeToolLongTermMemory(ReMeLongTermMemoryBase):\n             msg (`Msg | list[Msg] | None`):\n                 The message containing tool names or queries to\n                 retrieve guidelines for.\n+            limit (`int`, optional):\n+                The maximum number of memories to retrieve per search, i.e.,\n+                the number of memories to retrieve for the message. Defaults\n+                to 3.\n             **kwargs (`Any`):\n                 Additional keyword arguments.\n \n@@ -527,6 +532,7 @@ class ReMeToolLongTermMemory(ReMeLongTermMemoryBase):\n                 name=\"retrieve_tool_memory\",\n                 workspace_id=self.workspace_id,\n                 tool_names=tool_names,\n+                top_k=limit,\n                 **kwargs,\n             )\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "9b7e6d48460fbe6831707d45241e58e15e6fd7a3",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 11,
+    "input_tokens": 109841,
+    "output_tokens": 1842,
+    "cost_usd": 0.0054033449999999995,
+    "seconds": 1431.1230248320026
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

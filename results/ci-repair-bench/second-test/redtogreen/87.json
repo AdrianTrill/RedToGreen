@@ -1,0 +1,23 @@
+{
+  "case": "87",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex f29ca8d..5fcc765 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -992,6 +992,7 @@ class Agent:\n         index_of_last_user_message = len(run_messages.messages)\n \n         # 2. Generate a response from the Model (includes running function calls)\n+        self.model = cast(Model, self.model)\n         model_response: ModelResponse = await self.model.aresponse(\n             messages=run_messages.messages,\n             response_format=response_format,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1c7b9e1fae79a0319eb91e4a52d3606d21db54be",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 14,
+    "input_tokens": 123738,
+    "output_tokens": 1637,
+    "cost_usd": 0.00597746,
+    "seconds": 572.4166773759971
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

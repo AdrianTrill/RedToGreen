@@ -1,0 +1,23 @@
+{
+  "case": "131",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/webui.py b/webui.py\nindex d9e1ef6..f9c461f 100644\n--- a/webui.py\n+++ b/webui.py\n@@ -12,6 +12,7 @@ from modules import (\n     initialize,\r\n     script_callbacks\r\n )\r\n+from modules.shared import cmd_opts\r\n from api import create_api  # ajuste se create_api for de outro módulo\r\n from packaging.version import parse\r\n from pathlib import Path\r\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "31fc1f7267c22ef7b982604ce20cd58ee50de9e1",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 10,
+    "input_tokens": 68686,
+    "output_tokens": 2565,
+    "cost_usd": 0.00373212,
+    "seconds": 381.77083899999707
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

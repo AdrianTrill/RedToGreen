@@ -1,0 +1,23 @@
+{
+  "case": "131",
+  "system": "one-prompt",
+  "outcome": "webui.py uses cmd_opts but never imports it, causing Ruff F821 undefined-name errors. Import cmd_opts from modules.cmd_args.",
+  "tries": [
+    {
+      "patch": "diff --git a/webui.py b/webui.py\nindex d9e1ef6..712ec61 100644\n--- a/webui.py\n+++ b/webui.py\n@@ -12,6 +12,7 @@ from modules import (\n     initialize,\r\n     script_callbacks\r\n )\r\n+from modules.cmd_args import cmd_opts\r\n from api import create_api  # ajuste se create_api for de outro módulo\r\n from packaging.version import parse\r\n from pathlib import Path\r\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "421f1a7f461c3f38a4b857e1b52f9ee3029ce420",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2473,
+    "output_tokens": 443,
+    "cost_usd": 0.00022203499999999998,
+    "seconds": 4.452545874999487
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

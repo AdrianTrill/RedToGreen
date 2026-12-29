@@ -1,0 +1,15 @@
+{
+  "case": "331",
+  "system": "redtogreen",
+  "outcome": "gave up: The agent proposed no change.",
+  "tries": [],
+  "spent": {
+    "model_calls": 24,
+    "input_tokens": 143216,
+    "output_tokens": 5788,
+    "cost_usd": 0.00789172,
+    "seconds": 71.07288558200162
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

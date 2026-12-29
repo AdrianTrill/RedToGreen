@@ -1,0 +1,23 @@
+{
+  "case": "2",
+  "system": "one-prompt",
+  "outcome": "Remove unused `Optional` import flagged by ruff F401.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/diffusers/loaders/ip_adapter.py b/src/diffusers/loaders/ip_adapter.py\nindex df9caa9..0c31001 100644\n--- a/src/diffusers/loaders/ip_adapter.py\n+++ b/src/diffusers/loaders/ip_adapter.py\n@@ -12,7 +12,7 @@\n # See the License for the specific language governing permissions and\n # limitations under the License.\n import os\n-from typing import Dict, Optional, Union\n+from typing import Dict, Union\n \n import torch\n from huggingface_hub.utils import validate_hf_hub_args\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "255d0b8a3a935b0d36db43d314894cbcd5e03777",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2495,
+    "output_tokens": 114,
+    "cost_usd": 0.00014077499999999997,
+    "seconds": 1.2350814169985824
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

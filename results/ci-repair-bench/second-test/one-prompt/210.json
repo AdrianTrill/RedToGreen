@@ -1,0 +1,23 @@
+{
+  "case": "210",
+  "system": "one-prompt",
+  "outcome": "flake8 W505 flags the comment at tests/asgi/tests.py:802 as too long (81 > 79 chars). Shorten that comment so it fits within the limit.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/asgi/tests.py b/tests/asgi/tests.py\nindex aa008f2..61aa7bb 100644\n--- a/tests/asgi/tests.py\n+++ b/tests/asgi/tests.py\n@@ -799,7 +799,7 @@ class ASGITest(SimpleTestCase):\n                 message = await communicator.receive_output(timeout=1)\n                 messages.append(message)\n                 if message[\"type\"] == \"http.response.body\":\n-                    # If message lacks more_body=True, it should be the final one\n+                    # If message lacks more_body=True, it's the final one\n                     if not message.get(\"more_body\", False):\n                         break\n             except asyncio.TimeoutError:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "533345a458b2c1cd23381dce26e26bdfe7f90a01",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 8584,
+    "output_tokens": 24223,
+    "cost_usd": 0.00644203,
+    "seconds": 64.60134708300029
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

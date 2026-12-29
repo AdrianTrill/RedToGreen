@@ -1,0 +1,23 @@
+{
+  "case": "481",
+  "system": "one-prompt",
+  "outcome": "Pylint fails with E0611 (no-name-in-module) for `axolotl.monkeypatch.attention.ring_attn` because that subpackage imports the optional `ring_flash_attn` dependency, which is not installed in the pre-commit environment, so pylint cannot resolve it. This is a false positive. Disable `no-name-in-module` in the four affected files (module-level, matching the existing pylint disable style) so CI passes without changing runtime behavior.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/core/trainers/grpo/trainer.py b/src/axolotl/core/trainers/grpo/trainer.py\nindex 8a89de3..7d5cd8f 100644\n--- a/src/axolotl/core/trainers/grpo/trainer.py\n+++ b/src/axolotl/core/trainers/grpo/trainer.py\n@@ -1,6 +1,6 @@\n \"\"\"Axolotl GRPO trainers (with and without sequence parallelism handling)\"\"\"\n \n-# pylint: disable=too-many-lines,duplicate-code,protected-access,no-member\n+# pylint: disable=too-many-lines,duplicate-code,protected-access,no-member,no-name-in-module\n \n import warnings\n from typing import Any\ndiff --git a/src/axolotl/utils/ctx_managers/sequence_parallel.py b/src/axolotl/utils/ctx_managers/sequence_parallel.py\nindex 1a6c51e..3ae2282 100644\n--- a/src/axolotl/utils/ctx_managers/sequence_parallel.py\n+++ b/src/axolotl/utils/ctx_managers/sequence_parallel.py\n@@ -1,5 +1,7 @@\n \"\"\"Module for Axolotl trainer sequence parallelism manager and utilities\"\"\"\n \n+# pylint: disable=no-name-in-module\n+\n import functools\n import inspect\n \ndiff --git a/src/axolotl/utils/models.py b/src/axolotl/utils/models.py\nindex 2bd4e3f..d788daf 100644\n--- a/src/axolotl/utils/models.py\n+++ b/src/axolotl/utils/models.py\n@@ -1,6 +1,6 @@\n \"\"\"Module for models and model loading\"\"\"\n \n-# pylint: disable=too-many-lines\n+# pylint: disable=too-many-lines,no-name-in-module\n import gc\n import importlib\n import logging\ndiff --git a/tests/e2e/patched/test_sp.py b/tests/e2e/patched/test_sp.py\nindex 8efe629..e3b30cb 100644\n--- a/tests/e2e/patched/test_sp.py\n+++ b/tests/e2e/patched/test_sp.py\n@@ -1,6 +1,6 @@\n \"\"\"Tests for sequence parallelism functionality.\"\"\"\n \n-# pylint: disable=redefined-outer-name,unused-argument\n+# pylint: disable=redefined-outer-name,unused-argument,no-name-in-module\n \n import functools\n import sys\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "05462072a5a713e0d3d36624f35922029efeb850",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 33000,
+    "output_tokens": 13623,
+    "cost_usd": 0.00489075,
+    "seconds": 47.22186870800215
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

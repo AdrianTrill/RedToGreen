@@ -1,0 +1,23 @@
+{
+  "case": "198",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/integration/models/cerebras/test_tool_use.py b/libs/agno/tests/integration/models/cerebras/test_tool_use.py\nindex 1aa1675..7da8f9c 100644\n--- a/libs/agno/tests/integration/models/cerebras/test_tool_use.py\n+++ b/libs/agno/tests/integration/models/cerebras/test_tool_use.py\n@@ -1,10 +1,8 @@\n-from typing import Optional\n \n import pytest\n \n from agno.agent import Agent, RunResponse  # noqa\n from agno.models.cerebras import Cerebras\n-from agno.tools.duckduckgo import DuckDuckGoTools\n from agno.tools.googlesearch import GoogleSearchTools\n \n \ndiff --git a/libs/agno/tests/integration/models/cerebras_openai/test_basic.py b/libs/agno/tests/integration/models/cerebras_openai/test_basic.py\nindex 96939ce..c6dfe92 100644\n--- a/libs/agno/tests/integration/models/cerebras_openai/test_basic.py\n+++ b/libs/agno/tests/integration/models/cerebras_openai/test_basic.py\n@@ -3,7 +3,6 @@ from pydantic import BaseModel, Field\n \n from agno.agent import Agent, RunResponse\n from agno.models.cerebras import CerebrasOpenAI\n-from agno.storage.sqlite import SqliteStorage\n \n \n def _assert_metrics(response: RunResponse):\ndiff --git a/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py b/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py\nindex 53ab63d..df22559 100644\n--- a/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py\n+++ b/libs/agno/tests/integration/models/cerebras_openai/test_tool_use.py\n@@ -2,7 +2,6 @@ import pytest\n \n from agno.agent import Agent, RunResponse  # noqa\n from agno.models.cerebras import CerebrasOpenAI\n-from agno.tools.duckduckgo import DuckDuckGoTools\n from agno.tools.googlesearch import GoogleSearchTools\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "d7545849249b684d0cd7fe21bebdcd9fb646eb41",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 34.19443016600053
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

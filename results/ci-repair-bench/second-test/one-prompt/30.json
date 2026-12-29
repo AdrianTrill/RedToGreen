@@ -1,0 +1,23 @@
+{
+  "case": "30",
+  "system": "one-prompt",
+  "outcome": "Remove the unused `deepcopy` import flagged by flake8 F401.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/core/tests/test_resources/test_resources.py b/tests/core/tests/test_resources/test_resources.py\nindex 82ef08b..63be3f7 100644\n--- a/tests/core/tests/test_resources/test_resources.py\n+++ b/tests/core/tests/test_resources/test_resources.py\n@@ -1,7 +1,6 @@\n import json\n import sys\n from collections import OrderedDict\n-from copy import deepcopy\n from datetime import date\n from decimal import Decimal, InvalidOperation\n from unittest import mock, skipUnless\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e447a1ea5bdb548ebae8e5a217b1dc8d33b50f4f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 18068,
+    "output_tokens": 109,
+    "cost_usd": 0.0008403099999999999,
+    "seconds": 2.84498133300076
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

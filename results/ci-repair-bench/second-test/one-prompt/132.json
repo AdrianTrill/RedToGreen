@@ -1,0 +1,23 @@
+{
+  "case": "132",
+  "system": "one-prompt",
+  "outcome": "Fix the three mypy errors: allow Optional style in Page.set_style, silence the assignment of a possibly-None path in the file data node mixin, and ensure the sheet names collection is a list so it is indexable.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/core/data/_file_datanode_mixin.py b/taipy/core/data/_file_datanode_mixin.py\nindex bc7db18..5df62b2 100644\n--- a/taipy/core/data/_file_datanode_mixin.py\n+++ b/taipy/core/data/_file_datanode_mixin.py\n@@ -47,7 +47,7 @@ class _FileDataNodeMixin:\n     __logger = _TaipyLogger._get_logger()\n \n     def __init__(self, properties: Dict) -> None:\n-        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n+        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))  # type: ignore[assignment]\n         self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, self._path is None)\n         self._last_edit_date: Optional[datetime] = None\n \ndiff --git a/taipy/core/data/excel.py b/taipy/core/data/excel.py\nindex 471e790..14508e6 100644\n--- a/taipy/core/data/excel.py\n+++ b/taipy/core/data/excel.py\n@@ -179,6 +179,8 @@ class ExcelDataNode(DataNode, _FileDataNodeMixin, _TabularDataNodeMixin):\n             user_provided_sheet_names = properties.get(self.__SHEET_NAME_PROPERTY) or []\n             if not isinstance(user_provided_sheet_names, (list, set, tuple)):\n                 user_provided_sheet_names = [user_provided_sheet_names]\n+            else:\n+                user_provided_sheet_names = list(user_provided_sheet_names)\n \n             provided_sheet_names = user_provided_sheet_names or sheet_names\n \ndiff --git a/taipy/gui/page.py b/taipy/gui/page.py\nindex 89abcc2..bb2f2ab 100644\n--- a/taipy/gui/page.py\n+++ b/taipy/gui/page.py\n@@ -149,7 +149,7 @@ class Page:\n             return self._renderer.render(gui)\n         return \"<h1>No renderer found for page</h1>\"\n \n-    def set_style(self, style: t.Dict[str, t.Dict[str, t.Any]]) -> Page:\n+    def set_style(self, style: t.Optional[t.Dict[str, t.Dict[str, t.Any]]]) -> Page:\n         \"\"\"Set the style for this page.\n \n         The *style* parameter must contain a series of CSS rules that apply to the generated\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "6b85f35790def18ff419f113344797e95fbed800",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 25896,
+    "output_tokens": 3358,
+    "cost_usd": 0.00200482,
+    "seconds": 13.728798333002487
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

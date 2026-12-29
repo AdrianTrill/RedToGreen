@@ -1,0 +1,23 @@
+{
+  "case": "340",
+  "system": "one-prompt",
+  "outcome": "The `retrieve` override is missing the `limit` parameter required by `LongTermMemoryBase.retrieve`. Add it and forward it as `top_k`.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py b/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py\nindex 3a80e9c..43dcb5e 100644\n--- a/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py\n+++ b/src/agentscope/memory/_reme/_reme_tool_long_term_memory.py\n@@ -478,6 +478,7 @@ class ReMeToolLongTermMemory(ReMeLongTermMemoryBase):\n     async def retrieve(\n         self,\n         msg: Msg | list[Msg] | None,\n+        limit: int = 3,\n         **kwargs: Any,\n     ) -> str:\n         \"\"\"Retrieve tool guidelines from memory.\n@@ -488,6 +489,8 @@ class ReMeToolLongTermMemory(ReMeLongTermMemoryBase):\n             msg (`Msg | list[Msg] | None`):\n                 The message containing tool names or queries to\n                 retrieve guidelines for.\n+            limit (`int`, optional):\n+                The maximum number of memories to retrieve. Defaults to 3.\n             **kwargs (`Any`):\n                 Additional keyword arguments.\n \n@@ -527,6 +530,7 @@ class ReMeToolLongTermMemory(ReMeLongTermMemoryBase):\n                 name=\"retrieve_tool_memory\",\n                 workspace_id=self.workspace_id,\n                 tool_names=tool_names,\n+                top_k=limit,\n                 **kwargs,\n             )\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b2698198f24435849f71fae85112f5f4ea6a806b",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5276,
+    "output_tokens": 549,
+    "cost_usd": 0.00037466999999999996,
+    "seconds": 2.706203249996179
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}
