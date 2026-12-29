@@ -57,7 +57,7 @@ class ForkPublisher:
         patch = state.verification.verdict.patch if state.verification else ""
         label = f"redtogreen-{len(self.tries) + 1}"
         pushed = _patiently(lambda: self._judge.start(self._case, label, self._case.commit, patch))
-        self.tries.append(Try(patch=patch, passes_sandbox=True, pushed=pushed))
+        self.tries.append(Try(patch=patch, passes_sandbox=not state.untested, pushed=pushed))
         return PullRequest(number=1, commit=pushed)
 
     def comment(self, state: State) -> None:

@@ -65,7 +65,7 @@ def check_patch(repo: GitRepo, proposed: str) -> Verdict:
         return Verdict(rejections=[too_large])
     files = PatchSet(patch)
     if not files:
-        return _invalid("it changes nothing")
+        return _invalid("it changes nothing. Files that a command created don't count")
     rejections: list[Rejection] = []
     test_edits: list[TestEdit] = []
     for file in files:

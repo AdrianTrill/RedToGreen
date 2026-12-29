@@ -20,11 +20,12 @@ from langgraph.types import Command
 
 from redtogreen.flow import prompts
 from redtogreen.flow.budget import CapReachedError, Meter
-from redtogreen.flow.state import Proposal, TestProposal
+from redtogreen.flow.state import Proposal, Review, TestProposal
 from redtogreen.flow.workbench import ToolInputError, Workbench
 
 LONG_CONVERSATION_TOKENS = 60_000
 HURRY_UP_CALLS = 8
+REVIEW_CALLS = 30
 
 
 class _Guard(AgentMiddleware[Any, Any]):
@@ -111,6 +112,27 @@ def work_on_test(
     return proposal, messages
 
 
+def work_on_review(
+    model: BaseChatModel, meter: Meter, bench: Workbench, task: str
+) -> Review | None:
+    """Let the agent examine a change. What it does to the files is thrown away."""
+    handed_in: list[Review] = []
+
+    def finish(concerns: list[str], can_be_merged: bool) -> str:
+        """Hand in the review. Each concern names the file, and says what goes wrong and why. Leave
+        the list empty if nothing is wrong. `can_be_merged` tells whether the change solves the
+        problem properly and breaks nothing."""
+        handed_in.append(Review(concerns=concerns, can_be_merged=can_be_merged))
+        return "Handed in."
+
+    reserved_calls = max(0, meter.calls_left - REVIEW_CALLS)
+    start: list[AnyMessage] = [HumanMessage(task)]
+    _converse(
+        model, meter, bench, start, prompts.REVIEW, finish, reserved_calls, can_change_files=False
+    )
+    return handed_in[-1] if handed_in else None
+
+
 def _converse(
     model: BaseChatModel,
     meter: Meter,
@@ -119,15 +141,18 @@ def _converse(
     instructions: str,
     finish: Callable[..., str],
     reserved_calls: int = 0,
+    can_change_files: bool = True,
 ) -> list[AnyMessage]:
     hand_in = StructuredTool.from_function(finish, return_direct=True)
+    editing: list[Callable[..., Any]] = []
+    if can_change_files:
+        editing = [bench.replace_text, bench.create_file]
     agent = create_agent(
         model,
         tools=[
             bench.read_file,
             bench.search,
-            bench.replace_text,
-            bench.create_file,
+            *editing,
             bench.run_command,
             hand_in,
         ],

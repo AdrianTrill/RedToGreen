@@ -69,6 +69,18 @@ def _after_setup(
         return patch, sandbox.run("cat app.py").output
 
 
+def test_agent_hears_that_a_file_from_the_setup_is_not_part_of_the_project(
+    bench: Workbench,
+) -> None:
+    bench.run_command("echo strict > settings.toml")
+
+    with pytest.raises(ToolInputError, match="isn't part of the project"):
+        bench.replace_text("settings.toml", "strict", "relaxed")
+
+    bench.create_file("new.py", "a = 1\n")
+    assert bench.replace_text("new.py", "1", "2") == "Changed new.py."
+
+
 def test_what_setup_steps_change_is_not_part_of_the_fix(docker_client: DockerClient) -> None:
     _, fixed = _after_setup(
         docker_client,

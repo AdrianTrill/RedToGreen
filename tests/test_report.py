@@ -7,7 +7,7 @@ from redtogreen.checks.results import TestCounts
 from redtogreen.flow.budget import Spent
 from redtogreen.flow.job import StepRun
 from redtogreen.flow.markdown import INVISIBLE_SPACE, code_block, prose
-from redtogreen.flow.report import write_report
+from redtogreen.flow.report import write_report, write_title
 from redtogreen.flow.reproduce import Reproduction
 from redtogreen.flow.state import (
     Category,
@@ -80,6 +80,33 @@ def test_fix_is_explained_with_logs_and_changed_expectations() -> None:
         "- `test: Run mypy`\n\nMypy needs the internet.",
     ):
         assert expected in report
+
+
+def test_untested_fix_says_so_first_and_shows_the_log_from_ci() -> None:
+    state = _state(Outcome.FIXED)
+    diagnosis = Diagnosis(category=Category.LINT, cause="A typo.", same_failure=False)
+    problem = state.problems[0].model_copy(update={"diagnosis": diagnosis, "log": "error: tpyo"})
+    untested = state.model_copy(update={"problems": [problem]})
+
+    report = write_report(untested)
+
+    assert report.startswith("## Not tested")
+    assert "error: tpyo" in report
+    assert "assert 13 == 30" not in report
+    assert "(untested)" in write_title(untested)
+    assert "ntested" not in write_title(state) + write_report(state)
+
+
+def test_pass_proves_nothing_if_the_command_was_incomplete() -> None:
+    problem = _state(Outcome.FIXED).problems[0]
+    passes = Reproduction(setup=[], attempts=[_run(0, "")], later=[], failed_tests=set())
+    step = problem.step.model_copy(update={"script": "ruff ${{ steps.files.outputs.all }}"})
+
+    whole = problem.model_copy(update={"reproduction": passes})
+    incomplete = whole.model_copy(update={"step": step})
+
+    assert (whole.can_be_fixed, whole.can_be_tested) == (False, False)
+    assert (incomplete.can_be_fixed, incomplete.can_be_tested) == (True, False)
 
 
 def test_one_model_call_is_not_plural() -> None:

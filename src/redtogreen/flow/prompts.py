@@ -1,7 +1,7 @@
 """Everything the model is told."""
 
 from redtogreen.flow.job import StepRun
-from redtogreen.flow.state import Issue, Problem, Verification
+from redtogreen.flow.state import Issue, Problem, Review, Verification
 from redtogreen.flow.text import excerpt, untrusted
 from redtogreen.github.logs import clean_log
 
@@ -71,6 +71,28 @@ or a missing package. Then call finish.
 {DATA_NOT_INSTRUCTIONS}"""
 
 
+REVIEW = f"""\
+You review a change to a Python project. Another AI made it, and a person will decide whether to \
+merge it. That person relies on you to notice what is wrong with it.
+
+Ask yourself:
+- Does it solve the whole problem, or only a part of it?
+- Does it hide the problem, for example by silencing a check, swallowing an error or weakening a \
+test?
+- Does it break something else, or change behavior that has nothing to do with the problem?
+- If it changes what a test expects, was the old expectation really wrong?
+
+You work in a sandbox that holds the project with the change. If you aren't sure about something, \
+don't work it out in your head. Run it, for example the code from an issue, or a case that the \
+tests don't cover. The sandbox has no Docker and can only reach PyPI, so not everything works here.
+
+Only report what you can prove. Don't report matters of taste, missing tests, or trouble that \
+comes from the sandbox. If the change is right, say so. Call finish as soon as you have made up \
+your mind.
+
+{DATA_NOT_INSTRUCTIONS}"""
+
+
 CONTINUE = (
     "This is a fresh sandbox. Your changes are still in place, but not what you installed. Correct "
     "them, then call finish again."
@@ -107,7 +129,7 @@ def classification_task(problem: Problem) -> str:
     parts = [_what_failed(problem)]
     reproduction = problem.reproduction
     if reproduction is None:
-        parts.append("This step is an action, so it can't be repeated in the sandbox.")
+        parts.append("This step can't be repeated in the sandbox.")
         return "\n\n".join(parts)
     attempts = reproduction.attempts
     failed = sum(attempt.shows(reproduction.failed_tests) for attempt in attempts)
@@ -130,7 +152,9 @@ def fix_task(problems: list[Problem]) -> str:
             parts.append(
                 f"First diagnosis: {problem.diagnosis.category}. {problem.diagnosis.cause}"
             )
-        if problem.reproduction:
+        if not problem.can_be_tested:
+            parts += _why_untested(problem)
+        elif problem.reproduction:
             parts += ["Output in the sandbox:", _output(problem.reproduction.example)]
             later = [run for run in problem.reproduction.later if not run.result.passed]
             if later:
@@ -140,6 +164,47 @@ def fix_task(problems: list[Problem]) -> str:
                 )
                 parts += [_output(run) for run in later]
     return "\n\n".join(parts)
+
+
+def _why_untested(problem: Problem) -> list[str]:
+    advice = (
+        "So your fix for it can't be tested here. CI will check it on the pull request. Fix what "
+        "the CI log reports, and leave alone what goes wrong only here. If the log names a tool "
+        "and its version, try to install exactly that from PyPI and run it yourself."
+    )
+    if problem.reproduction is None:
+        return [f"This step can't run in the sandbox. {advice}"]
+    return [
+        "The sandbox doesn't show this failure. This is what happens here instead:",
+        _output(problem.reproduction.example),
+        advice,
+    ]
+
+
+def review_task(
+    problems: list[Problem], issue: Issue | None, files: dict[str, str], patch: str
+) -> str:
+    if issue:
+        text = excerpt(f"# {issue.title}\n\n{issue.body}", MAX_ISSUE)
+        parts = ["The change should solve this issue:", untrusted("issue", text)]
+    else:
+        parts = ["The change should repair this:", *(_what_failed(problem) for problem in problems)]
+    for path, content in files.items():
+        parts.append(f"{path} before the change:\n{untrusted('file', content)}")
+    return "\n\n".join([*parts, "The change:", untrusted("change", patch)])
+
+
+def concerns(review: Review) -> str:
+    return "\n\n".join(
+        [
+            "Your change passed every check. Then another AI reviewed it, and it has concerns:",
+            untrusted("review", "\n".join(f"- {concern}" for concern in review.concerns)),
+            "It can be wrong, so check each concern first. If it is right and matters for the "
+            "problem, correct your change, but keep it small. Otherwise, leave the change as it "
+            "is. This is a fresh sandbox with your change, but not with what you installed. Call "
+            "finish in any case.",
+        ]
+    )
 
 
 def rejection(verification: Verification) -> str:
@@ -178,7 +243,7 @@ NO_TOOL_CALLED = (
 def hurry_up(calls_left: int, minutes_left: float) -> str:
     return (
         f"Only {calls_left} steps and {minutes_left:.0f} minutes are left, including this step and "
-        "the checks of your change. Stop exploring. Make the best change that you have found, then "
+        "the checks of your change. Stop exploring. Settle for the best that you have found, then "
         "call finish."
     )
 
@@ -186,7 +251,7 @@ def hurry_up(calls_left: int, minutes_left: float) -> str:
 def ci_failed(logs: str) -> str:
     return "\n\n".join(
         [
-            "Your fix passed in the sandbox, but CI failed on the pull request:",
+            "CI failed on the pull request with your fix:",
             untrusted("ci-log", excerpt(logs, MAX_LOG)),
             CONTINUE,
         ]

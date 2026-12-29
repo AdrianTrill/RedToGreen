@@ -92,6 +92,11 @@ class Workbench:
         """Replace a piece of a file. `old` must match exactly and occur once."""
         _refuse_workflows(path)
         text = self._load(path)
+        if not self._sandbox.run(f"git ls-files --error-unmatch -- {_quoted(path)}").passed:
+            raise ToolInputError(
+                f"{path} isn't part of the project, but was created by a command. So a change to "
+                "it would be lost. Solve it in the project itself."
+            )
         old, new = with_line_endings_of(text, old), with_line_endings_of(text, new)
         if text.count(old) != 1 or not old:
             raise ToolInputError(f"`old` occurs {text.count(old)} times in {path}, not once.")

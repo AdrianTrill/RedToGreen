@@ -13,8 +13,8 @@ MAX_EDIT = 1_500
 NO_FIX = {
     Outcome.REPORTED: "I didn't change anything, because I don't fix this kind of failure.",
     Outcome.NOT_REPRODUCED: (
-        "I didn't change anything. This failure doesn't happen in my sandbox, so I couldn't check "
-        "a fix."
+        "I didn't change anything, because I couldn't repeat this failure. If the same step passes "
+        "in my sandbox, the failure may be flaky."
     ),
     Outcome.SUGGESTED: "A fix would have to change a workflow file, which I'm not allowed to do.",
     Outcome.GAVE_UP: "I didn't find a fix that passes all checks.",
@@ -27,11 +27,12 @@ def write_title(state: State) -> str:
     if state.issue:
         return f"Fix #{state.issue.number}: {excerpt(prose(state.issue.title), 80)}"
     steps = dict.fromkeys(problem.step.label for problem in state.fixable)
-    return f"Fix failing CI: {excerpt(', '.join(steps), 80)}"
+    untested = " (untested)" if state.untested else ""
+    return f"Fix failing CI{untested}: {excerpt(', '.join(steps), 80)}"
 
 
 def write_report(state: State) -> str:
-    parts = [NO_FIX[state.outcome]] if state.outcome in NO_FIX else []
+    parts = [NO_FIX[state.outcome]] if state.outcome in NO_FIX else _untested(state)
     if state.issue and state.outcome is Outcome.FIXED:
         parts.append(f"Closes #{state.issue.number}")
     if state.note:
@@ -42,9 +43,10 @@ def write_report(state: State) -> str:
             parts.append(f"## Cause{where}: {problem.diagnosis.category}")
             parts.append(prose(problem.diagnosis.cause))
     parts += _proposal(state)
+    parts += _review(state)
     checks = iter(state.verification.checks if state.verification else [])
     for problem in state.problems:
-        parts += _logs(problem, after=next(checks, None) if problem.can_be_fixed else None)
+        parts += _logs(problem, after=next(checks, None) if _was_tested(problem) else None)
     parts.append(_test_counts(state))
     spent = state.spent
     calls = "model call" if spent.model_calls == 1 else "model calls"
@@ -53,6 +55,26 @@ def write_report(state: State) -> str:
         f"{spent.seconds / 60:.1f} minutes. I can be wrong, so please review this before you merge."
     )
     return "\n\n".join(part for part in parts if part)
+
+
+def _untested(state: State) -> list[str]:
+    if not state.untested:
+        return []
+    steps = [
+        f"- {problem.job.id}, {prose(problem.step.label)}: "
+        + ("something else happens there" if problem.reproduction else "it can't run there")
+        for problem in state.untested
+    ]
+    return [
+        "## Not tested",
+        "My sandbox can't show this failure, so I couldn't try out the fix. Only CI can tell "
+        "whether it works:",
+        "\n".join(steps),
+    ]
+
+
+def _was_tested(problem: Problem) -> bool:
+    return problem.can_be_fixed and problem.can_be_tested
 
 
 def _proposal(state: State) -> list[str]:
@@ -85,11 +107,28 @@ def _proposal(state: State) -> list[str]:
     return parts
 
 
+def _review(state: State) -> list[str]:
+    if state.review is None or state.outcome is not Outcome.FIXED:
+        return []
+    concerns = [f"- {prose(' '.join(text.split()))}" for text in state.review.concerns]
+    opinion = "would merge it" if state.review.can_be_merged else "has doubts"
+    return [
+        "## AI review",
+        "The same model looked at this change again, without knowing the explanation above. It "
+        f"{opinion}{':' if concerns else '.'}",
+        "\n".join(concerns),
+    ]
+
+
 def _left_out(problems: list[Problem]) -> list[str]:
     left_out = [f"- `{problem.job.id}`" for problem in problems if not problem.can_be_fixed]
     if not left_out:
         return []
-    return ["These failed jobs are not fixed, because I can't repair or repeat them:", *left_out]
+    return [
+        "I left out these failed jobs. They are flaky, pass in my sandbox or have a cause outside "
+        "the project:",
+        "\n".join(left_out),
+    ]
 
 
 def _test_edit(edit: TestEdit) -> str:
@@ -101,7 +140,7 @@ def _test_edit(edit: TestEdit) -> str:
 
 def _logs(problem: Problem, after: StepRun | None) -> list[str]:
     name = f"{problem.job.id}: {prose(problem.step.label)}"
-    if problem.reproduction is None:
+    if problem.reproduction is None or not problem.can_be_tested:
         log = code_block(excerpt(problem.log, MAX_LOG))
         return [details(f"CI log of {name}", log)] if problem.log else []
     before = problem.reproduction.example

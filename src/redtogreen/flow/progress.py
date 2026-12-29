@@ -38,7 +38,17 @@ def _fixed(state: State) -> str:
 def _verified(state: State) -> str:
     rejections = state.verification.verdict.rejections if state.verification else []
     reasons = dict.fromkeys(rejection.rule for rejection in rejections)
-    return f"rejected, {' and '.join(reasons)}" if reasons else "every check passes"
+    if reasons:
+        return f"rejected, {' and '.join(reasons)}"
+    return "nothing breaks, but only CI can test it" if state.untested else "every check passes"
+
+
+def _reviewed(state: State) -> str:
+    if state.outcome is None:
+        return "has concerns, so the agent may improve the fix"
+    if state.review is None:
+        return "no opinion"
+    return "nothing wrong" if state.review.can_be_merged else "still has concerns"
 
 
 def _published(state: State) -> str:
@@ -51,5 +61,6 @@ STEPS = {
     "write_test": _tested,
     "fix": _fixed,
     "verify": _verified,
+    "review": _reviewed,
     "publish": _published,
 }

@@ -57,6 +57,7 @@ def _find_a_fix(after_fix: str, without_fix: str) -> StateGraph[State, Services]
     graph.add_node("classify", _within_caps(nodes.classify))
     graph.add_node("fix", _within_caps(nodes.fix))
     graph.add_node("verify", _within_caps(nodes.verify))
+    graph.add_node("review", _within_caps(nodes.review, check=False))
     graph.add_node("write_test", _within_caps(write_test))
     graph.add_conditional_edges(
         START,
@@ -67,13 +68,11 @@ def _find_a_fix(after_fix: str, without_fix: str) -> StateGraph[State, Services]
         "write_test",
         lambda state: without_fix if state.outcome else "fix" if state.problems else "write_test",
     )
-    for node, next_node in (
-        ("reproduce", "classify"),
-        ("classify", "fix"),
-        ("fix", "verify"),
-        ("verify", "fix"),
-    ):
+    for node, next_node in (("reproduce", "classify"), ("classify", "fix")):
         graph.add_conditional_edges(node, _route(next_node, after_fix, without_fix))
+    graph.add_conditional_edges("fix", _route("verify", "review", without_fix))
+    graph.add_conditional_edges("verify", _route("fix", "review", without_fix))
+    graph.add_conditional_edges("review", _route("fix", after_fix, without_fix))
     return graph
 
 
@@ -105,6 +104,8 @@ def _within_caps(node: Node, check: bool = True) -> _GraphNode:
                 update["conversation"] = list(error.conversation)
         except SandboxStoppedError as error:
             update = {"outcome": Outcome.CAPPED, "note": str(error)}
+        if state.accepted and update.get("outcome") not in (None, Outcome.FIXED):
+            update.update(nodes.keep_accepted(state.accepted))
         update["spent"] = meter.spent
         log.info(describe(node.__name__, state.model_copy(update=update)))
         return update

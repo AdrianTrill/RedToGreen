@@ -46,14 +46,19 @@ class Problem(BaseModel):
 
     @property
     def can_be_fixed(self) -> bool:
-        """Only a failure that shows in the sandbox can be fixed, because a fix must be tested."""
-        return (
-            self.reproduction is not None
-            and self.reproduction.behavior is Behavior.FAILS
-            and self.diagnosis is not None
-            and self.diagnosis.category not in NOTHING_TO_FIX
-            and self.diagnosis.same_failure
-        )
+        """A step that passes in the sandbox may be flaky. Then any patch would seem to work."""
+        fixable = self.diagnosis and self.diagnosis.category not in NOTHING_TO_FIX
+        return bool(fixable) and not (self._passes_here and self.step.is_complete)
+
+    @property
+    def can_be_tested(self) -> bool:
+        """Only a sandbox that shows the failure from CI can tell whether a fix works."""
+        other_failure = self.diagnosis is not None and not self.diagnosis.same_failure
+        return self.reproduction is not None and not self._passes_here and not other_failure
+
+    @property
+    def _passes_here(self) -> bool:
+        return self.reproduction is not None and self.reproduction.behavior is Behavior.PASSES
 
 
 class Suite(BaseModel):
@@ -102,6 +107,21 @@ class Verification(BaseModel):
     """The full test suite with the patch."""
     still_failing: list[str] = []
     """Steps that fail for another reason than the one from CI. It may show them next."""
+
+
+class Review(BaseModel):
+    """What a second look at the change found. It is an opinion, not a check."""
+
+    concerns: list[str]
+    can_be_merged: bool
+
+
+class Accepted(BaseModel):
+    """A fix that passed every check, before the agent tries to improve it."""
+
+    proposal: Proposal
+    verification: Verification
+    review: Review
 
 
 class Outcome(StrEnum):
@@ -155,6 +175,8 @@ class State(BaseModel):
     proposal: Proposal | None = None
     verification: Verification | None = None
     proposals: int = 0
+    review: Review | None = None
+    accepted: Accepted | None = None
     spent: Spent = Spent()
     outcome: Outcome | None = None
     note: str = ""
@@ -163,8 +185,14 @@ class State(BaseModel):
     def fixable(self) -> list[Problem]:
         return [problem for problem in self.problems if problem.can_be_fixed]
 
+    @property
+    def untested(self) -> list[Problem]:
+        """The failures whose fix only CI can check."""
+        return [problem for problem in self.fixable if not problem.can_be_tested]
+
 
 SAVED_TYPES = (
+    Accepted,
     Category,
     CiResult,
     Issue,
@@ -173,6 +201,7 @@ SAVED_TYPES = (
     Problem,
     Proposal,
     PullRequest,
+    Review,
     Rule,
     Spent,
     Suite,

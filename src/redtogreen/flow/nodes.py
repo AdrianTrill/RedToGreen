@@ -7,15 +7,17 @@ from redtogreen.flow import classify as classification
 from redtogreen.flow import prompts
 from redtogreen.flow import verify as verification
 from redtogreen.flow.agent import work_on_fix
-from redtogreen.flow.budget import Meter
+from redtogreen.flow.budget import CapReachedError, Meter
 from redtogreen.flow.hooks import with_hooks
 from redtogreen.flow.issue import check_changed_test
 from redtogreen.flow.job import run_step
 from redtogreen.flow.reproduce import reproduce as reproduce_step
 from redtogreen.flow.reproduce import run_until
+from redtogreen.flow.review import review as look_again
 from redtogreen.flow.services import Publisher, Services, limits_for
 from redtogreen.flow.state import (
     NOTHING_TO_FIX,
+    Accepted,
     CiResult,
     Outcome,
     Problem,
@@ -25,6 +27,7 @@ from redtogreen.flow.state import (
     Update,
 )
 from redtogreen.flow.workbench import Workbench
+from redtogreen.sandbox import SandboxStoppedError
 
 MAX_PROPOSALS = 3
 
@@ -83,7 +86,7 @@ def fix(state: State, services: Services, meter: Meter) -> Update:
         bench = Workbench(sandbox, meter, earlier, services.refuse)
         for problem in state.fixable if earlier else []:
             # It may be the installation that failed. Then the agent needs what it installs now.
-            if not problem.step.runs_tests:
+            if problem.step.command is not None and not problem.step.runs_tests:
                 run_step(sandbox, problem.step, limits.command_seconds)
         proposal, conversation = work_on_fix(
             services.model, meter, bench, state.conversation or [HumanMessage(task)]
@@ -93,10 +96,8 @@ def fix(state: State, services: Services, meter: Meter) -> Update:
         "conversation": conversation,
         "proposals": state.proposals + 1,
     }
-    if not proposal.patch.strip():
-        suggested = bool(proposal.workflow_suggestion.strip())
-        update["outcome"] = Outcome.SUGGESTED if suggested else Outcome.GAVE_UP
-        update["note"] = "" if suggested else "The agent proposed no change."
+    if not proposal.patch.strip() and proposal.workflow_suggestion.strip():
+        update["outcome"] = Outcome.SUGGESTED
     return update
 
 
@@ -109,6 +110,8 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
         return suite
 
     proposal = state.proposal or Proposal(patch="", explanation="")
+    if state.accepted and proposal.patch == state.accepted.proposal.patch:
+        return {**keep_accepted(state.accepted), "proposal": proposal}
     result = verification.verify(
         services.sandboxes,
         services.repo(state),
@@ -136,6 +139,39 @@ def verify(state: State, services: Services, meter: Meter) -> Update:
     return update
 
 
+def review(state: State, services: Services, meter: Meter) -> Update:
+    """Ask for a second opinion. The agent may improve its fix once because of it.
+
+    The fix has passed every check already. So if there is no opinion, it is published anyway.
+    """
+    if state.accepted and state.verification == state.accepted.verification:
+        return {}
+    try:
+        opinion = look_again(state, services, meter)
+    except (CapReachedError, SandboxStoppedError):
+        opinion = None
+    if opinion is None or opinion.can_be_merged or state.accepted:
+        return {"review": opinion}
+    return {
+        "accepted": Accepted(
+            proposal=state.proposal, verification=state.verification, review=opinion
+        ),
+        "outcome": None,
+        "conversation": [*state.conversation, HumanMessage(prompts.concerns(opinion))],
+    }
+
+
+def keep_accepted(accepted: Accepted) -> Update:
+    """Go back to the fix that passed every check, because the agent couldn't improve it."""
+    return {
+        "proposal": accepted.proposal,
+        "verification": accepted.verification,
+        "review": accepted.review,
+        "outcome": Outcome.FIXED,
+        "note": "",
+    }
+
+
 def measure_suite(state: State, services: Services, meter: Meter) -> Suite | None:
     """Run the full test suite without any change, unless a failed job already did."""
     repo = services.repo(state)
@@ -157,7 +193,7 @@ def measure_suite(state: State, services: Services, meter: Meter) -> Suite | Non
 
 
 def publish(state: State, services: Services, meter: Meter) -> Update:
-    return {"pull_request": _publisher(services).publish(state)}
+    return {"pull_request": _publisher(services).publish(state), "accepted": None}
 
 
 def wait_for_ci(state: State, services: Services, meter: Meter) -> Update:

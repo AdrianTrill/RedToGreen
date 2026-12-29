@@ -32,6 +32,8 @@ def verify(
     `find_suite` runs the suite without the patch. That can take long, so it is only called for a
     patch that has passed everything else. `limits` tells how much time is left.
     `sandbox_problem` is what the agent says about a step that can't pass here.
+
+    If the sandbox can't show a failure, this only makes sure that nothing else breaks.
     """
     verdict = check_patch(repo, patch)
     if verdict.rejections:
@@ -43,6 +45,9 @@ def verify(
     still_failing: list[str] = []
     finished: list[tuple[RunnableJob, dict[int, StepRun]]] = []
     for problem in problems:
+        if problem.reproduction is None:
+            # The failed step can't run here, so there is nothing to compare this job with.
+            continue
         runs = _run_job(sandboxes, sources, problem, limits())
         broken_here = _broken(problem, runs)
         if broken_here:
@@ -50,10 +55,11 @@ def verify(
             runs = _run_job(sandboxes, sources, problem, limits())
             broken_here = _broken(problem, runs)
         check = runs[problem.step.number]
-        checks.append(check)
         broken += broken_here
         rejections += _judge_job(problem, check, broken_here, bool(sandbox_problem.strip()))
-        still_failing += _still_failing(problem, runs)
+        if problem.can_be_tested:
+            checks.append(check)
+            still_failing += _still_failing(problem, runs)
         finished.append((problem.job, runs))
     suite = None if rejections else find_suite()
     suite_after = _run_suite(sandboxes, sources, suite, finished, limits()) if suite else None
@@ -87,7 +93,7 @@ def _judge_job(
     """Require that the failed step works, and that every step still works that worked before."""
     before = problem.reproduction
     known_failures = before.failed_tests if before else set()
-    not_fixed = check.shows(known_failures)
+    not_fixed = problem.can_be_tested and check.shows(known_failures)
     if excused and _ci_errors_are_gone(problem, check):
         not_fixed = False
     tests = ", ".join(check.not_fixed(known_failures)[:MAX_NAMES])

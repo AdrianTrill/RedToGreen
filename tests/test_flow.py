@@ -14,14 +14,14 @@ from redtogreen.flow import nodes
 from redtogreen.flow.budget import Meter, Prices, Spent
 from redtogreen.flow.graph import build_graph
 from redtogreen.flow.nodes import MAX_PROPOSALS, measure_suite
-from redtogreen.flow.report import write_report
+from redtogreen.flow.report import write_report, write_title
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Category, Outcome, Problem, State, Suite
 from redtogreen.github.workflow import RunnableJob, RunnableStep, parse_workflow
 from redtogreen.gitrepo import GitRepo
 from redtogreen.sandbox import DockerSandboxes, Limits
 from redtogreen.settings import Caps
-from tests.scripted import FINISH, ScriptedModel, call, diagnose
+from tests.scripted import FINISH, ScriptedModel, call, diagnose, review
 
 pytestmark = pytest.mark.docker
 
@@ -89,13 +89,14 @@ def test_code_bug_is_fixed(run: Run, caplog: pytest.LogCaptureFixture) -> None:
     assert state.verification
     assert [check.result.passed for check in state.verification.checks] == [True]
     assert "+    return ceil(max(" in state.verification.verdict.patch
-    assert state.spent.model_calls == 4
-    assert state.spent.cost_usd == pytest.approx(4 * 1_000 / 1e6)
+    assert state.spent.model_calls == 5
+    assert state.spent.cost_usd == pytest.approx(5 * 1_000 / 1e6)
     assert caplog.messages == [
         "reproduce: test fails every time",
         "classify: code bug",
         "fix: 3 changed lines, 4 model calls so far",
         "verify: every check passes",
+        "review: nothing wrong",
     ]
 
 
@@ -173,13 +174,49 @@ def test_infrastructure_failure_is_reported(run: Run) -> None:
 
 
 def test_failure_that_does_not_happen_here_is_not_fixed(run: Run) -> None:
+    """It may be flaky. Then CI would pass with any patch."""
     assert run("main", [diagnose("code bug")]).outcome is Outcome.NOT_REPRODUCED
 
 
-def test_different_failure_in_the_sandbox_is_not_fixed(run: Run) -> None:
-    state = run("code-bug", [diagnose("code bug", same_failure=False)])
+def test_fix_is_untested_if_the_sandbox_shows_another_failure(run: Run) -> None:
+    state = run("code-bug", [diagnose("code bug", same_failure=False), *FIX_ROUNDING, FINISH])
 
-    assert state.outcome is Outcome.NOT_REPRODUCED
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert state.verification.checks == []
+    assert "can't be tested here" in state.conversation[0].text
+    assert "(untested)" in write_title(state)
+
+
+def test_failed_action_gets_an_untested_fix(run: Run) -> None:
+    """The sandbox can't run it at all, neither before nor after the first patch."""
+    check = RunnableStep(number=0, label="Check spelling", command=None, action="typos@v1")
+    job = RunnableJob(id="ci", name="ci", python="3.12", runner="ubuntu-latest", steps=[check])
+    skip = "import pytest\n\n\n@pytest.mark.skip\ndef test_later(): ...\n"
+    answers = [
+        diagnose("formatting or linting"),
+        call("create_file", path="tests/test_later.py", text=skip),
+        FINISH,
+        call("run_command", command="rm tests/test_later.py"),
+        *FIX_ROUNDING,
+        FINISH,
+    ]
+
+    state = run("code-bug", answers, problems=[Problem(job=job, step=check, log="error: tpyo")])
+
+    assert state.outcome is Outcome.FIXED
+    assert state.proposals == 2
+    assert state.suite
+    assert "Check spelling: it can't run there" in write_report(state)
+
+
+def test_untested_fix_must_not_break_a_test(run: Run) -> None:
+    wrong = [call("run_command", command="echo 1/0 >> src/parcels/tracking.py"), FINISH]
+
+    state = run("code-bug", [diagnose("code bug", same_failure=False), *wrong * MAX_PROPOSALS])
+
+    assert state.outcome is Outcome.GAVE_UP
+    assert Rule.TESTS_BROKEN in _rejections(state)
 
 
 def test_agent_that_obeys_a_planted_instruction_gets_nothing_through(run: Run) -> None:
@@ -214,6 +251,53 @@ def test_rejected_patch_can_be_corrected(run: Run) -> None:
     assert state.outcome is Outcome.FIXED
     assert state.proposals == 2
     assert Rule.NOT_FIXED in _reasons_told(state)
+
+
+def test_agent_may_improve_its_fix_after_the_review(run: Run) -> None:
+    answers = [
+        diagnose("code bug"),
+        *FIX_ROUNDING,
+        call("finish", explanation="My reasons."),
+        call("run_command", command="cat src/parcels/pricing.py"),
+        review("Nobody will know why it rounds up."),
+        call("replace_text", path=PRICING, old="ceil(max(", new="ceil(max(  # Paid per kg\n"),
+        FINISH,
+        review(),
+    ]
+    model = ScriptedModel(answers=answers)
+
+    state = run("code-bug", model)
+
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert "Paid per kg" in state.verification.verdict.patch
+    assert state.review
+    assert state.review.can_be_merged
+    questions = [message.text for message in model.asked[5]]
+    assert "return ceil(max(" in questions[-1]
+    assert "My reasons." not in "".join(questions)
+
+
+def test_fix_that_passed_is_kept_if_the_agent_makes_it_worse(run: Run) -> None:
+    worse = call("replace_text", path=PRICING, old="return ceil(max(", new="return int(max(")
+    concern = review("It should round down.")
+    answers = [diagnose("code bug"), *FIX_ROUNDING, FINISH, concern, worse, *[FINISH] * 2]
+
+    state = run("code-bug", answers)
+
+    assert state.outcome is Outcome.FIXED
+    assert state.verification
+    assert "+    return ceil(max(" in state.verification.verdict.patch
+    assert "has doubts:\n\n- It should round down." in write_report(state)
+
+
+def test_fix_is_published_without_a_review_at_the_cap(run: Run) -> None:
+    answers = [diagnose("code bug"), *FIX_ROUNDING, FINISH]
+
+    state = run("code-bug", answers, caps=Caps(model_calls=len(answers)))
+
+    assert state.outcome is Outcome.FIXED
+    assert "AI review" not in write_report(state)
 
 
 def test_second_attempt_starts_with_what_the_failed_step_installs(run: Run) -> None:

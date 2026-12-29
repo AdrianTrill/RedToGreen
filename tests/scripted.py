@@ -11,11 +11,14 @@ from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 from pydantic import Field
 
+from redtogreen.flow import prompts
+
 TOKENS_PER_ANSWER = 1_000
 
 
 class ScriptedModel(BaseChatModel):
     answers: list[AIMessage]
+    """When they are used up, it approves every review, and fails if it is asked anything else."""
     asked: list[list[BaseMessage]] = Field(default_factory=list)
     offered: list[list[str]] = Field(default_factory=list)
     """The names of the tools that it could use for each answer."""
@@ -40,7 +43,8 @@ class ScriptedModel(BaseChatModel):
         **_: object,
     ) -> ChatResult:
         self.asked.append(messages)
-        answer = self.answers.pop(0)
+        is_review = prompts.REVIEW in messages[0].text
+        answer = APPROVE if is_review and not self.answers else self.answers.pop(0)
         calls = [{**tool_call, "id": uuid4().hex} for tool_call in answer.tool_calls]
         # A repeated ID would count as an edit of the earlier message.
         fresh = answer.model_copy(update={"id": None, "tool_calls": calls})
@@ -64,4 +68,9 @@ def diagnose(category: str, same_failure: bool = True) -> AIMessage:
     return call("Diagnosis", category=category, cause="Because.", same_failure=same_failure)
 
 
+def review(*concerns: str) -> AIMessage:
+    return call("finish", concerns=list(concerns), can_be_merged=not concerns)
+
+
 FINISH = call("finish", explanation="Fixed it.")
+APPROVE = review()
