@@ -21,7 +21,7 @@ SOURCE = (
     f"{REVISION}/ci_repair_dataset.parquet"
 )
 SHA256 = "45cf96a8c3618bf4e138cf9440e027f6749ad5057bb59ab66ae0173611092885"
-VISIBLE = ["id", "repo_owner", "repo_name", "sha_fail", "workflow_path", "workflow", "logs"]
+VISIBLE = ["id", "repo_owner", "repo_name", "sha_fail", "workflow_path", "workflow"]
 ANSWERS = ["id", "sha_success", "failure_types"]
 STYLE_FAILURES = {"Code Formatting", "Linting"}
 
@@ -49,7 +49,7 @@ class Case(BaseModel):
     commit: str
     workflow_path: str
     workflow: str
-    logs: dict[str, str]
+    logs: dict[str, str] = {}
     """The logs of the failed jobs, by the name GitHub shows."""
 
     @property
@@ -78,8 +78,6 @@ def load_cases(file: Path) -> dict[str, Case]:
             commit=row["sha_fail"],
             workflow_path=row["workflow_path"].lstrip("/"),
             workflow=row["workflow"],
-            # The dataset stores the name of the job in the column for the step.
-            logs={entry["step_name"]: entry["log"] or "" for entry in row["logs"]},
         )
         for row in parquet.read_table(file, columns=VISIBLE).to_pylist()
     }
@@ -91,10 +89,10 @@ def save_logs(folder: Path, case_id: str, logs: Mapping[str, str]) -> None:
 
 
 def with_todays_logs(case: Case, folder: Path) -> Case:
-    """Replace the logs of the dataset by those of the run that failed today.
+    """Add the logs of the run that failed today.
 
-    The dataset's workflows were updated after its logs were recorded. So its logs can show other
-    failures than the ones that a system has to fix now.
+    The dataset has logs too, but its workflows were updated after they were recorded. So they can
+    show other failures than the ones that a system has to fix now.
     """
     logs = json.loads((folder / f"{case.id}.json").read_text())
     return case.model_copy(update={"logs": logs})
