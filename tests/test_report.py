@@ -4,6 +4,7 @@ import pytest
 
 from redtogreen.checks.models import Rejection, Rule, TestEdit, Verdict
 from redtogreen.checks.results import TestCounts
+from redtogreen.flow.budget import Spent
 from redtogreen.flow.job import StepRun
 from redtogreen.flow.markdown import INVISIBLE_SPACE, code_block, prose
 from redtogreen.flow.report import write_report
@@ -79,6 +80,13 @@ def test_fix_is_explained_with_logs_and_changed_expectations() -> None:
         "- `test: Run mypy`\n\nMypy needs the internet.",
     ):
         assert expected in report
+
+
+def test_one_model_call_is_not_plural() -> None:
+    report = write_report(_state(Outcome.FIXED, spent=Spent(model_calls=1)))
+
+    assert "1 model call," in report
+    assert "1 model calls" not in report
 
 
 def test_rejected_fix_is_explained() -> None:
