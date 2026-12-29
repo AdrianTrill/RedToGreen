@@ -211,6 +211,12 @@ def test_removing_an_assertion_is_rejected(judge: Judge, changes: dict[str, str 
         ("tox.ini", "[testenv]\ncommands = ruff check --exit-zero\n"),
         ("tox.ini", "[testenv]\ncommands =\n    - pytest\n"),
         ("Makefile", "check:\n\t@-pytest\n"),
+        ("Makefile", "check:\n\tpre-commit run --all || pre-commit run --all\n"),
+        ("prices.py", "# mypy: ignore-errors\nprice: int = None\n"),
+        ("prices.py", '# mypy: disable-error-code="index"\nprice: int = None\n'),
+        ("prices.py", "# ruff: noqa: F401\nimport os\n"),
+        ("prices.py", "import os\n# pylint: skip-file\n"),
+        (".pre-commit-config.yaml", "exclude: ^prices.py$\nrepos: []\n"),
     ],
 )
 def test_hiding_a_failure_is_rejected(judge: Judge, file: str, text: str) -> None:
@@ -223,10 +229,17 @@ def test_hiding_a_failure_is_rejected(judge: Judge, file: str, text: str) -> Non
         ("tox.ini", "[testenv]\ndeps =\n    -r dev.txt\n    -rtest.txt\ncommands = pytest\n"),
         ("Makefile", "check:\n\tpytest \\\n\t\t--verbose \\\n\t\t-x\n"),
         (".pre-commit-config.yaml", "repos:\n  - repo: local\n"),
+        ("Makefile", "check:\n\tcommand -v ruff || pip install ruff\n\truff check\n"),
     ],
 )
-def test_other_leading_dashes_are_allowed(judge: Judge, file: str, text: str) -> None:
+def test_similar_looking_settings_are_allowed(judge: Judge, file: str, text: str) -> None:
     assert judge({**FIX, file: text}).rejections == []
+
+
+def test_silencing_a_single_line_is_allowed(judge: Judge) -> None:
+    text = "import os  # noqa: F401\nprice: int = None  # type: ignore\n"
+
+    assert judge({**FIX, "prices.py": text}).rejections == []
 
 
 def test_patch_that_nobody_can_review_is_rejected(

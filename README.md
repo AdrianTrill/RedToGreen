@@ -71,7 +71,7 @@ A patch is rejected if it
 
 - deletes, renames or skips a test, or drops one of its cases
 - removes an assertion, or makes one that can never fail
-- hides a failure, for example with `|| true`
+- hides a failure, for example with `|| true` or by switching off a check for a whole file
 - changes a workflow file, or more than 1,000 files
 - doesn't fix the original failure
 - breaks another step or another test

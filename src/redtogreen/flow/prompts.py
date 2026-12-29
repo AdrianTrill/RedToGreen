@@ -45,7 +45,7 @@ because of the sandbox, call finish and describe the reason in sandbox_problem.
 Plain code checks your patch and rejects it if you
 - delete, rename or skip a test, or remove or weaken an assertion. If a test itself is wrong, you \
 may correct what it expects. A person will review that.
-- hide a failure, for example with `|| true`.
+- hide a failure, for example with `|| true` or by switching off a check for a whole file.
 - change a file in .github/workflows. If only that would help, change nothing and describe it in \
 the workflow_suggestion of finish.
 

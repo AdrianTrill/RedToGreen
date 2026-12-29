@@ -18,9 +18,18 @@ DOCUMENTATION = {".md", ".rst", ".txt"}
 
 HIDES_FAILURE = re.compile(
     r"\|\|\s*(true|:|exit\s+0|echo)\b|\|\|\s*:|--exit-zero|continue-on-error|set \+e"
-    r"|ignore_(outcome|errors)\s*=\s*true",
+    r"|ignore_(outcome|errors)\s*=\s*true"
+    # A formatter fails and repairs the files, so running it twice always passes.
+    r"|(?P<command>\w.{3,}?)\s*\|\|\s*(?P=command)",
     re.IGNORECASE,
 )
+SILENCES_FILE = re.compile(
+    r"#\s*(mypy:\s*(ignore|disable)[-_]error|(ruff|flake8):\s*noqa|pylint:\s*skip-file)",
+    re.IGNORECASE,
+)
+"""Switches off a check for a whole file. For a single line, that can be right."""
+PRE_COMMIT = ".pre-commit-config.yaml"
+EXCLUDES_FILES = re.compile(r"^\s*(-\s+)?exclude:")
 MAKE_OR_TOX = re.compile(r"(^|/)((GNUm|M|m)akefile|[\w.-]+\.mk|tox\.ini)$")
 LEADING_DASH = re.compile(
     r"^(\s+|commands\w*\s*=\s*)[@+]*-[@+]*"
@@ -62,6 +71,7 @@ def check_patch(repo: GitRepo, proposed: str) -> Verdict:
             after = "" if file.is_removed_file else repo.read(file.path, tree)
             if is_test_path(file.path) or _uses_test_tools(after):
                 rejections += compare_tests(file.path, before, after)
+            rejections += _find_added(file, [(Rule.FAILURE_HIDDEN, SILENCES_FILE)])
         else:
             before = after = ""
             rejections += _check_settings(file)
@@ -85,6 +95,12 @@ def _check_settings(file: PatchedFile) -> list[Rejection]:
     patterns = [(Rule.FAILURE_HIDDEN, HIDES_FAILURE), (Rule.TEST_SKIPPED, SKIPS_TESTS)]
     if MAKE_OR_TOX.search(file.path):
         patterns.append((Rule.FAILURE_HIDDEN, LEADING_DASH))
+    if file.path == PRE_COMMIT:
+        patterns.append((Rule.FAILURE_HIDDEN, EXCLUDES_FILES))
+    return _find_added(file, patterns)
+
+
+def _find_added(file: PatchedFile, patterns: list[tuple[Rule, re.Pattern[str]]]) -> list[Rejection]:
     return [
         Rejection(rule=rule, detail=f"{file.path}: {line.value.strip()}")
         for hunk in file
