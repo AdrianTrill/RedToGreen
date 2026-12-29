@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from docker import DockerClient
+from langchain_core.exceptions import ContextOverflowError
 from langchain_core.messages import AIMessage
 
 from redtogreen.checks.models import Rule
@@ -298,6 +299,24 @@ def test_fix_is_published_without_a_review_at_the_cap(run: Run) -> None:
 
     assert state.outcome is Outcome.FIXED
     assert "AI review" not in write_report(state)
+
+
+def test_fix_survives_a_review_that_gets_too_long_for_the_model(run: Run) -> None:
+    answers = [diagnose("code bug"), *FIX_ROUNDING, FINISH, ContextOverflowError("too long")]
+
+    state = run("code-bug", ScriptedModel(answers=answers))
+
+    assert state.outcome is Outcome.FIXED
+    assert state.review is None
+
+
+def test_run_ends_properly_if_the_conversation_gets_too_long(run: Run) -> None:
+    answers = [diagnose("code bug"), ContextOverflowError("too long")]
+
+    state = run("code-bug", ScriptedModel(answers=answers))
+
+    assert state.outcome is Outcome.CAPPED
+    assert "too long for the model" in write_report(state)
 
 
 def test_second_attempt_starts_with_what_the_failed_step_installs(run: Run) -> None:

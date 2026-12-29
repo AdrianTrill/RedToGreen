@@ -17,8 +17,9 @@ TOKENS_PER_ANSWER = 1_000
 
 
 class ScriptedModel(BaseChatModel):
-    answers: list[AIMessage]
-    """When they are used up, it approves every review, and fails if it is asked anything else."""
+    answers: list[Any]
+    """Messages, or errors to raise. When they are used up, it approves every review, and fails if
+    it is asked anything else."""
     asked: list[list[BaseMessage]] = Field(default_factory=list)
     offered: list[list[str]] = Field(default_factory=list)
     """The names of the tools that it could use for each answer."""
@@ -45,6 +46,8 @@ class ScriptedModel(BaseChatModel):
         self.asked.append(messages)
         is_review = prompts.REVIEW in messages[0].text
         answer = APPROVE if is_review and not self.answers else self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
         calls = [{**tool_call, "id": uuid4().hex} for tool_call in answer.tool_calls]
         # A repeated ID would count as an edit of the earlier message.
         fresh = answer.model_copy(update={"id": None, "tool_calls": calls})

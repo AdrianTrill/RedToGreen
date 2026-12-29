@@ -13,6 +13,7 @@ from langchain.agents.middleware import (
     ModelResponse,
     ToolCallRequest,
 )
+from langchain_core.exceptions import ContextOverflowError
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
 from langchain_core.tools import BaseTool, StructuredTool
@@ -176,3 +177,7 @@ def _converse(
     except CapReachedError as error:
         error.conversation = messages
         raise
+    except ContextOverflowError as error:
+        too_long = CapReachedError("The conversation got too long for the model.")
+        too_long.conversation = messages
+        raise too_long from error
