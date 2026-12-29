@@ -166,6 +166,14 @@ class DockerSandbox:
             target.writelines(self._container.get_archive(CACHE)[0])
         unfinished.replace(file)
 
+    @property
+    def is_running(self) -> bool:
+        try:
+            self._container.reload()
+        except APIError:
+            return False
+        return bool(self._container.status == "running")
+
     def stop(self) -> None:
         """Destroy the container and wait until it is gone. Until then it still accepts commands."""
         with suppress(APIError):
@@ -258,7 +266,7 @@ def _unpack(sandbox: DockerSandbox, sources: Sources) -> None:
             f"git config --global url.{COPIES}/.insteadOf https://github.com/"
         )
     unpacked = sandbox.run(script)
-    if unpacked.timed_out:
+    if unpacked.timed_out or not sandbox.is_running:
         raise SandboxStoppedError
     if not unpacked.passed:
         raise RuntimeError(f"Could not fill the sandbox: {unpacked.output}")
