@@ -47,6 +47,15 @@ In the second test:
 
 **When *one prompt* gave no patch.** In the first test and the issues, this happened in 15 of the 70 cases. In 12 of them, the model thought until its limit of 64,000 tokens, twice in a row. In the other 3, its changes didn't fit the files. In the second test, it happened in 4 of the 44 cases, for the same two reasons.
 
+### How good the reviewer is
+
+Since the second test, a second AI call reviews every fix before RedToGreen publishes it. I measured it on the 142 patches that RedToGreen and *one prompt* had handed in in the first two tests, where the result was already known. Its instructions were written with the development cases only, and it ran once. [All reviews](reviews/first-two-tests.json) are here.
+
+- **It noticed 20 of the 32 wrong patches.** Of RedToGreen's own 7, it noticed only 2. Those mostly fail because of problems that no sandbox shows.
+- **It doubted 7 of the 110 right ones, and had a good reason every time.** I had criticized six of them above: [169](ci-repair-bench/test/one-prompt/169.json), [182](ci-repair-bench/test/one-prompt/182.json), [277](ci-repair-bench/test/redtogreen/277.json), [46](ci-repair-bench/second-test/one-prompt/46.json), [434](ci-repair-bench/second-test/one-prompt/434.json) and [481](ci-repair-bench/second-test/one-prompt/481.json). The seventh, [131](ci-repair-bench/second-test/one-prompt/131.json), I had missed.
+
+So its doubts are worth reading, but its approval proves little. That's why RedToGreen still never merges anything.
+
 ## Rules for both benchmarks
 
 **Same conditions.** RedToGreen and *one prompt* use the same model with the same settings and the same limits per case: 100 model calls, 60 minutes and $0.50. These are also the App's normal limits. The model is [DeepSeek-V4.1-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash), version 1017, with temperature 0. Its weights are open.
@@ -104,6 +113,24 @@ After the first test, I fixed the bugs that it had revealed in RedToGreen, and I
 **Everything else stays the same**: the rules, the model, the limits and the real check. All three systems run once, with the code of the commit that adds this section.
 
 **How to read it.** These are other cases than in the first test, and more of them are only about formatting or linting (21 of 44 instead of 15 of 50). So the success rates of the two tests can't be compared directly. What counts is the comparison with the baselines, which work on the same cases.
+
+### A third test
+
+*This section was written and committed before the third test was run.*
+
+After the second test, RedToGreen got three new abilities. If its sandbox can't show a failure, it suggests a fix anyway and marks it as untested. A second AI call reviews every fix, and the agent may improve it once because of that. And it recognizes failed steps that contain values only CI knows. I developed all of this with the cases of the first two tests, so those can't measure it anymore.
+
+**Which cases.** 150 failures that no system has worked on yet. They come next in the same random order, and they were checked in the same way. [cases.json](ci-repair-bench/cases.json) lists them as `third-test`. 52 of them are only about formatting or linting. They come from 38 projects, and 51 of them from only two (agno and axolotl). So they aren't fully independent, and the intervals look a bit more certain than they are.
+
+**Why 150.** I took the 94 known cases and used *one prompt*'s answers where RedToGreen had given up. Then RedToGreen would have fixed 16 cases that *one prompt* didn't, and *one prompt* 5 that RedToGreen didn't. If the real lead is that large, a test with 50 cases would prove it only 31% of the time, and one with 150 cases 84% of the time.
+
+**What counts.** The main question is whether RedToGreen fixes more cases than *one prompt* with its first patch. That counts as proven if chance alone would lead to such a gap in less than 5% of such tests (McNemar's exact test, two-sided). I also report wrong patches, as before, and how often the reviewer was right about the patches that RedToGreen handed in.
+
+**Untested fixes** haven't passed in the sandbox, so they can't appear in the column *Wrong fixes*. If CI fails, they count as wrong patches like any other.
+
+**One repair in my test setup, for all systems.** A few workflows start their package index with Docker. In the second test, that cost RedToGreen up to two cases. The sandbox now offers them its own index, too.
+
+**Everything else stays the same**: the rules, the model, the limits and the real check. All three systems run once, with the code of the commit that adds this section.
 
 ## Benchmark 2: issues
 

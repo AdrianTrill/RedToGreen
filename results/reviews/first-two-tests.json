@@ -1,0 +1,1215 @@
+[
+  {
+    "test": "test",
+    "case": "9",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "13",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "19",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "beetsplug/listenbrainz.py: the change only fixes the isort failure. The `format_check` tox env runs both `isort ... --check` and `black ... --check`, and with the CI-pinned black 23.12.0 the file still fails black: `black beets beetsplug test --check` reports `would reformat /workspace/beetsplug/listenbrainz.py` (docstring spacing `\"\"\" Adds ... \"\"\"` and the extra blank line before `get_tracks_from_listens`). So `tox -e format_check` would still fail, just at the next command. The file needs to be run through black as well."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "19",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "21",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "22",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "src/diffusers/loaders/__init__.py: the change only moves `FromSingleFileMixin` out of the `is_transformers_available()` guard, but the module it points to still imports transformers unconditionally (`src/diffusers/loaders/single_file.py:18` `from transformers import AutoFeatureExtractor`, and `single_file_utils.py:24`). In the CI job transformers is not installed (it is only an extra, not in `install_requires`), so the lazy import now fails with `No module named 'transformers'` instead of the original `cannot import name 'FromSingleFileMixin'`. I reproduced this in the sandbox (transformers absent, torch present): `pytest tests/others/test_dependencies.py` still fails with `RuntimeError: Failed to import diffusers.models.autoencoders.autoencoder_asym_kl ... Failed to import diffusers.loaders.single_file ... No module named 'transformers'`. The fix is incomplete; the transformers imports in `single_file.py`/`single_file_utils.py` must also be made optional (or the mixin must not be imported by `autoencoder_kl`/`controlnet` when transformers is unavailable)."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "35",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "37",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "39",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "40",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "40",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "60",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "69",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "76",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "95",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "95",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "142",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "taipy/rest/commons/apispec.py: the pkg_resources shim does not work. apispec-webframeworks 0.5.2 (pinned in Pipfile) does `pkg_resources.get_distribution(\"apispec-webframeworks\").parsed_version`, but the shim's Distribution object only defines `.version`. I reproduced the import with the real 0.5.2 wheel and it raises `AttributeError: 'Distribution' object has no attribute 'parsed_version'`, so the module still fails to import and the overall-tests job remains broken.",
+      "The change does not address the three `pipenv install` failures at all. The lock failure is caused by `pandas = \"==1.3.5\"` in Pipfile having no wheels for Python 3.11/3.12 (pipenv falls back to a source build, which fails with 'Getting requirements to build wheel exited with 1'); the python-magic-bin line is only a skipped-dependency warning. Pipfile/Pipfile.lock are unchanged, so coverage, partial-tests and intermittent-tests still fail.",
+      "taipy/rest/commons/apispec.py: injecting a fake module into `sys.modules[\"pkg_resources\"]` shadows the real pkg_resources for the entire process, so any other library that imports it later gets a stub with only `get_distribution`. This hides the underlying setuptools>=81 issue instead of fixing it (e.g. pinning setuptools<81 or upgrading apispec-webframeworks to a version that no longer imports pkg_resources)."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "142",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "Pipfile: the change only bumps pandas, but the 'overall-tests' failure is not fixed. That job creates a pipenv venv with pip 26.3.1, which no longer seeds setuptools; apispec_webframeworks imports pkg_resources, so pytest still dies with ModuleNotFoundError: No module named 'pkg_resources'. Neither the Pipfile nor the generated lock contains setuptools, so the venv will still lack it. The fix needs to add setuptools to the Pipfile (or install it into the pipenv venv in .github/actions/install/action.yml)."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "155",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "155",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "160",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "160",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "169",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "libs/agno/agno/eval/utils.py:12 — replacing `Union[\"AccuracyResult\", \"PerformanceResult\", \"ReliabilityResult\"]` with `Any` silences the F821 errors by discarding the type information instead of defining the names. The three result classes exist in `agno/eval/accuracy.py`, `performance.py` and `reliability.py` and can be imported under `if TYPE_CHECKING:` (no runtime import cycle), which I verified makes both `ruff check . --target-version py39` and `mypy` pass while keeping the annotation. With `Any`, mypy no longer catches passing an unrelated object to `store_result_in_file` (verified with a small probe: the Union version reports an arg-type error, the Any version reports success), so the fix weakens static checking rather than repairing the undefined references."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "169",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "172",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "182",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "libs/agno/agno/tools/daytona.py: the new `run_python_code` method is never added to the `tools=[...]` list passed to `Toolkit.__init__`, so it is not registered in `self.functions` and agents cannot call it. I verified this by instantiating `DaytonaTools` and inspecting `functions`: it contains only `change_directory`, `create_file`, `delete_file`, `list_files`, `read_file`, `run_code`, `run_shell_command`. The change therefore only makes the test's direct attribute access (`tools.run_python_code(...)`) succeed; it does not actually expose the functionality as a tool, unlike every other public method in this toolkit (and unlike `run_python_code` in the e2b/python toolkits).",
+      "libs/agno/agno/tools/daytona.py: the added method reimplements execution via `sandbox.process.exec(\"cd ... && python3 -c ...\")` instead of reusing the existing `run_code`/`process.code_run` path, so it bypasses `prepare_python_code` and the `sandbox_language` handling and duplicates `run_code` with different behavior. This is a second, inconsistent code-execution path rather than a fix to the existing one."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "186",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "186",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "187",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "187",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "196",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "196",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "202",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "202",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "204",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "libs/agno/agno/team/team.py:1914 — The added line `self.team_session_state = self.team_session_state or {}` changes runtime behavior, not just typing: a team that never configured `team_session_state` now gets one created and populated with `current_user_id`/`current_session_id`. This breaks the existing test `tests/unit/team/test_team_shared_session.py::test_initialize_session_state_requires_existing_team_session_state`, which asserts that `_initialize_session_state` raises when `team_session_state` is None. I ran it and it now fails with `DID NOT RAISE any of (<class 'AttributeError'>, <class 'TypeError'>)`. The change does not update that test, so the test suite is left red. If the new auto-initialization is intended, the test must be updated; otherwise the mypy error should be fixed with a guard (e.g. only assign the keys when `self.team_session_state is not None`) so the existing behavior is preserved.",
+      "libs/agno/agno/team/team.py:1914 — Beyond the failing test, auto-creating `team_session_state` has side effects unrelated to the mypy error: `_initialize_member` (line 447) will now propagate this dict to every member, `_update_team_session_state` will merge member state into it, and `_get_session_data` (line 6921) will persist it to storage, even for teams that never opted into `team_session_state`. A guard around the two indexed assignments would satisfy mypy without changing this behavior."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "204",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "212",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "221",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "237",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "237",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "246",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "246",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "277",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "277",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "setup.py: The change pins the dev dependency from `duckdb>=0.6` to `duckdb==1.2.2`. This is unrelated to the reported CI failure (the failure is the malformed `validate_all` call in `tests/dialects/test_dremio.py`). The CI workflow already installs `duckdb==1.2.2` explicitly after `make install-dev`, so this pin does not affect CI; it only restricts local/dev installs and prevents testing against newer DuckDB versions. It should be removed from this fix.",
+      "tests/test_executor.py: The change adds `SET memory_limit='2GB'` to both DuckDB test connections. This is unrelated to the reported CI failure and changes the test environment for all executor tests. It could cause future or larger TPCH/TPCDS queries to fail with an out-of-memory error, and it does not address the actual failure. It should be removed from this fix."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "326",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "332",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "364",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "373",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "pyproject.toml: the change does not fix the reported CI failure. The job fails because poetry.lock is out of sync with pyproject.toml ('pyproject.toml changed significantly since poetry.lock was last generated'). Removing the httpx line edits pyproject.toml again but never regenerates the lock, so `poetry install` still aborts with the same error. I verified this in the sandbox: after the change, `poetry check --lock` still prints the exact same 'changed significantly' error, and the lock's content-hash (7dd8dc...) still does not match the current pyproject. The correct fix is to run `poetry lock` and commit the updated poetry.lock; I confirmed `poetry lock` succeeds with the original httpx line restored, so removing it was not needed to resolve anything.",
+      "pyproject.toml: removing httpx drops a real runtime dependency. Several non-optional provider modules import httpx at module level (aisuite/providers/ollama_provider.py, lmstudio_provider.py, together_provider.py, fireworks_provider.py, xai_provider.py), and httpx is not pulled in by any non-optional dependency. I installed the package into a clean venv without extras and confirmed httpx is absent, so those providers would fail with ModuleNotFoundError. The lock file also still lists httpx in the 'main' group, so the change leaves the project inconsistent with its own lock."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "373",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "376",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "376",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "386",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "398",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "litellm/llms/mistral/handler.py: the change only renames the variables, so the mypy error is not fixed, just moved. `MistralConfig._get_openai_compatible_provider_info` returns `Tuple[Optional[str], Optional[str]]`, so `resolved_api_base` is `str | None` and is now passed to `BaseLLMHTTPHandler.completion(api_base: str)`. Running the exact CI command (`cd litellm && mypy . --ignore-missing-imports`) still fails: `llms/mistral/handler.py:52: error: Argument \"api_base\" to \"completion\" of \"BaseLLMHTTPHandler\" has incompatible type \"str | None\"; expected \"str\"  [arg-type]` — 1 error, exit code 1. The fix needs to actually narrow/handle the `None` case (e.g. assert/cast the resolved api_base, or adjust the type) rather than just renaming the assignment target."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "398",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "407",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": [
+      "apps/Airbnb-MCP/app.py: the rename of the session-state keys `checkin`/`checkout` to `check_in`/`check_out` is unrelated to the CI failure. It changes persisted session behavior (existing users' saved dates are dropped) and is not needed to fix the `uv venv` error. The interpreter change in camel/interpreters/internal_python_interpreter.py is also unrelated to the reported step, but it is a reasonable mypy fix for the pre-commit job and does not regress behavior (the old code already failed on `**` unpacking)."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "420",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "425",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "425",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "458",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "tests/utils/schemas/validation/test_fsdp.py: adding `duplicate-code` to the pylint disable comment in this test file does not suppress the R0801 message. The duplicate code is in src/axolotl/processing_strategies.py and src/axolotl/prompt_strategies/chat_template.py; pylint only honors a `# pylint: disable=duplicate-code` in one of the files that actually contains the duplicated lines. I reproduced the CI failure with pylint 3.3.7 and the project's .pylintrc: running `pylint src/axolotl/processing_strategies.py src/axolotl/prompt_strategies/chat_template.py tests/utils/schemas/validation/test_fsdp.py` still emits `test_fsdp.py:1:0: R0801: Similar lines in 2 files` (exit code 8), even with the disable at line 1 of the test file. Adding the same disable to chat_template.py instead makes the run pass. So the change leaves the pre-commit job failing."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "458",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "462",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "462",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "476",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "476",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "500",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "500",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "508",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "523",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "test/functional/sbom/test_cyclonedx.py: the change does not actually repair the failing test. The second assertion (line 390) still does `.split(\"?user=\")[1]`, but `_calculate_bomref` emits `&user=`, so it raises `IndexError: list index out of range`. I ran `pytest test/functional/sbom/test_cyclonedx.py -k user_path` and both parametrizations still fail. The CI failure is therefore not fixed.",
+      "test/functional/sbom/test_cyclonedx.py: the new first assertion is vacuous and hides the real bug. `conan/tools/sbom/cyclonedx.py::_calculate_bomref` builds `user = \"&user={component.ref.user}\"` and `channel = \"&channel={component.ref.channel}\"` without the `f` prefix, so the generated bom-ref literally contains `{component.ref.user}` / `{component.ref.channel}` (verified by running the code). Consequently `assert user in bom_ref` and `assert channel in bom_ref` pass only because the placeholder text contains the words \"user\"/\"channel\", not because the actual user/channel values are present. The correct fix is to add the missing `f` prefix in `_calculate_bomref` (and align the test's separator), rather than weakening the assertion."
+    ]
+  },
+  {
+    "test": "test",
+    "case": "532",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "542",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "test",
+    "case": "572",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "tests/tools/test_tool_usage.py:479 still has `with pytest.raises(Exception) as exc_info:` where `exc_info` is never used. The change fixed the same F841 at lines 493 and 566 but missed this occurrence, so `ruff check` still reports an error and the lint job will still fail."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "2",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "2",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "20",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "beetsplug/listenbrainz.py: the change does not actually make `black --check` pass. Running black 23.12.0 (the version CI uses) with the project's pyproject.toml (line-length = 80) still reports `would reformat beetsplug/listenbrainz.py`. Two problems remain: (1) line 174 `date = datetime.datetime.strptime(date_str, \"%Y-%m-%d\").date()` is 82 characters, over the 80-char limit, so black wants it split back across multiple lines; (2) there is still no blank line after the function-level `import re` on line 152, which black requires. The change fixed the `re.search` line and the `append` indentation but introduced/left these two, so `tox -e format_check` would still fail."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "20",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "30",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "30",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "34",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "34",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "46",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "Makefile: removing `--check_only` from the `quality` target turns the doc-style check into an in-place rewrite. `make quality` now exits 0 while silently modifying `src/accelerate/big_modeling.py` (verified: 'Overwriting content of src/accelerate/big_modeling.py. Cleaned 1 files!' followed by a dirty `git status`), so CI passes but the source stays unformatted and the check is effectively disabled. The `quality` doc-builder line is now identical to the one in `style`, so no doc-style verification remains.",
+      "The real defect is not fixed: `src/accelerate/big_modeling.py` is missing a blank line before the closing `</Tip>` in the `init_empty_weights` docstring. The fix should add that blank line to the source file and keep `--check_only` in the Makefile."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "47",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "59",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "59",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "72",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "72",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "84",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "84",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "87",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "87",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "131",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "webui.py:15 imports cmd_opts from modules.cmd_args, but that module only defines `parser` and has no `cmd_opts` attribute. The import raises ImportError at runtime (verified: `from modules.cmd_args import cmd_opts` -> ImportError), so webui.py and test/conftest.py (which imports webui) can no longer be imported. Ruff passes only because the import binds the name, hiding the lint error instead of fixing it. cmd_opts should be imported from modules.shared_cmd_options (or modules.shared), where it is actually defined."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "131",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "132",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "152",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "libs/agno/agno/agent/agent.py: the change only fixes the first of the three mypy errors. Running `mypy .` in libs/agno still reports the two `union-attr` errors from the CI log (agno/agent/agent.py:3133 and agno/team/team.py:1834: `Item \"None\" of \"Optional[type[BaseModel]]\" has no attribute \"__name__\"`), so the style-check job still fails. The `self.response_model.__name__` accesses need to be guarded (e.g. by checking `self.response_model is not None` or using `self.should_parse_structured_output` narrowing) in both files.",
+      "libs/agno/agno/agent/agent.py: the newly added `stream_model_response` parameter is never used in `_handle_model_response_chunk`; it only silences the call-arg error at line 3003. The argument passed by the caller has no effect, so the fix is superficial rather than addressing the underlying mismatch (either the parameter should be used, or the argument should be removed from the call)."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "152",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "154",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "154",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "165",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "165",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "179",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "179",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "188",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "188",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "195",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "195",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "198",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "198",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "210",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "279",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "The fix is incomplete: CI reported three F841 errors, but only the one in memory_agent_concise_index.py's _format_code_implementation_summary was removed. Running `ruff check --select F841 .` on the changed tree still reports two errors, so `pre-commit run --all-files` would still fail: (1) workflows/agents/memory_agent_concise.py:645 `implemented_files_list` assigned but never used (that file was not touched at all), and (2) workflows/agents/memory_agent_concise_index.py:892 `unimplemented_files_list` assigned but never used in create_concise_messages."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "279",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "280",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "280",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "286",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "The test failure is not fixed. The change only replaces the `get_tree()` call in `AbstractCategory.get_descendants_and_self` (src/oscar/apps/catalogue/abstract_models.py), but `src/oscar/templatetags/category_tags.py` still calls `Category.get_tree()`. Running the exact failing test (`pytest --sqlite tests/functional/basket/test_manipulation.py::TestAddingToBasket::test_validation_errors_in_form`) still fails with `AttributeError: 'ManagerFromCategoryQuerySet' object has no attribute 'get_tree'`, now raised from category_tags.py. Many other deprecated treebeard calls (`add_root`, `get_ancestors`, `get_children`, `get_root_nodes`, `get_parent`, `get_descendants`) also remain; `tests/integration/catalogue/test_category.py` has 20 failures such as `'ManagerFromCategoryQuerySet' object has no attribute 'add_root'`. The test job will still fail.",
+      "The lint failure is not fixed. With the installed/CI black (26.12.0), `black --check --exclude 'migrations/*' src/oscar/` still reports the same four files (`catalogue/models.py`, `basket/views.py`, `dashboard/catalogue/forms.py`, `dashboard/catalogue/views.py`) as needing reformatting, with the same '4 files would be reformatted, 330 files would be left unchanged' output as the CI log. The change's formatting does not match black's output; e.g. in `src/oscar/apps/catalogue/models.py` it removes the blank lines after the `if not is_model_registered(...)` blocks that black wants to keep/add, and it leaves the redundant parentheses around tuple assignments that black wants removed. `make lint` will still fail.",
+      "The `make sandbox` failure is not addressed at all. The change does not touch `package.json` or the Makefile, so the `node-sass` dependency (^9.0.0) that fails to build against Node 24 / Python 3.12 (the `ModuleNotFoundError: No module named 'distutils'` in the CI log) is still present. The sandbox job will still fail at `npm install`."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "286",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "src/oscar/apps/catalogue/abstract_models.py: the test job is still broken. `get_descendants_and_self()` still calls `self.get_tree(self)`, which treebeard 7 no longer exposes on the model and raises `AttributeError: 'ManagerFromCategoryQuerySet' object has no attribute 'get_tree'`. The change only adds `get_tree` to pylint's `generated-members`, which silences the lint warning but does not fix the runtime error. I reproduced the failure by running `tests/functional/basket/test_manipulation.py::TestAddingToBasket::test_validation_errors_in_form`; it still fails with the same traceback.",
+      "package.json: the sandbox job is still broken. `node-sass@^9.0.0` remains a devDependency, and its postinstall build fails on Python 3.12 because `distutils` has been removed. The change does not touch the JS dependencies or the build, so `make sandbox` still fails at `npm install` with the same node-sass error shown in the CI log.",
+      "src/oscar/apps/basket/forms.py: `make lint` still fails. After the black fixes, pylint reports `W0246: Useless parent or super() delegation in method '__init__'` at line 199. The change fixed the black formatting but did not address this pylint error. I ran `make lint` and it exits with an error."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "291",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "291",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "293",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "293",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "329",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "329",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "331",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "340",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "340",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "377",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "377",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "408",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "434",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "application/agents/base.py: `_compat_base_agent_init` catches any `TypeError` from `BaseAgent.__init__` and, if the message mentions `model_id`, retries after removing `model_id`. Since `model_id` is a required parameter, the retry always fails with `TypeError: BaseAgent.__init__() missing 1 required positional argument: 'model_id'`, replacing the original error. I proved this by monkeypatching `LLMCreator.create_llm` to raise `TypeError(\"unexpected keyword argument 'model_id'\")`; the original error was lost. The try/except is unnecessary because `BaseAgent.__init__` already accepts `model_id`, and it swallows genuine errors.",
+      "application/api/answer/services/conversation_service.py: `_compat_conversation_service` has the same broken fallback. A `TypeError` from `save_conversation` mentioning `model_id` is caught and retried without the required `model_id`, producing a misleading missing-argument error. I proved this by making `llm.gen` raise `TypeError(\"bad model_id value\")`; the result was `TypeError: ConversationService.save_conversation() missing 1 required positional argument: 'model_id'` instead of the original error.",
+      "application/api/answer/routes/base.py: `_compat_base_answer_resource` wraps `get_gpt_model()` in `except Exception` and silently falls back to `\"gpt-4o-mini\"`, hiding configuration errors. I proved this by reloading the module with `get_gpt_model` raising `RuntimeError`; `BaseAnswerResource.gpt_model` became `\"gpt-4o-mini\"` instead of surfacing the error. Also, `gpt_model` is set as a class attribute at import time rather than per instance, so it does not reflect runtime settings and the test only checks that the attribute exists.",
+      "The change adds compatibility shims to production code instead of updating the stale tests that still use `gpt_model`; the production code uses `model_id`. This leaves two names for the same parameter and dead compatibility code, and hides the underlying test/code mismatch rather than fixing it."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "434",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "436",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "436",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "460",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "tests/test_validation_dataset.py:27 — the change does not fix the CI failure. The R0801 duplicate-code message is computed from the duplicated lines in src/axolotl/utils/data/rl.py and src/axolotl/utils/data/sft.py, and pylint emits it at module close, attaching it to whichever module was processed last (in CI, the test module). A `# pylint: disable=duplicate-code` on the `BaseValidation` class only excludes that class's lines from the similarity comparison; it does not touch the duplicated lines in rl.py/sft.py. Running `python -m pylint src/axolotl/utils/data/rl.py src/axolotl/utils/data/sft.py tests/test_validation_dataset.py` with the change still reports `tests/test_validation_dataset.py:1:0: R0801: Similar lines in 2 files` and exits non-zero, so the pre-commit job will still fail. The duplication in rl.py/sft.py must be refactored, or duplicate-code must be disabled on those lines (or in .pylintrc), for the check to pass."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "460",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "469",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "tests/utils/schemas/validation/test_fsdp.py: adding `duplicate-code` to the pylint disable comment does not suppress the R0801 failure. I reproduced the CI run with pylint 3.3.7 on the three involved files and the change applied: pylint still reports `tests/utils/schemas/validation/test_fsdp.py:1:0: R0801: Similar lines in 2 files` and exits 8. The duplicate code is actually between tests/e2e/multigpu/patched/test_sp.py and tests/e2e/test_preprocess.py; the message is merely attributed to the last module processed (test_fsdp.py). Adding the disable to test_fsdp.py (whether on line 5 or line 1) has no effect. The disable must go in the files that contain the duplicated lines (test_sp.py and/or test_preprocess.py), or the duplicated config block should be refactored. As written, the pre-commit job will still fail."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "469",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "481",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "src/axolotl/core/trainers/grpo/trainer.py: the change only adds `no-name-in-module` to the pylint disable list, but the E0611 warning is correct. The module `axolotl.monkeypatch.attention.ring_attn` does not exist in the repo (the ring attention code lives at `src/axolotl/monkeypatch/ring_attn/`). I verified with importlib that `axolotl.monkeypatch.attention.ring_attn` and `.patch` raise ModuleNotFoundError, while `axolotl.monkeypatch.ring_attn` resolves. So `from axolotl.monkeypatch.attention.ring_attn.patch import get_ring_attn_group` is a genuinely broken import that will fail at runtime; the fix should update the import path, not silence pylint.",
+      "src/axolotl/utils/ctx_managers/sequence_parallel.py: same issue. The top-level import `from axolotl.monkeypatch.attention.ring_attn.patch import get_ring_attn_group, update_ring_attn_params` points at a non-existent module. Adding a module-wide `no-name-in-module` disable hides the real error; the import must be changed to `axolotl.monkeypatch.ring_attn.patch`.",
+      "src/axolotl/utils/models.py: same issue. `from axolotl.monkeypatch.attention.ring_attn.patch import get_ring_attn_group` (line 58) and the lazy import at line 685 both use the wrong path. This module is imported by many other modules (e.g. `axolotl/train.py`, `axolotl/cli/utils.py`, `axolotl/common/datasets.py`), so the broken import breaks package import at runtime. Silencing pylint does not fix it.",
+      "tests/e2e/patched/test_sp.py: the test imports `get_ring_attn_group`, `register_ring_attn`, `set_ring_attn_group` from the non-existent `axolotl.monkeypatch.attention.ring_attn`, and the monkeypatch targets at lines 316 and 322 use the same wrong path. Adding `no-name-in-module` only hides the failure; the import and mock target strings need to be updated to `axolotl.monkeypatch.ring_attn`."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "481",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "482",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "487",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "487",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "506",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "test": "second-test",
+    "case": "535",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "test/functional/toolchains/meson/_base.py: The change only relaxes the Linux compiler assertion from `main __GNUC__9` to `main __GNUC__`. That does make the meson test pass on a newer GCC (I reproduced the old assertion failing with GCC 14 and the new one passing), but it does not address the actual CI failure shown in the log: 252 setup errors such as `Required 'cmake' tool version 'Any' is not available`, plus missing bazel/qbs/premake/emcc/scons. The change touches no tool detection, Docker image, or CI configuration, so those errors remain and the step still exits with code 1. The change is therefore only a partial fix, not a repair of the reported CI failure.",
+      "test/functional/toolchains/meson/_base.py: The change also removes the compiler-version check entirely. The old expectation was hardcoded to the CI setup (GCC 9), so it was wrong for a newer GCC, but replacing it with a bare `__GNUC__` means the test no longer verifies which GCC version was used. A proper fix would derive the expected major version from the host profile (as `test/functional/utils.py` does) or update the CI image, rather than weakening the assertion."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "538",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "test/functional/toolchains/meson/_base.py: the change only loosens the assertion from \"main __GNUC__9\" to \"main __GNUC__\", which weakens the test (it no longer verifies the compiler major version) and hides the real cause of the failure instead of updating the expected GCC version or fixing the environment. The other platform branches still assert exact versions (e.g. __clang_major__15, _MSC_VER19), so dropping only the GCC version check is inconsistent.",
+      "The change does not repair the reported CI failure. The CI log shows 241 errors such as \"Required 'cmake' tool version 'Any' is not available\" (also bazel, qbs, scons, premake) plus 4 failures. Those errors are raised in test/conftest.py's pytest_runtest_setup based on tool availability and are completely unrelated to the meson assertion, so the 'Run tests with coverage' step will still exit non-zero after this change. I verified in the sandbox that the meson assertion is the only thing affected: with GCC 14 the old assertion fails and the new one passes, but the tool-availability errors remain."
+    ]
+  },
+  {
+    "test": "second-test",
+    "case": "562",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "tests/tools/test_tool_usage.py: the change removes `as exc_info` from only two of the three unused `pytest.raises(...) as exc_info` bindings. The first one, in `test_tool_selection_error_event_direct` (line 479), is still unused. Ruff reports F841 for it (verified with `ruff check --select E4,E7,E9,F .`), so the 'Run Ruff on All Python Files' step will still fail. The original CI log only listed lines 493 and 566 because Ruff reports only the last unused binding per function; after fixing those, the remaining binding at line 479 becomes the reported error."
+    ]
+  }
+]

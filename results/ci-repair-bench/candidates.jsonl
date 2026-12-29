@@ -155,3 +155,240 @@
 {"id":"436","verdict":"usable","unfixed_commit":"55c3d1c3c253ba384021166c7905ba89a99cf8d9","fixed_commit":"a85ec2ada319fc3ecd2b70cec668965edcc0b099"}
 {"id":"287","verdict":"its CI takes too long","unfixed_commit":"563dda2990078c05fc776e13961b443ed0eba309","fixed_commit":"cc5379cd840a77f24130481657736fe8f566a51f"}
 {"id":"512","verdict":"usable","unfixed_commit":"ff5063dbab69deaef3ded65a45e0ebdfbcae9ad0","fixed_commit":"77c6b1421abbe66d86e9a0ba749a108eca96ec5e"}
+{"id":"208","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"273","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"294","verdict":"usable","unfixed_commit":"fd6e1ad3dc41e97b53e27c781099b279846083b5","fixed_commit":"588418118cc26c97fdcda55691c9bb5fdd542d20"}
+{"id":"427","verdict":"usable","unfixed_commit":"f139ca431cb1a780fdce7832fd6a6419cb672ba2","fixed_commit":"f03e7e6a26b5a5bc9d05b9e46362485d6c698793"}
+{"id":"423","verdict":"the workflow or its failed jobs can't be read","unfixed_commit":"","fixed_commit":""}
+{"id":"164","verdict":"usable","unfixed_commit":"0f340a8b22730b6d574694d71f2665fda1c79cc5","fixed_commit":"f03af18439ffa8e19d441a12f2f246fe47871709"}
+{"id":"78","verdict":"usable","unfixed_commit":"e5c963536dbaa512364e4b0d703cdbf3dcd3f064","fixed_commit":"e2914bda202e821513d9526021c99a222ca9a46d"}
+{"id":"203","verdict":"usable","unfixed_commit":"3be61bca1922b16e6b393147a0dc438efa55969b","fixed_commit":"d5a35887e97bd730167da9afa34a226229143d97"}
+{"id":"510","verdict":"usable","unfixed_commit":"96ee32a9a0dcd1d119276d18fb994be38c20d557","fixed_commit":"c0f8d936a334227ba506b7ebc6fe63f11d6c7a8c"}
+{"id":"191","verdict":"usable","unfixed_commit":"a78bde43d74c16493a09beb2c2c19563fd6ee7f1","fixed_commit":"f12ef0db71bbdb055a7d643fd67d6f9c61785310"}
+{"id":"29","verdict":"usable","unfixed_commit":"1193e1fea37789e651736f3d338c1df4158270aa","fixed_commit":"7f3126308d6634378bab605925abe7044f819a8d"}
+{"id":"219","verdict":"usable","unfixed_commit":"413a1b55a0524da65d3d63f8cc65de9382efd843","fixed_commit":"958bbb480af55cfb1c15a0b918c6bc8f78e47ceb"}
+{"id":"159","verdict":"usable","unfixed_commit":"da31a63882cc7c51f192ab803f5052707cc6e2da","fixed_commit":"e5bcbffb336d9d996cf6a1466106bb2b7fc0fb85"}
+{"id":"109","verdict":"usable","unfixed_commit":"d80510751e95f37e99bdaefa8bea6256919607dc","fixed_commit":"4ab304f4ae0fb4f42658cd4f1e6d26083e02ba06"}
+{"id":"507","verdict":"usable","unfixed_commit":"41e642d28b8cc23c16d11162861f1e86635c6bf7","fixed_commit":"c9f50ccf196373287c8d87da104a2895dac96fbc"}
+{"id":"378","verdict":"usable","unfixed_commit":"90ef62830417c9e02ad2afe8eb3837038a7bf49c","fixed_commit":"22d9ded9eff7d32f91e95b847baa3c4682c68595"}
+{"id":"150","verdict":"usable","unfixed_commit":"4216ce9486e656a94ff33b6991fdd2d1dacd183b","fixed_commit":"5efbb2be8f5caefc2ffef05f70009506a6387be3"}
+{"id":"569","verdict":"usable","unfixed_commit":"be4f90014eb8d54dd474dc87c3331f6fab06af53","fixed_commit":"3174f324f0d583e515f97dc5c4ee23489ad9999e"}
+{"id":"344","verdict":"usable","unfixed_commit":"edc0c1ab518f0301c7ec260f794a057e03296592","fixed_commit":"bf0b0817c0c20bd3371b7938cba97afb97b3c0c3"}
+{"id":"374","verdict":"usable","unfixed_commit":"8000054041de5a1416fc1ebf814acd80c0eaea98","fixed_commit":"3a7d28c1ae4e857e0a4ed90443aab3c3f91eb59e"}
+{"id":"192","verdict":"its original fix fails today","unfixed_commit":"cefa054b172025715c82f52ddbe56de051ab3ca3","fixed_commit":"3a53a74d02f53dc9fd70eac77ce435ada4f5fe3f"}
+{"id":"379","verdict":"usable","unfixed_commit":"1c9d9e35d9a86c724d6a00da483b8efb10f4c7a9","fixed_commit":"2d5c80aa62334f945f181e19f68242d607c140dd"}
+{"id":"503","verdict":"usable","unfixed_commit":"de0bd6afd47488f24409d7d026a5bc470135c317","fixed_commit":"2d7a77e5981cae71edb401c4c3b4737774ed69be"}
+{"id":"367","verdict":"usable","unfixed_commit":"99c631c0e5c27efd118669dfb0ff677f4e7ea8cb","fixed_commit":"da332329d9d9bda031a0c35a5caaaa3dd2cee1bf"}
+{"id":"85","verdict":"usable","unfixed_commit":"4dfe3f134dca3b469d66d21466ed5fb6b84f17ff","fixed_commit":"a53e67cfa0f7abe4f0735850cd4a64d59428e113"}
+{"id":"494","verdict":"its original fix fails today","unfixed_commit":"ec46dd47555496fdcb9216d1bc4e541f030f2039","fixed_commit":"a6697ec5f7ec63a38b5fd144599a056772c39c38"}
+{"id":"189","verdict":"usable","unfixed_commit":"fb365b997f71a231390ed3f0d455332c9cd655b9","fixed_commit":"ab21d07640e657cd48e16328b18ee85ba94bdc8d"}
+{"id":"7","verdict":"usable","unfixed_commit":"4656e7de1f2a289187987c18f7a863ce7e138617","fixed_commit":"7facfea28cab43bf504ce41f301a5fe489bab0b1"}
+{"id":"184","verdict":"usable","unfixed_commit":"5c9529e8bcd297d7b1462a0b8e1ef2a914ce06b6","fixed_commit":"b6f2855bcdb02a1287700cd1c0fb6581af0a2425"}
+{"id":"539","verdict":"usable","unfixed_commit":"fbe5828865c3b3ffe208236030df6700de7b39d8","fixed_commit":"81e1fbf96885840d28ea318af9d93c42abe5416f"}
+{"id":"175","verdict":"usable","unfixed_commit":"aa1be44546e34fe16073a6d72912804744ed6bc8","fixed_commit":"dcbcd778995dbf91ee64518a67b7f6118f52761f"}
+{"id":"421","verdict":"usable","unfixed_commit":"67127bc8520a26d7e0325dc104c6739b0595f291","fixed_commit":"59dca38a6fdf7985c6302f4e70e13c2c81d213b4"}
+{"id":"372","verdict":"usable","unfixed_commit":"f83d736741ed9d7f172c73087ca1c5153362ac57","fixed_commit":"d787f41fcc822451747f6ffa4154711feb797146"}
+{"id":"65","verdict":"usable","unfixed_commit":"bd518b1ee2641ff8232ee4bdb0b2be12192e4d28","fixed_commit":"1d4ee0188744f9476be5c71d5c3918830f15a57b"}
+{"id":"227","verdict":"its original fix fails today","unfixed_commit":"a5ad6554ee6e95d914444c33f3bbd6c2943b9786","fixed_commit":"f4001d12580e46ad51fe6ca848f158050c649bbd"}
+{"id":"339","verdict":"usable","unfixed_commit":"c69b3cf582098257a7f0f004b8291ae8df4c6bcb","fixed_commit":"b2af670ab393e909af488b39511aee4146d3d949"}
+{"id":"174","verdict":"usable","unfixed_commit":"4916a4333da3340e5f42eabdfbb2fafa03409beb","fixed_commit":"13a7c01f4d8ad58b7155e0075887b59f4e098d55"}
+{"id":"488","verdict":"usable","unfixed_commit":"90ce670236914eb59692f7312a58f49326f6989e","fixed_commit":"ea48b88d3a0f85a5c3b214afe5593bdfc73c4aa4"}
+{"id":"153","verdict":"usable","unfixed_commit":"75d658267dfc8e0cc6a21ed7f0aa041ad7bca72a","fixed_commit":"eee15f39585f5de795d04b68d773a40213640e4a"}
+{"id":"522","verdict":"usable","unfixed_commit":"5c921fbf9b5464d76bc0dfb900cf91e8f8d901ac","fixed_commit":"d9fa7d0b90deeb0b79b6d861de255f42beac8b59"}
+{"id":"480","verdict":"usable","unfixed_commit":"bf1b027154716e9934f21a2ddff256e8e7726caa","fixed_commit":"8a0c99b77df7e10e91b5f8f6d7e9970321aaffca"}
+{"id":"391","verdict":"usable","unfixed_commit":"a1e1664b1506ad5b25451cb0915aaf013cce6e61","fixed_commit":"e87c7f097188cbeb5a7a5149ec4c6ba13ad6b251"}
+{"id":"439","verdict":"usable","unfixed_commit":"fe3335e766956c358406f54e4b7991300a5da675","fixed_commit":"dd5fbeb3067c33e88933a9e3b9f2e2258be01162"}
+{"id":"384","verdict":"its original fix fails today","unfixed_commit":"45096418fad8319de6c9a4793ba06b830cd1a32a","fixed_commit":"5280f564bebcd8a93cfeea7f2b540bc2c3f91db7"}
+{"id":"573","verdict":"usable","unfixed_commit":"6f736a91e21c2c87ca8ec5385b28a2e98562a153","fixed_commit":"eac0fb37218367341710dde9f5eee2559fa5a05d"}
+{"id":"484","verdict":"usable","unfixed_commit":"da2f2b5a15a00b09ceb1ce336750937ac4b1fa34","fixed_commit":"0be22daed8746c9ae08bb50aa4a606d8de049dbf"}
+{"id":"540","verdict":"its original fix fails today","unfixed_commit":"d32c9b19113af829521d640a9afcfc3d4717a3e0","fixed_commit":"5adb0ffd23ce6adcd072e948f11ffb9cfd308589"}
+{"id":"424","verdict":"usable","unfixed_commit":"79eb8ae2f7a43ca4d51df5cc68946f083af6cb11","fixed_commit":"af6b4fd72d8de73b131e57ed102724b1a3773893"}
+{"id":"548","verdict":"usable","unfixed_commit":"f80f3fe2bb4579481e08f638e3608d06f34fc2eb","fixed_commit":"9d27aa4ac2dfdb3a454d30fcca51feeeef8bf823"}
+{"id":"10","verdict":"its original fix fails today","unfixed_commit":"35c39ebdbb751ef7282587c794c46c4c3183d79d","fixed_commit":"f76e8e27a0876ac664ebb0ff2a6332a25248a8f6"}
+{"id":"394","verdict":"usable","unfixed_commit":"70e275d24df44b518858411c3269d831e2f7115a","fixed_commit":"c30ddddd43c1cf130970aca88724fc5871ae5ece"}
+{"id":"139","verdict":"usable","unfixed_commit":"b10a162a53d924eb9284a938af3329475ce6a36d","fixed_commit":"112d0048f34bf27439cc0c7949e391df97c59573"}
+{"id":"492","verdict":"usable","unfixed_commit":"2d3224a58b37e3453d018c0d794bc561396a0143","fixed_commit":"59336fcc3f881c61ff0f58326f920170df80fac3"}
+{"id":"461","verdict":"usable","unfixed_commit":"ab966eb08646010cf04d87849bee9bdf30f1b194","fixed_commit":"364fcb9339845760e9cc2c0907eaae0b90437cfa"}
+{"id":"117","verdict":"its original fix fails today","unfixed_commit":"5bfaef82c2a65e6b22dad5bde60cc35b39502eaf","fixed_commit":"09a5a3918e3d7f4166472e5ce16064c5c13d0c69"}
+{"id":"296","verdict":"its original fix fails today","unfixed_commit":"fc2be0821ef28ea19282fbda5da23a17d3c5b3d3","fixed_commit":"0884c325c6379d03e93db122edcd1267fc6ce888"}
+{"id":"473","verdict":"usable","unfixed_commit":"c5e5ae826fea5457e19b474bcb6a14c7c0d862d4","fixed_commit":"8b0ce576b83716a123750277a9a4714f6d7028fc"}
+{"id":"176","verdict":"usable","unfixed_commit":"0c6a91c847e07166d2655d6645d602c1ca6721ea","fixed_commit":"cc56507bcafa227c6ecef56dfc43a48a0c4a95a0"}
+{"id":"32","verdict":"usable","unfixed_commit":"e221d8c433b24f2a297d43558b6cf986e2d87e3c","fixed_commit":"1aa415ecc199b9cadc83a0a5068df20a861df0c5"}
+{"id":"226","verdict":"usable","unfixed_commit":"94e11fdee7668b958d1f13ede9629d4d07c83653","fixed_commit":"b45216722cb25c837e1b453a3322a2cf59abb734"}
+{"id":"496","verdict":"usable","unfixed_commit":"92f81d777fe3ef4458d18e7b4da06d372b4b7e16","fixed_commit":"59d140b4ff1adad87180b2f6b2a90939f74e46b4"}
+{"id":"15","verdict":"usable","unfixed_commit":"1f8ea966dfb7f65a75cfa2d83d6e6fabb71d1d5d","fixed_commit":"71446dc47ff41b3cde29866a5fbf05d55389d961"}
+{"id":"392","verdict":"usable","unfixed_commit":"697441cbcd11e108f4717fd65b7dcae0b52f8593","fixed_commit":"c136e173edd21a4285519c6022b003ca5d6a3508"}
+{"id":"6","verdict":"usable","unfixed_commit":"b59f5828b15b805c922a02d19da5616274691590","fixed_commit":"3e638b52c1d31e66c636bb04599218a277baa0b3"}
+{"id":"236","verdict":"usable","unfixed_commit":"9a56360ce1928238c821abd7f147c3ba4364033b","fixed_commit":"8d3dbbd04fe5a47367c9e8f44247af12266b589f"}
+{"id":"199","verdict":"its original fix fails today","unfixed_commit":"43839987667867188fdd5a493706465b7a4b79b8","fixed_commit":"1d25f43169c9c0020a61cc87b7d9711f6cc15a9a"}
+{"id":"336","verdict":"usable","unfixed_commit":"078224b583f104aaed07ee6fc13f34076ed98360","fixed_commit":"3246f396ff46a8960ca97a40659a82daa1c3a434"}
+{"id":"516","verdict":"usable","unfixed_commit":"96b53121184da150d448a470b7152a537906fc9e","fixed_commit":"8d4ee40f748f655dc0ef66d5638f1e2167aa4250"}
+{"id":"396","verdict":"usable","unfixed_commit":"07a20d559526c07a1729793b1931e4c393d7c0e2","fixed_commit":"968ccc3d477bd035e4eca34724b40257985c347a"}
+{"id":"474","verdict":"usable","unfixed_commit":"6b06682e867b8fffc5f52185b996709382343092","fixed_commit":"dd3e6fa777a7ec3a3f3833ecc15159bdccb8bee5"}
+{"id":"107","verdict":"its original fix fails today","unfixed_commit":"c54746abdd31ec32892c0d8806ccf3c3ab3a146a","fixed_commit":"19214950eb4b07e6207baec6e638cd455a1e741c"}
+{"id":"61","verdict":"usable","unfixed_commit":"a7a7721b00082e3ae26578d4b8091a7e6519b256","fixed_commit":"80574d6c4a5cd0a10aa4e29902eb4746d2887927"}
+{"id":"311","verdict":"a job fails on Windows or macOS","unfixed_commit":"b3bb29e7ee1ee33923e9a62e1786a5c6d8be3f8c","fixed_commit":"565ac24eb19dd062a266fe0e148649f5b73be119"}
+{"id":"466","verdict":"usable","unfixed_commit":"295913581929523c178c9f66438a79681cf2649b","fixed_commit":"65038159578df35b01ea1753af0c5d3e8a92c86a"}
+{"id":"4","verdict":"its original fix fails today","unfixed_commit":"9649e9fc959f6425e3ad152fa348850a04c384bc","fixed_commit":"c72be857c27971e5b881f305424085ef2d87b168"}
+{"id":"429","verdict":"usable","unfixed_commit":"716f2e00434524fb49366ca7e655db49bf78b40f","fixed_commit":"0e601d80371ae988286361f773a34a40de270eff"}
+{"id":"66","verdict":"usable","unfixed_commit":"f31844a74c2ddcab57ab651af638c396da1024cb","fixed_commit":"a64c8285dad9f7018349c125e394e7497397d05a"}
+{"id":"42","verdict":"usable","unfixed_commit":"d390417b59d84c2d30f90e16a18dd7e19e99e9f8","fixed_commit":"6271dde2ab8a9eb2322955ff1eb9a9f70e4a0cbe"}
+{"id":"405","verdict":"usable","unfixed_commit":"ada2ce322991daef0d0e2d41506a5fb957ed6bf2","fixed_commit":"398ae55e1398042ab31ad02650718e110c1e39a0"}
+{"id":"318","verdict":"usable","unfixed_commit":"4ef29228c111bfe840f9f224b14bd4c5ccb5de65","fixed_commit":"b9a82b044a13edf5e086bd5d64072e23fcbd9c0b"}
+{"id":"292","verdict":"usable","unfixed_commit":"2e6064efbd48f9db0a36e156542abd2fc14553c6","fixed_commit":"5600570fad1d5190963e5ee76e207db527975c29"}
+{"id":"215","verdict":"usable","unfixed_commit":"72b9b8c2c74ea64508acd7a0af722de2ccce2862","fixed_commit":"2bbafd7e75b347075e3825cff89850aa708449a4"}
+{"id":"130","verdict":"usable","unfixed_commit":"5ccd0cf949639cdb4b0a347f215866b8cd923d64","fixed_commit":"879f15ab0bdcede400182748b9f3bb4292aed635"}
+{"id":"440","verdict":"usable","unfixed_commit":"65870df797de756279cc705254c4f0505682eeaa","fixed_commit":"18a61bdc71edb32105f575f9cc7bb511759bade2"}
+{"id":"317","verdict":"its original fix fails today","unfixed_commit":"17e451284bbefdb16d6b0776b8b2d3475aadfa42","fixed_commit":"331abc9ba2a38695cfb08f4f26203f0d3b97dd61"}
+{"id":"468","verdict":"usable","unfixed_commit":"4ddadf5636083c7ef1ca461a6e7bf101ade0c337","fixed_commit":"dda5bc7ba1ba1b69c0060c3543d5984fd22bcf2c"}
+{"id":"166","verdict":"usable","unfixed_commit":"1ab1bf8d77038b6a9b48abd4e44922d620889153","fixed_commit":"1c4ec12db0cec959f0766a6109cd86e71468bdb1"}
+{"id":"314","verdict":"its original fix fails today","unfixed_commit":"be424208c3d11a15586203410708d2984d14ffb0","fixed_commit":"18dcffcf16fc5fef869a23e1ccde75c5816ecf0a"}
+{"id":"162","verdict":"usable","unfixed_commit":"8992f66cc9b399f5bf6e209feee2be2df3dd79b6","fixed_commit":"784b6a99c366677afa45b5240423bddc3e01af9b"}
+{"id":"549","verdict":"usable","unfixed_commit":"701c22069ea0c34f10ed5774c958eb330105352f","fixed_commit":"ee11838a172764a426528698bcc826ab150fbc3e"}
+{"id":"397","verdict":"usable","unfixed_commit":"4344d2cab6fdb51b9115548f5e612319fdd4cfd3","fixed_commit":"d447a63203ddd2820d14648663538ec034611572"}
+{"id":"349","verdict":"its CI takes too long","unfixed_commit":"4b6a664d61c2f4cedf513a916f76168c9ee87f3e","fixed_commit":"089c3697c58977c1d3685c345080e0831d1cd42e"}
+{"id":"31","verdict":"usable","unfixed_commit":"3bbc07d4c2434f675a1e2be5eefe0d4a1216d520","fixed_commit":"1a511db79bfcdee13fb5bd187bac4274372eee0d"}
+{"id":"530","verdict":"usable","unfixed_commit":"aba83ad213bf12500e71fbe0d01d40bd34e3da4e","fixed_commit":"100538f1d747827a71ab27babd5b0bb6a4c3d938"}
+{"id":"362","verdict":"usable","unfixed_commit":"8d6fc3b5c51a852942200fffe816ff345edd0d52","fixed_commit":"d64d23ca2bc74d4462a3b558c7f4ed6129ab2d62"}
+{"id":"459","verdict":"usable","unfixed_commit":"82cabb35ba494da10c503b626f5bba1a40fb99db","fixed_commit":"209e5db02679f32f884428e15a92cbecba9c85a1"}
+{"id":"446","verdict":"usable","unfixed_commit":"5cae8b444b4f8bf83857b87730c90fd344f08142","fixed_commit":"7c27e79cf6f7c0d0b96c6963e8a806e19ccc2eef"}
+{"id":"382","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"422","verdict":"usable","unfixed_commit":"c737c0a7794deb4d36047d9916b78c0ccfb0efca","fixed_commit":"9bfd452bc23d708491cb6f08a3e6bff6f54d85ae"}
+{"id":"52","verdict":"usable","unfixed_commit":"e8ce9b4d5b64373a477e36c99a19944f2f3ad670","fixed_commit":"b9d39c81a525e1ce753b51e1efe5503baf9f7126"}
+{"id":"401","verdict":"usable","unfixed_commit":"15e7cbd33bd7afcf61cddd8e632c8ffb539f8a93","fixed_commit":"85b8af5ebb8549e96ace0da10300313a6929a890"}
+{"id":"358","verdict":"its CI takes too long","unfixed_commit":"ed530a42d2aab8dcae2ccbae67be939a23f193d9","fixed_commit":"4618901777c787067a321f29e414d3872ea09c52"}
+{"id":"316","verdict":"its CI takes too long","unfixed_commit":"d8b0b69783e258e6f0ceb03ba29bca38abdbd0ff","fixed_commit":"cdf3b4a0cd0864d3a8fb5faa621d0587460ea0e4"}
+{"id":"224","verdict":"its original fix fails today","unfixed_commit":"94b848163018bc28f70db6e326d7a1d696ff6702","fixed_commit":"8eda9c828d9f692f9ff09907ed3c34521f0e7f57"}
+{"id":"284","verdict":"usable","unfixed_commit":"b3eee3fb829e1f9017ae6bea97954f06158b8db2","fixed_commit":"c3051d8d9275449b4e9e17c6df344bd2e4263a54"}
+{"id":"472","verdict":"usable","unfixed_commit":"5ac5b4023b5ac38eafd82507556613f617c5ebad","fixed_commit":"7b9b9f537afcc1316715c0551394d51fed26a1f0"}
+{"id":"464","verdict":"usable","unfixed_commit":"68dd0971dc9fe4fedde9dc43fc06aca35725676b","fixed_commit":"0f3b0e45c4ea830d33943debe7dfd717a8181c03"}
+{"id":"81","verdict":"usable","unfixed_commit":"39dddcb6f8134f26a1c50bc9ea8b06ae4ff36789","fixed_commit":"cd9183b71974220b4ea3b4d66c1b81d4e25e199b"}
+{"id":"111","verdict":"its original fix fails today","unfixed_commit":"9e172f5c7faa4a776932a978801d8d416ce4c28c","fixed_commit":"116636b01a2f6ea2734a78c12a6126dd7685ab70"}
+{"id":"389","verdict":"usable","unfixed_commit":"3b7df62a478657f40ec00f8b66f82251d3f296d8","fixed_commit":"54a10fff96b701219fe98ad97b77aa455ab26136"}
+{"id":"431","verdict":"usable","unfixed_commit":"9a090cede53fc616f8b65b9229033f60384945f3","fixed_commit":"4751dd7317e0c7d48a4c5857f834ce01c028714a"}
+{"id":"209","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"170","verdict":"usable","unfixed_commit":"630c2d2db866ee739b841291e87a20670121f804","fixed_commit":"bd32d0f726b76025ced2ecaa776dc6dcfa5247f7"}
+{"id":"477","verdict":"usable","unfixed_commit":"752286b7d7089e15e3e6c717803735f8b4de0d2d","fixed_commit":"4c8fbbb188389a6e8e6678994bb8092e4d3f6f91"}
+{"id":"144","verdict":"usable","unfixed_commit":"324e8b493075e7cfc61855e3a8c4bb8bbcf0dc21","fixed_commit":"ff21a24e4358e5a174768e13a526a0d58cc15998"}
+{"id":"452","verdict":"usable","unfixed_commit":"ba4a100a4c6e1cf01a869f2b2c426b4031031ea7","fixed_commit":"07d4ed3743c5f809190ae5472ac0c9a11a9e009c"}
+{"id":"49","verdict":"usable","unfixed_commit":"960235eace961dd20b418f414a4fd42c93f1b31e","fixed_commit":"e89229a40a36ad8af68c381a0148d94467b0bc2b"}
+{"id":"119","verdict":"its original fix fails today","unfixed_commit":"c79bc392b496daaa366fbc25f5a4858b2416769a","fixed_commit":"27e9f25ff98b8fb19e40b531d30362d37d52c097"}
+{"id":"56","verdict":"its CI takes too long","unfixed_commit":"8e832f9fe69cc8a9dd8e68cc6f28a4b415c369ef","fixed_commit":"fc759c9c67761f807f296b1a82ff59d5b12d8610"}
+{"id":"110","verdict":"its original fix fails today","unfixed_commit":"6391ba5033340f6f4cf18e0dca118f97344a25bc","fixed_commit":"67ecb68fd574026e79ed882f4487aa26ce513ec9"}
+{"id":"272","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"271","verdict":"its original fix fails today","unfixed_commit":"80f90cbe20a7def59848f4095191a9e0080b0f8c","fixed_commit":"7e290e031d5115ed2ea51d8bb664136decd1ade0"}
+{"id":"502","verdict":"usable","unfixed_commit":"3e38ba5396c01cf9f36f798135fd95f6779bd4df","fixed_commit":"da2ba5c0b8201b363dc3684779528130c3cc5422"}
+{"id":"350","verdict":"its CI takes too long","unfixed_commit":"ed556411abed39660fb286651ce89536b6e34985","fixed_commit":"567f0a45d340c4cd19371aec296d2a88b6ae0555"}
+{"id":"268","verdict":"its original fix fails today","unfixed_commit":"b003cda0078ad1d573b4affbb3cfd8f924071c73","fixed_commit":"eaab3576048be31e2daa4133ea1394858c8a1893"}
+{"id":"518","verdict":"usable","unfixed_commit":"39ad0ddb245261ef160fc154761e46a664f14f67","fixed_commit":"bfa25093b1bfec509cca56c1941a1fba4170a003"}
+{"id":"406","verdict":"usable","unfixed_commit":"73d8fdf247bde66381911f9b7d6ecf27c2eb5525","fixed_commit":"2f13d2a1dda3d087b0f6211851de9823e7d5bd94"}
+{"id":"91","verdict":"usable","unfixed_commit":"1b2f0a0122add4d956d1edfa737c18a353d4f26e","fixed_commit":"cf60693228a0ac91c34368fc13203a8bf89f8075"}
+{"id":"148","verdict":"its original fix fails today","unfixed_commit":"6e2170e016adf43d3489a4920d253eeaaec77875","fixed_commit":"73c4fb901b68aa410e8b08ea67b6bfa8052b8025"}
+{"id":"141","verdict":"usable","unfixed_commit":"69804fca3eb648909435edc477354913e9ad5e88","fixed_commit":"0c6832af9a9b9668091cb90479cce6015234aab2"}
+{"id":"136","verdict":"its original fix fails today","unfixed_commit":"dac677a3431b93c061fa71b649d1003a97fe3a94","fixed_commit":"c4cd2e1d011366e5f45c67464f9785ee7e48b5d1"}
+{"id":"509","verdict":"usable","unfixed_commit":"72191d84bcad878e1c9d999fb524c2d6d2a6ebda","fixed_commit":"3b863341b732166e0d6572ba0441dd4c382f6535"}
+{"id":"238","verdict":"usable","unfixed_commit":"918468bb3ff2a237710b99bfc6ad4a88dfff5f51","fixed_commit":"a8b846bb5d3221da5c44afc46e35d0dbc16246ca"}
+{"id":"90","verdict":"usable","unfixed_commit":"18691d81176ad63ea552430d05fa5b1c672261c0","fixed_commit":"f7e37cad4c541bba40bc476bde85cba7e660bc17"}
+{"id":"177","verdict":"usable","unfixed_commit":"6794b0c4edcdcd6a17c54fcecf63f57e83659244","fixed_commit":"717be6a8f60ba21fd902240748bce3c41bd2ccbf"}
+{"id":"299","verdict":"its CI takes too long","unfixed_commit":"1f8491bc0ebc4b48f3c7267e80ad4f732fba7cd8","fixed_commit":"fb5b1adcd870d93a40472982d6811167072d70b9"}
+{"id":"197","verdict":"its original fix fails today","unfixed_commit":"3774e3ce875696e738581f79c645a845b0f496f9","fixed_commit":"1a36a904da606f0d3101494e5c8dd279894d50eb"}
+{"id":"352","verdict":"its CI takes too long","unfixed_commit":"7b9ca91a814f5804bd7348b33da8aed90ced1465","fixed_commit":"5b2355a34390bea8669129bb6b25b0f9b900155c"}
+{"id":"543","verdict":"usable","unfixed_commit":"5076f557564d9dce5d86b9baa68b34f705f602ee","fixed_commit":"663090d2e697b7f7090e24d1d907678400dcd8c1"}
+{"id":"41","verdict":"usable","unfixed_commit":"61c5400697e90d405d949a5026a97d68f3152e1d","fixed_commit":"5b69df54bf0aba5222a72b7c881333b7dba93924"}
+{"id":"275","verdict":"usable","unfixed_commit":"27182426268e075fba11a756c3ca6b7410115c30","fixed_commit":"53f3ed107bb78803bdad1b7fddac5684b438310d"}
+{"id":"430","verdict":"usable","unfixed_commit":"c6d0461090708cf313eef5cfab2f013886053760","fixed_commit":"0fdc8e3a8476037359327099dacf277a11ba170c"}
+{"id":"135","verdict":"usable","unfixed_commit":"36d4a58a8cd8a4a69805a3b38298b6621e52c50f","fixed_commit":"abbdbbca2ea8f9e986a561841716083edf3de24d"}
+{"id":"312","verdict":"its original fix fails today","unfixed_commit":"259b9ce7191a8305413f6ae2f7f9666fa997d358","fixed_commit":"03a8738a41a17a20f320e3f6afb447027549d2c5"}
+{"id":"563","verdict":"usable","unfixed_commit":"8342b10908de3db32704c3a1bb12696f8fdceb2a","fixed_commit":"9c983f8f96fc19413c17ac4b670011ddbdbb35b3"}
+{"id":"71","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"96","verdict":"usable","unfixed_commit":"e6088c40768d377f360c5eb50e37a41031354df1","fixed_commit":"9fc30ee9ba2c78133963f317ba27769833ff39df"}
+{"id":"526","verdict":"usable","unfixed_commit":"64494477f0e41bbfd6fcfa4d709339b8a6db1a5e","fixed_commit":"f163f49adbed7892dd1004778be0bc8aafd9c383"}
+{"id":"274","verdict":"the project or commit is gone","unfixed_commit":"","fixed_commit":""}
+{"id":"28","verdict":"its CI takes too long","unfixed_commit":"073d6d4ad97a1a82eee824249afac4679be7c45d","fixed_commit":"32fcaeccdd7e2310b83b3b8193b9e27e92963618"}
+{"id":"520","verdict":"usable","unfixed_commit":"c603b41dd49343af217334d221f5ab1c45e99b53","fixed_commit":"5ca31fc9a7a50ade4dd8211ef5180c17bf559590"}
+{"id":"140","verdict":"usable","unfixed_commit":"1dfa0ecd6fa5586066b6f1fd18133119f66ee33a","fixed_commit":"3b7dd8e076d5db075b41d732f814574f16fc176e"}
+{"id":"11","verdict":"usable","unfixed_commit":"dd7accebd36e23b5de84df963608485a25827d85","fixed_commit":"44317b22fc1a30746e3505a78a98e0eaa1326eec"}
+{"id":"112","verdict":"its original fix fails today","unfixed_commit":"193fd18a680f5871c582a17eb81fec9f7e1fad90","fixed_commit":"c947dede6fec50dd0933a8b89264e14d80d42bc6"}
+{"id":"413","verdict":"usable","unfixed_commit":"38acf347144fa5b66e9f94055d86e0e9643b05bf","fixed_commit":"461116a8bc7e7b24712609c1b25b4555796f0d07"}
+{"id":"67","verdict":"usable","unfixed_commit":"dd93e553b2df937b6e2764bac6521cabd8cecd85","fixed_commit":"f73503ba28a49a1d4210d40a64fef330c8ef5be1"}
+{"id":"97","verdict":"its original fix fails today","unfixed_commit":"a89a06a4496bfe2be09858d454e73e8ad3192b69","fixed_commit":"f5d053578e33a307da5be7c0166eae4fe0a9e9f7"}
+{"id":"25","verdict":"usable","unfixed_commit":"354e0b853b7e61672c32e7231f3dcd5dfa300751","fixed_commit":"3486c6562c24d8536ab2bdf5ca228e35fcd431fa"}
+{"id":"281","verdict":"usable","unfixed_commit":"351d64429cdbc78ba4952bfbdd70964a3a60b81c","fixed_commit":"0d729d8ca8ca8933af282cd5824c4ae7e20ba34f"}
+{"id":"24","verdict":"usable","unfixed_commit":"d3c80430584f2108f7a2ff4a89057143671303b7","fixed_commit":"687ff87a1ae720803ece5e19c117b7c25a6e437e"}
+{"id":"445","verdict":"usable","unfixed_commit":"0956154c4c28f8074312aab0fa8c00aa86552be7","fixed_commit":"97cf3f66312e57647f2743025d6e2d7ffa1596c6"}
+{"id":"89","verdict":"usable","unfixed_commit":"594abbdf5c56e4efaf58fd9a5cbee657db9c6bd7","fixed_commit":"e381cf3e83a1c8d3b6d37bde81f2a6056194849d"}
+{"id":"365","verdict":"usable","unfixed_commit":"d3b57d581f5b4a51513f17ef12a5f194cf8979ba","fixed_commit":"2d1c7b3d23f8efb2f9634cbbf80f078f2b1b7603"}
+{"id":"205","verdict":"its original fix fails today","unfixed_commit":"21157ec9e1b4a3fb827265c01c6f26c9f13b4d40","fixed_commit":"78c9d07d555c7a87df36b1e9f83218f259b9d8cb"}
+{"id":"483","verdict":"usable","unfixed_commit":"a054e8b016cd818e249cdb87d0c8378ff36c370f","fixed_commit":"7e8634332b711c9fa15b2ccb32e1ce86e0c17986"}
+{"id":"36","verdict":"usable","unfixed_commit":"dc113dcb3b67dca90ad55eb36a7b39a1724fba95","fixed_commit":"1fc6df0902d57ea9d2f043137b2133ac6985c1c3"}
+{"id":"307","verdict":"its original fix fails today","unfixed_commit":"92782ff3a9c6265a081e76aaaa60e851b078abea","fixed_commit":"eb86bc296a98d213b617b715012dd343102151ae"}
+{"id":"213","verdict":"its original fix fails today","unfixed_commit":"1bdad0ab1192f63860e9c644b4bec22ceebedffc","fixed_commit":"0dd44391edf63dd7c2bad744fdbb9cd14c7c4203"}
+{"id":"525","verdict":"usable","unfixed_commit":"c9c64cd8fd399de8b62dca87c586f76fdc91844b","fixed_commit":"d285b9604c9b84463c0c970be2768bbab225f77a"}
+{"id":"448","verdict":"usable","unfixed_commit":"3a9b5f431af20bcfedade6547274215c19edb7b5","fixed_commit":"ce2264d2c9a8057a58dd4efb3f841f292719d26d"}
+{"id":"249","verdict":"its original fix fails today","unfixed_commit":"11de8bc308f81429e704e8c751e902e5b4d14183","fixed_commit":"fe865fc16b26252637619a8e3b5fbcf5e48eaff3"}
+{"id":"381","verdict":"usable","unfixed_commit":"402e569ebbe5af312e7358e3fd3db0bddf9c0c5e","fixed_commit":"6d8b03e92e31dc3e81f68fdc22d5e69344502b4f"}
+{"id":"570","verdict":"usable","unfixed_commit":"300c501f4a18edf485aad0c90d432fbae8c1fbeb","fixed_commit":"9f90daaed0d023b9561a2327625c66e42338529d"}
+{"id":"57","verdict":"its CI takes too long","unfixed_commit":"532cb9616f0467fc2db2d897b0e2485dd3268ddf","fixed_commit":"bc131ea751b536674c70f935b71e4ee625d6d79d"}
+{"id":"173","verdict":"usable","unfixed_commit":"e6159fd0179cfc951068e32916f897434fd97972","fixed_commit":"c88daa669604f03b94546cf6bb9945ef69ea0eab"}
+{"id":"534","verdict":"its original fix fails today","unfixed_commit":"a1d6e5ea71c5184a6918c70423c16d4d9814175b","fixed_commit":"eb5e26dece8700b72180763ab7e0cb886e6d7e43"}
+{"id":"366","verdict":"usable","unfixed_commit":"e92995af82ec7d81e041a5968e646dbc52b8bfe1","fixed_commit":"8410c6ba1c3d3c4905e923bc1c8085d9eec82ec3"}
+{"id":"295","verdict":"usable","unfixed_commit":"7951a9397612faecdfba9a6492416e35f91ef919","fixed_commit":"1684b5ac29c57a382a50aa77d5392bfa8874a508"}
+{"id":"450","verdict":"usable","unfixed_commit":"2f0e16b9ac2795076b88a47e832b19a370d44c62","fixed_commit":"52d75dcdea8935e60e9f680616de36e4a9ab110c"}
+{"id":"465","verdict":"usable","unfixed_commit":"29b8fdc33182023bc02af28852c1dcc26637739d","fixed_commit":"7b8af78f1fd4f6e7410f2f6f74b2566d6d27fa56"}
+{"id":"88","verdict":"usable","unfixed_commit":"90788e12095a84eb7433fd3b1b9f34138e41a9db","fixed_commit":"f7805d9a5d90418bcfdd0c276b78294f7803d0b1"}
+{"id":"354","verdict":"its CI takes too long","unfixed_commit":"72ce8749fee019bd260a48492399640acaf9ff45","fixed_commit":"138835fa91a3f442ec39f35938325c2be43caefe"}
+{"id":"541","verdict":"usable","unfixed_commit":"b1f5bf80c60327d10c4e30aba34d7147de158c62","fixed_commit":"a600536e451f2ae36432ebbfae27c6b1989da57e"}
+{"id":"497","verdict":"usable","unfixed_commit":"e9384cf05ed4e6577cad6f2c2c6b6c2158b66f83","fixed_commit":"554c0bcdb51cfef58dd076788b41228d9a3968e3"}
+{"id":"167","verdict":"usable","unfixed_commit":"2ce74d8e24fa84d70ee3f2d7e7187cb753f937cd","fixed_commit":"8817212ca6444986d3f12e68d5906a59f4ba15d6"}
+{"id":"417","verdict":"usable","unfixed_commit":"5057bef3b107d50ce9299b0425ac3f7f53958d68","fixed_commit":"fbc48d54432006508a03eb094b14c6c8816cc988"}
+{"id":"233","verdict":"its CI takes too long","unfixed_commit":"1d4281dc1385480ae13ac7bc357657ec5125bea0","fixed_commit":"20b173796af33aad2803c8791369e03ce1fc37d0"}
+{"id":"441","verdict":"usable","unfixed_commit":"ba810a2ced2f1a50a9adcae9fd7c3ee74bd3c2af","fixed_commit":"98f2f70102f7576e59c80ffa46389d77c08b7797"}
+{"id":"156","verdict":"usable","unfixed_commit":"b155e9fd823904bc284df5581215f79d002c49a4","fixed_commit":"f9a28a1c69f8ece422cd47739666b1cb5216439b"}
+{"id":"168","verdict":"usable","unfixed_commit":"9532d82e2ea872a067f4442d13a6f42e2bb2857c","fixed_commit":"6c215409a8a05da3cd6804d19a7c44f08c17a9b6"}
+{"id":"453","verdict":"usable","unfixed_commit":"07b18c7cc4118f6af107819700192c0a13a10485","fixed_commit":"144a36b0bd32748be71d1fed7a0edbb4835a3a71"}
+{"id":"14","verdict":"usable","unfixed_commit":"e29ac5165176947b32e4f85b643f7a48a106bc62","fixed_commit":"037f31b16ac958a103e9397d34d4962a1d120e77"}
+{"id":"322","verdict":"its original fix fails today","unfixed_commit":"b500d02d0b8883339b4cdec0de550f4e27688ada","fixed_commit":"2ac0d1a7ff4458525afff6412b2709f0540cd0f2"}
+{"id":"333","verdict":"usable","unfixed_commit":"395405b44892396685bcefc85058c3fa71c231c0","fixed_commit":"0d8c7d509bbe24578f6921fbb39ef3a088472df5"}
+{"id":"55","verdict":"usable","unfixed_commit":"6981033084c8622567fff61d49f56062fefb5d1c","fixed_commit":"0ca86bff3c6e0865015a7905eca88948eb9433ac"}
+{"id":"27","verdict":"its original fix fails today","unfixed_commit":"7a2a58f7896123467e11e5d274e0e4befc4df059","fixed_commit":"052a793a1ce48a3a744bab1c42dee3bd6434b88c"}
+{"id":"228","verdict":"its CI takes too long","unfixed_commit":"6a7f84300ce71ecee684cc50e8fccff1980d260a","fixed_commit":"979e2752dede5f27bbd9586bc9f9c7ef9657ba9b"}
+{"id":"193","verdict":"usable","unfixed_commit":"4316feaa7c9f051885a71f2d57ab8697894b05d7","fixed_commit":"59ef7709bc09c99b81fd8fe3640dee7980f3019a"}
+{"id":"181","verdict":"usable","unfixed_commit":"efbb85bbc627d88422fe3ec8b2cc8d6b88ccbb4a","fixed_commit":"ca1ac49c9e80f4694f25ab94179adc3867b4ae0a"}
+{"id":"178","verdict":"usable","unfixed_commit":"2cd0c47c454a1307c4c7633708d8444234d1235e","fixed_commit":"6864818443c5c00bdf7da5df2b9aa88482630808"}
+{"id":"449","verdict":"usable","unfixed_commit":"4e7455505f5b3a12fda75f11ffcf43bdf01f70d5","fixed_commit":"1afbd57df802ce26cf7c3a31e7d0f4394fe51d74"}
+{"id":"38","verdict":"usable","unfixed_commit":"59719132fecc05593b1344e52d87284d0368a43c","fixed_commit":"497998b711b8dc3d5535fbe85ce88a781a4d33a2"}
+{"id":"467","verdict":"usable","unfixed_commit":"1c1d2ba973df5af636a1a180e8b724247ea27738","fixed_commit":"fdb3ce37de60ee8b60954c9f1384ae7d13cae063"}
+{"id":"491","verdict":"its original fix fails today","unfixed_commit":"0daab826eac16f538c446fab9543c0cc0a33d465","fixed_commit":"c76227f140db0083931e9928424a97d6ec640c6f"}
+{"id":"419","verdict":"usable","unfixed_commit":"dbe67b2f73d54c7d85e871aadfa20cf61da10143","fixed_commit":"f65f5da5733a50eee247df0201cbf4f01305a23f"}
+{"id":"240","verdict":"its CI takes too long","unfixed_commit":"7f0a5a0534efe8bff5346022a10ed1016b8d10ab","fixed_commit":"06d40c4d913277668a6f455fef38177e950d6d45"}
+{"id":"245","verdict":"its original fix fails today","unfixed_commit":"9ea090a9e9d1f313cc9fc98d3e9cffcc0388e320","fixed_commit":"2d282bfb8a519d980a22c31156c1649387fb6ec0"}
+{"id":"200","verdict":"usable","unfixed_commit":"6777623bfcd6a55f524dfec1cb4137c0e3b26a6b","fixed_commit":"f9c46452e8d5f23dbc4e9e28bdbc1f44bc9f1105"}
+{"id":"559","verdict":"usable","unfixed_commit":"a28b96a2a5300d2ccc1417d9facb040aceb26144","fixed_commit":"aee4ef9929f7a18e52f20766b20c5d5223aabb43"}
+{"id":"403","verdict":"usable","unfixed_commit":"f9eea3ca32015aa66ece04f9c3d444e80ce4196e","fixed_commit":"8c96286a66bf0e6699715a9eebe175a805309460"}
+{"id":"82","verdict":"usable","unfixed_commit":"040980fff49bde133e9f547a1639f6bcf794b434","fixed_commit":"37e5779a411b5dc2d26c8bb06330b752cb199347"}
+{"id":"44","verdict":"usable","unfixed_commit":"effde1915d3a688cf80a232d1f421d188b2bfc18","fixed_commit":"3e36dd2fc49f6ff65b8aac73fd15f22b5510546b"}
+{"id":"157","verdict":"usable","unfixed_commit":"2bf15e7015a4ff210ee14615f0fd1f3d93ca40a8","fixed_commit":"8133b475b924c5a8f0f86242ac278ce547aaebd4"}
+{"id":"303","verdict":"usable","unfixed_commit":"8a1f5414a0068bee963e2b19b087824f2ff64aa7","fixed_commit":"6c5f46460980f42d3df92671544b2d228f6a968f"}
+{"id":"260","verdict":"usable","unfixed_commit":"d7bc8c2bfb3cf2fe40ade98e301626df1161ad9b","fixed_commit":"09330047a23b1d1522cdf887eb3a773ef2b0e75b"}
+{"id":"498","verdict":"usable","unfixed_commit":"6c703b7788a585830a1b058b82f725cd5fcc3e97","fixed_commit":"a9753d9d1e4102e16d83bcf84ec5b7dc2d1b68b5"}
+{"id":"214","verdict":"usable","unfixed_commit":"33daad0e48c72f0615904e8e7fce3851d00a1aff","fixed_commit":"0bf15a0a5a176f9f9f05f8f4c1b500e0aad83de2"}
+{"id":"309","verdict":"usable","unfixed_commit":"feb31176c8d9abfc5cbcd1624737ed9385a1587b","fixed_commit":"010baa5bf3c13319bb680dddd02c5bf15c05e97f"}
+{"id":"262","verdict":"its original fix fails today","unfixed_commit":"408d1be8eea026afc17114f1fe552016357e1321","fixed_commit":"36eb2ff6ef09a394dbc475f3772b392b3137276c"}
+{"id":"68","verdict":"usable","unfixed_commit":"42e1b849beb7957381e096c11fe7ea075b10b223","fixed_commit":"c70c43debfe3db07cd93968ba444dfa5aec43132"}
+{"id":"305","verdict":"its original fix fails today","unfixed_commit":"4d0ad8438cb7bce66034fbd0f710c9cb50d4d6ad","fixed_commit":"a47a0bba212460bdfc63be2ccf86684c2deeaff1"}
+{"id":"400","verdict":"the workflow or its failed jobs can't be read","unfixed_commit":"cd0b0d91e163ff2ef83a764ebce76628d0f4cfa0","fixed_commit":"c136e173edd21a4285519c6022b003ca5d6a3508"}
+{"id":"304","verdict":"usable","unfixed_commit":"c90ab187ffcbd2cd1c655b65a1f02e313ad5f6da","fixed_commit":"27ef832a8fb2125340193f9b0eae64de33b3e9fc"}
+{"id":"371","verdict":"usable","unfixed_commit":"f59ee644e2d792774073a0256c260cb371457cb4","fixed_commit":"d990dca0807b6ef0249ca6232745d1136e20fafc"}
+{"id":"70","verdict":"its original fix fails today","unfixed_commit":"dd994ee8eeb49cb83e5c17a50e40c095b495a986","fixed_commit":"42965beb1abe836d49ac5091cec4073d1a2880b8"}
+{"id":"115","verdict":"its original fix fails today","unfixed_commit":"e01bde6f1abe8a6cc1cfc143ff1d4f5084a2bc49","fixed_commit":"35b43f6d51d7a20d5467fca1e1e5223e4190fd79"}
+{"id":"402","verdict":"its original fix fails today","unfixed_commit":"2f27139b7f1c1f6275085977c42af02bfe3e92dc","fixed_commit":"31d240076676c9506fb6855ad63eeff95a02a23f"}
+{"id":"537","verdict":"its original fix fails today","unfixed_commit":"c080bab2ad455152775710d7c30d29915193b250","fixed_commit":"206625c2b28cd96bc5d937c625529a0ef71e755e"}
+{"id":"343","verdict":"usable","unfixed_commit":"f4dede0ae8feb5a01854cf9d0d9013fbae2dd347","fixed_commit":"51fe0877995660d50d2ee7a4d7393f0a4fc562d1"}
+{"id":"564","verdict":"usable","unfixed_commit":"5565f1126d103451c371216bafb0571cdd81c3e3","fixed_commit":"dd166cbb72e68c68b9f7a1f812bdb08509781625"}
+{"id":"161","verdict":"usable","unfixed_commit":"7cb26696bf5b6498526d0f6e9d5641d6e26543d7","fixed_commit":"fbedf6b41b67b3372e54693eab226e079c707d37"}
+{"id":"328","verdict":"usable","unfixed_commit":"d9bf615e342b77a771462d21ac359148fc90f382","fixed_commit":"5d1430cec96ee3e3d54c435609caf3c0d4be7a93"}
+{"id":"80","verdict":"usable","unfixed_commit":"4b01509fd3c4ae36e1c543bcc59d03d3849a3d8c","fixed_commit":"cface279fb17ae2664be6da6316a6971fccac2f9"}
+{"id":"183","verdict":"usable","unfixed_commit":"bf2f7c1346612dd86e33896239a68926aa61fcf7","fixed_commit":"c1bf5910fcb3ddd8de0804642f7ed53775568bb3"}
+{"id":"390","verdict":"usable","unfixed_commit":"002f961cfb97ecc04061c30e537c62f6fe0811f3","fixed_commit":"a0ffd955ef36674d1520281935525311430408fe"}
+{"id":"253","verdict":"usable","unfixed_commit":"59c9cbe453d41bae8ec2a5ad5f1cde2a95ba1c7e","fixed_commit":"b6f37ff03bff4f1f71b085fba0bc7a5bf3dfbf5c"}
+{"id":"437","verdict":"usable","unfixed_commit":"90de9ce9838cb4eda8dcd0a17a7b1a80f3622847","fixed_commit":"1a7fe78b60d1bd9ab42ebf92e79e367cfb031b13"}

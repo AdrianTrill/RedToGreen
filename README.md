@@ -25,6 +25,8 @@ The first test revealed eight bugs in RedToGreen, which I fixed. Then I [publish
 - **On issues, RedToGreen solves more.** An issue rarely says where the problem is, but RedToGreen can search the project and try things out. That isn't proven, though: with only 20 issues, chance alone would lead to a gap this large 12.5% of the time.
 - **The price is time.** RedToGreen takes 5 to 7 minutes for a typical CI failure and 9 for an issue. One prompt takes seconds or a few minutes. Both cost less than 10 cents on average.
 
+These tests used earlier versions. Since then, RedToGreen also suggests untested fixes and has every fix reviewed. A third test with 150 new failures will show what that is worth. [Its plan](results/README.md#a-third-test) was published before the test began.
+
 The rules, all tables and every patch are in [results/](results/README.md). That page also says why I ran the baselines of the first test twice: my first version of one prompt was too weak.
 
 ### Where it fails
@@ -65,12 +67,13 @@ It also solved [an issue about RedToGreen itself](https://github.com/AdrianTrill
 ## How it works
 
 1. **Start.** A workflow run fails, or an issue gets the label `redtogreen`. Runs from forks are ignored.
-2. **Reproduce.** RedToGreen repeats the failed steps in a sandbox, up to ten times. If the same code both passes and fails, the test is flaky.
+2. **Reproduce.** RedToGreen repeats the failed steps in a sandbox, up to ten times. If the same code both passes and fails, the test is flaky. Some failures can't be shown there, for example those of a ready-made GitHub action. Then RedToGreen still suggests a fix, but the pull request says that it is untested.
 3. **Classify.** The model names the kind of failure. Flaky tests and infrastructure problems are reported, not fixed.
 4. **Fix.** An agent reads the project, changes it and runs the failed steps.
 5. **Verify.** Plain code checks the patch, then runs it in fresh sandboxes. If it is rejected, the agent hears why and can try again, up to three patches in total.
-6. **Propose.** It opens a draft pull request with the cause, the fix, and the logs from before and after.
-7. **Wait.** The run pauses until CI has finished there. If CI fails, RedToGreen tries once more, then stops and explains. You decide whether to merge.
+6. **Review.** A second AI call examines the fix in a sandbox of its own, without knowing the agent's explanation. If it has doubts, the agent may improve the fix once. If that fails, the version that passed is used.
+7. **Propose.** It opens a draft pull request with the cause, the fix, the opinion of the reviewer, and the logs from before and after.
+8. **Wait.** The run pauses until CI has finished there. If CI fails, RedToGreen tries once more, then stops and explains. You decide whether to merge.
 
 For an issue, steps 2 and 3 are different. The agent first writes a test that shows the problem, and plain code makes sure that it fails. In the end, the test must pass with the fix and still fail without it.
 
