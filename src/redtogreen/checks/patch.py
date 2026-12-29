@@ -24,10 +24,15 @@ HIDES_FAILURE = re.compile(
     re.IGNORECASE,
 )
 SILENCES_FILE = re.compile(
-    r"#\s*(mypy:\s*(ignore|disable)[-_]error|(ruff|flake8):\s*noqa|pylint:\s*skip-file)",
+    r"#\s*(mypy:\s*(ignore|disable)[-_]error|(ruff|flake8):\s*noqa|pylint:\s*skip-file)"
+    # At the start of a line, these also apply to everything that follows.
+    r"|^#\s*(pylint:\s*disable\s*=|type:\s*ignore)",
     re.IGNORECASE,
 )
 """Switches off a check for a whole file. For a single line, that can be right."""
+CHECK_OPTION = re.compile(r"--check(_only)?\b")
+"""Without it, a formatter repairs the files during CI and passes, whatever is wrong with them."""
+ANY_CHECK = re.compile(r"\bcheck(_only)?\b")
 PRE_COMMIT = ".pre-commit-config.yaml"
 EXCLUDES_FILES = re.compile(r"^\s*(-\s+)?exclude:")
 MAKE_OR_TOX = re.compile(r"(^|/)((GNUm|M|m)akefile|[\w.-]+\.mk|tox\.ini)$")
@@ -97,7 +102,7 @@ def _check_settings(file: PatchedFile) -> list[Rejection]:
         patterns.append((Rule.FAILURE_HIDDEN, LEADING_DASH))
     if file.path == PRE_COMMIT:
         patterns.append((Rule.FAILURE_HIDDEN, EXCLUDES_FILES))
-    return _find_added(file, patterns)
+    return _find_added(file, patterns) + _find_dropped_checks(file)
 
 
 def _find_added(file: PatchedFile, patterns: list[tuple[Rule, re.Pattern[str]]]) -> list[Rejection]:
@@ -107,6 +112,16 @@ def _find_added(file: PatchedFile, patterns: list[tuple[Rule, re.Pattern[str]]])
         for line in hunk
         for rule, pattern in patterns
         if line.is_added and pattern.search(line.value)
+    ]
+
+
+def _find_dropped_checks(file: PatchedFile) -> list[Rejection]:
+    lines = [line for hunk in file for line in hunk]
+    removed = [x for x in lines if x.is_removed and CHECK_OPTION.search(x.value)]
+    added = [x for x in lines if x.is_added and ANY_CHECK.search(x.value)]
+    return [
+        Rejection(rule=Rule.FAILURE_HIDDEN, detail=f"{file.path}: removes {line.value.strip()}")
+        for line in removed[len(added) :]
     ]
 
 

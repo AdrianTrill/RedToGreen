@@ -43,6 +43,7 @@ PROJECT = {
     "tests/test_shop.py": TESTS,
     "tests/data/prices.json": '{"apple": 1}\n',
     "tox.ini": "[testenv]\ncommands = pytest\n",
+    "lint.sh": "black --check_only $(check_dirs)\npoetry lock --check\n",
     ".github/workflows/ci.yml": "jobs: {}\n",
 }
 
@@ -212,10 +213,13 @@ def test_removing_an_assertion_is_rejected(judge: Judge, changes: dict[str, str 
         ("tox.ini", "[testenv]\ncommands =\n    - pytest\n"),
         ("Makefile", "check:\n\t@-pytest\n"),
         ("Makefile", "check:\n\tpre-commit run --all || pre-commit run --all\n"),
+        ("lint.sh", "black $(check_dirs)\npoetry lock --check\n"),
         ("prices.py", "# mypy: ignore-errors\nprice: int = None\n"),
         ("prices.py", '# mypy: disable-error-code="index"\nprice: int = None\n'),
         ("prices.py", "# ruff: noqa: F401\nimport os\n"),
         ("prices.py", "import os\n# pylint: skip-file\n"),
+        ("prices.py", "# pylint: disable=no-name-in-module\nfrom shop import missing\n"),
+        ("prices.py", "# type: ignore\nprice: int = None\n"),
         (".pre-commit-config.yaml", "exclude: ^prices.py$\nrepos: []\n"),
     ],
 )
@@ -230,6 +234,7 @@ def test_hiding_a_failure_is_rejected(judge: Judge, file: str, text: str) -> Non
         ("Makefile", "check:\n\tpytest \\\n\t\t--verbose \\\n\t\t-x\n"),
         (".pre-commit-config.yaml", "repos:\n  - repo: local\n"),
         ("Makefile", "check:\n\tcommand -v ruff || pip install ruff\n\truff check\n"),
+        ("lint.sh", "ruff format --check $(check_dirs)\npoetry check --lock\n"),
     ],
 )
 def test_similar_looking_settings_are_allowed(judge: Judge, file: str, text: str) -> None:
@@ -237,7 +242,14 @@ def test_similar_looking_settings_are_allowed(judge: Judge, file: str, text: str
 
 
 def test_silencing_a_single_line_is_allowed(judge: Judge) -> None:
-    text = "import os  # noqa: F401\nprice: int = None  # type: ignore\n"
+    text = """\
+import os  # noqa: F401
+# pylint: disable-next=invalid-name
+price: int = None  # type: ignore
+if os:
+    # pylint: disable=invalid-name
+    x = 1
+"""
 
     assert judge({**FIX, "prices.py": text}).rejections == []
 
