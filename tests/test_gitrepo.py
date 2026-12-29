@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import tarfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -92,3 +93,16 @@ def test_project_can_start_from_a_changed_tree(origin: Path, tmp_path: Path) -> 
 
     assert repo.read("app.py") == "changed\n"
     assert repo.changed_files("HEAD^{tree}") == []
+
+
+def test_several_runs_can_download_the_same_project_at_once(origin: Path, tmp_path: Path) -> None:
+    path = tmp_path / "cache" / "project.git"
+
+    def download(_: int) -> str:
+        return GitRepo.open(path, str(origin), "main").commit
+
+    with ThreadPoolExecutor(8) as pool:
+        commits = set(pool.map(download, range(8)))
+
+    assert len(commits) == 1
+    assert [found.name for found in path.parent.iterdir()] == ["project.git"]

@@ -7,10 +7,10 @@ the sandbox, so a repository can't use links, hooks or filters to reach the host
 import base64
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self, cast
@@ -93,10 +93,12 @@ class GitRepo:
     def open(cls, path: Path, url: str, commit: str, token: str = "") -> Self:
         """Reuse the repository at this path, or download it if it isn't there."""
         if not path.exists():
-            partial = path.with_name(f"{path.name}.partial")
-            shutil.rmtree(partial, ignore_errors=True)
-            cls.fetch(partial, url, commit, token)
-            partial.rename(path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=path.parent, prefix="download-") as folder:
+                download = cls.fetch(Path(folder) / path.name, url, commit, token)
+                # Another run may have been faster. Then its download is just as good.
+                with suppress(OSError):
+                    download.path.rename(path)
         return cls(path)
 
     @property
