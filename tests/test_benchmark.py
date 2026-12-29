@@ -62,12 +62,12 @@ class TestSelection:
         assert usable_so_far(["1", "2", "3"], checked) == ["1"]
 
     def test_no_case_is_in_two_sets(self) -> None:
-        usable = [str(number) for number in range(200)]
+        usable = [str(number) for number in range(300)]
 
         sets = divide(usable)
 
-        assert [len(cases) for cases in sets.values()] == [15, 50, 44]
-        assert [case for cases in sets.values() for case in cases] == usable[:109]
+        assert [len(cases) for cases in sets.values()] == [15, 50, 44, 150]
+        assert [case for cases in sets.values() for case in cases] == usable[:259]
 
     def test_unreadable_and_special_cases_are_ruled_out(self, demo_repo: Path) -> None:
         case = case_of(demo_repo, "lint", "lint", "ruff check .")

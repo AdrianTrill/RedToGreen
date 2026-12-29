@@ -49,6 +49,7 @@ class Split(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
     SECOND_TEST = "second-test"
+    THIRD_TEST = "third-test"
 
 
 Organization = Annotated[str, typer.Option(help="GitHub organization that holds the forks.")]

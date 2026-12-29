@@ -29,8 +29,8 @@ from redtogreen.gitrepo import GitError
 log = logging.getLogger(__name__)
 
 SEED = 2026
-SIZES = {"development": 15, "test": 50, "second-test": 44}
-"""They are filled one after the other. The second test was added after the first one was done."""
+SIZES = {"development": 15, "test": 50, "second-test": 44, "third-test": 150}
+"""They are filled one after the other. Each further test was added after the one before."""
 AT_ONCE = 12
 STARTS_AT_ONCE = 4
 POLL_SECONDS = 20
