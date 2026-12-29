@@ -110,7 +110,8 @@ class Workbench:
     def run_command(self, command: str) -> str:
         """Run a shell command in the project folder. Only PyPI can be reached from here.
 
-        Changes to existing files count as part of the fix, for example those of a formatter.
+        Changes to existing files count as part of the fix, for example those of a formatter. New
+        files only count if you make them with create_file.
         """
         reason = self._refuse(command) if self._refuse else ""
         if reason:
