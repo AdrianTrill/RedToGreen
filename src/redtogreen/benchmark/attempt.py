@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from redtogreen.benchmark.ci_cases import Case
+from redtogreen.benchmark.dated_index import with_index_ready
 from redtogreen.benchmark.forks import CiPausedError
 from redtogreen.benchmark.judge import Conclusion
 from redtogreen.checks.models import Rejection
@@ -113,4 +114,5 @@ def prepare(case: Case, folder: Path) -> tuple[GitRepo, list[Problem]]:
     """Set up what a system may see: one commit without history, the workflow and the logs."""
     repo = GitRepo.fetch(folder / f"{case.commit}.git", case.url, case.commit)
     repo.start_from(case.starting_point(repo))
-    return repo, find_problems(parse_workflow(case.workflow, repo.find), case.logs)
+    workflow = parse_workflow(with_index_ready(case.workflow), repo.find)
+    return repo, find_problems(workflow, case.logs)

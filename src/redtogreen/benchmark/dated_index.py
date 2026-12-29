@@ -4,6 +4,7 @@ On GitHub, those workflows start a service container that lists only what PyPI h
 A small server inside the sandbox takes its place, for all systems alike.
 """
 
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,6 +17,15 @@ START = """
 for _ in $(seq 100); do curl -s -o /dev/null http://localhost:8629/ && exit; sleep 0.1; done
 exit 1
 """
+ASKS_IF_READY = re.compile(r"steps\.wayback\.outputs\.ready (==|!=) 'true'")
+
+
+def with_index_ready(workflow: str) -> str:
+    """Some workflows start the index with Docker, and only use it if that has worked.
+
+    The sandbox has no Docker, but its own index is always ready.
+    """
+    return ASKS_IF_READY.sub(lambda asked: "true" if asked[1] == "==" else "false", workflow)
 
 
 class SandboxesWithDatedIndex:
