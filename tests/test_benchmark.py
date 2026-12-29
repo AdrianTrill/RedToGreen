@@ -21,6 +21,7 @@ from redtogreen.benchmark.select import (
     usable_so_far,
 )
 from redtogreen.checks.models import Rejection, Rule
+from redtogreen.flow.state import Review
 from tests.helpers import case_of
 
 
@@ -141,6 +142,29 @@ class TestCounting:
         del results[System.ONE_PROMPT]["3"]
         with pytest.raises(ValueError, match="no result yet: one-prompt 3"):
             write_tables(results, {"All cases": ["1", "2", "3"]})
+
+    def test_tables_tell_how_tests_and_reviews_relate_to_the_real_check(self) -> None:
+        good, bad = (
+            Review(concerns=[], can_be_merged=True),
+            Review(concerns=["x"], can_be_merged=False),
+        )
+        tries = [
+            Try(patch="x", passes_sandbox=True, conclusion=Conclusion.PASSED, review=good),
+            Try(patch="x", passes_sandbox=False, conclusion=Conclusion.PASSED, review=good),
+            Try(patch="x", passes_sandbox=False, review=bad),
+            Try(patch="x", passes_sandbox=True),
+        ]
+        attempts = {
+            str(n): self._attempt(System.REDTOGREEN, str(n), t) for n, t in enumerate(tries)
+        }
+
+        tables = write_tables({System.REDTOGREEN: attempts}, {"All cases": list(attempts)})
+
+        assert "| Tested in the sandbox | 1 of 2 (50%) |" in tables
+        assert "| Untested | 1 of 2 (50%) |" in tables
+        assert "| The reviewer would merge it | 2 of 2 (100%) |" in tables
+        assert "| The reviewer has doubts | 0 of 1 (0%) |" in tables
+        assert "| The reviewer has no opinion | 0 of 1 (0%) |" in tables
 
     def test_crash_counts_as_not_fixed_after_three_tries(self, tmp_path: Path) -> None:
         file = tmp_path / "1.json"

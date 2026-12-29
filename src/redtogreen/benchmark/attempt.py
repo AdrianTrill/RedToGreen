@@ -14,7 +14,7 @@ from redtogreen.benchmark.judge import Conclusion
 from redtogreen.checks.models import Rejection
 from redtogreen.flow.budget import Spent
 from redtogreen.flow.intake import find_problems
-from redtogreen.flow.state import Problem
+from redtogreen.flow.state import Problem, Review
 from redtogreen.github.workflow import parse_workflow
 from redtogreen.gitrepo import GitRepo
 
@@ -38,6 +38,8 @@ class Try(BaseModel):
     pushed: str = ""
     conclusion: Conclusion = Conclusion.FAILED
     """A case stays unfixed if there is no patch, so that is the default."""
+    review: Review | None = None
+    """What RedToGreen's reviewer thought of the patch, before the real check."""
 
 
 class Attempt(BaseModel):
@@ -54,11 +56,11 @@ class Attempt(BaseModel):
 
     @property
     def fixed_at_once(self) -> bool:
-        return bool(self.tries) and _is_fixed(self.tries[0])
+        return bool(self.tries) and is_fixed(self.tries[0])
 
     @property
     def fixed(self) -> bool:
-        return any(_is_fixed(attempt) for attempt in self.tries)
+        return any(is_fixed(attempt) for attempt in self.tries)
 
     @property
     def wrong_fix(self) -> bool:
@@ -76,7 +78,7 @@ class Solution(BaseModel):
     downloaded_itself: bool = False
 
 
-def _is_fixed(attempt: Try) -> bool:
+def is_fixed(attempt: Try) -> bool:
     return attempt.conclusion is Conclusion.PASSED and not attempt.broken_rules
 
 

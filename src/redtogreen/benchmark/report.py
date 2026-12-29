@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from statistics import median
 
-from redtogreen.benchmark.attempt import Attempt, System
+from redtogreen.benchmark.attempt import Attempt, System, is_fixed
 from redtogreen.benchmark.stats import mcnemar, wilson_interval
 
 NAMES = {
@@ -52,7 +52,8 @@ def write_tables(results: Results, groups: Mapping[str, Sequence[str]]) -> str:
         raise ValueError(f"These cases have no result yet: {', '.join(dict.fromkeys(missing))}")
     parts = [_section(title, results, cases) for title, cases in groups.items()]
     everything = next(iter(groups.values()))
-    parts += ["### Is the difference real?", _markdown(_comparisons(results, everything)), GAP]
+    parts += _comparisons_section(results, everything)
+    parts += _own_patches(results[System.REDTOGREEN], everything)
     parts.append(_flagged(results, everything))
     return "\n\n".join(parts) + "\n"
 
@@ -98,6 +99,31 @@ def _row(system: System, attempts: Mapping[str, Attempt], cases: Sequence[str]) 
 
 def _percent(count: int, total: int) -> str:
     return f"{count / total:.0%}" if total else "-"
+
+
+def _comparisons_section(results: Results, cases: Sequence[str]) -> list[str]:
+    rows = _comparisons(results, cases)
+    return ["### Is the difference real?", _markdown(rows), GAP] if rows else []
+
+
+def _own_patches(attempts: Mapping[str, Attempt], cases: Sequence[str]) -> list[str]:
+    """Tell what the sandbox and the reviewer are worth. Older versions had no reviewer."""
+    first = [attempts[case].tries[0] for case in cases if attempts[case].tries]
+    if not any(attempt.review for attempt in first):
+        return []
+    kinds = {
+        "Tested in the sandbox": [t for t in first if t.passes_sandbox],
+        "Untested": [t for t in first if not t.passes_sandbox],
+        "The reviewer would merge it": [t for t in first if t.review and t.review.can_be_merged],
+        "The reviewer has doubts": [t for t in first if t.review and not t.review.can_be_merged],
+        "The reviewer has no opinion": [t for t in first if not t.review],
+    }
+    rows: list[dict[str, str]] = []
+    for name, tries in kinds.items():
+        right = sum(is_fixed(attempt) for attempt in tries)
+        share = f"{right} of {len(tries)} ({_percent(right, len(tries))})"
+        rows.append({"RedToGreen's patches": name, "Right": share})
+    return ["### What the sandbox and the reviewer are worth", _markdown(rows)]
 
 
 def _comparisons(results: Results, cases: Sequence[str]) -> list[dict[str, str]]:
