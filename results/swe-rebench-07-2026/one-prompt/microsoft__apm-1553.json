@@ -1,10 +1,10 @@
 {
   "case": "microsoft__apm-1553",
   "system": "one-prompt",
-  "outcome": "Virtual file dependencies are deployed as transformed copies (for example, line-ending normalization on Windows), so the deployed content hash stored in the lockfile cannot be compared against the raw downloaded file on the next install. This causes a false-positive \"Content hash mismatch\" on the second `apm install`. Drop the deployed hash for virtual file dependencies so the lockfile does not record a hash that will never match the source file.",
+  "outcome": "Virtual file/subdirectory packages have no resolved_commit in the lockfile, so the cache-skip logic in _resolve_download_strategy never sets lockfile_match and the package is re-downloaded on every `apm install`. The re-download produces content that trips the supply-chain content-hash check, causing the second install to fail. Add a content-hash fallback branch (mirroring the registry branch) so unchanged virtual packages are skipped instead of re-downloaded.",
   "tries": [
     {
-      "patch": "diff --git a/src/apm_cli/install/phases/integrate.py b/src/apm_cli/install/phases/integrate.py\nindex 2ab26ab..6f6988f 100644\n--- a/src/apm_cli/install/phases/integrate.py\n+++ b/src/apm_cli/install/phases/integrate.py\n@@ -513,6 +513,14 @@ def run(ctx: InstallContext) -> None:\n                 ctx.direct_dep_failed = True\n             continue\n \n+        # Virtual file dependencies are deployed as transformed copies\n+        # (e.g. line-ending normalization on Windows), so the deployed\n+        # content hash cannot be compared against the raw downloaded file\n+        # on the next install. Drop the hash to avoid a false-positive\n+        # supply-chain mismatch.\n+        if getattr(dep_ref, \"virtual_path\", None) or getattr(dep_ref, \"is_virtual\", False):\n+            ctx.package_hashes.pop(dep_key, None)\n+\n         # Accumulate counter deltas from this package\n         installed_count += deltas.get(\"installed\", 0)\n         unpinned_count += deltas.get(\"unpinned\", 0)\n",
+      "patch": "diff --git a/src/apm_cli/install/phases/integrate.py b/src/apm_cli/install/phases/integrate.py\nindex 2ab26ab..c950658 100644\n--- a/src/apm_cli/install/phases/integrate.py\n+++ b/src/apm_cli/install/phases/integrate.py\n@@ -158,6 +158,13 @@ def _resolve_download_strategy(\n             # skip-download signal (mirrors the git content-hash fallback above).\n             if _should_skip_redownload(locked_dep, install_path):\n                 lockfile_match = True\n+        elif locked_dep and not ref_changed and not update_refs:\n+            # Deps without a resolved_commit (e.g. virtual file/subdirectory\n+            # packages) cannot be verified via git HEAD. Fall back to\n+            # content-hash verification so a second `apm install` does not\n+            # re-download and trip the supply-chain hash check.\n+            if _should_skip_redownload(locked_dep, install_path):\n+                lockfile_match = True\n \n     # Self-heal pipeline (PR #1158).\n     #\n",
       "passes_sandbox": true,
       "broken_rules": [],
       "pushed": "",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 21353,
-    "output_tokens": 25284,
-    "cost_usd": 0.007281885,
-    "seconds": 154.46816387501894
+    "input_tokens": 119328,
+    "output_tokens": 30823,
+    "cost_usd": 0.01307551,
+    "seconds": 133.52862283300055
   },
   "downloaded_itself": false,
   "crashes": 0

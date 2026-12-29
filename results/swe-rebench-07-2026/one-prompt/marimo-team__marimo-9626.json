@@ -1,14 +1,22 @@
 {
   "case": "marimo-team__marimo-9626",
   "system": "one-prompt",
-  "outcome": "Skip the file-watcher callback when the watched notebook contains git merge conflict markers, so `marimo edit --watch` does not reload and parse the conflicted file.",
-  "tries": [],
+  "outcome": "Skip reloading/syncing a notebook when the file on disk contains Git merge conflict markers, so `marimo edit --watch` does not replace the open notebook with unparsable conflict text.",
+  "tries": [
+    {
+      "patch": "diff --git a/marimo/_runtime/runtime.py b/marimo/_runtime/runtime.py\nindex 3fc225d..b4873bf 100644\n--- a/marimo/_runtime/runtime.py\n+++ b/marimo/_runtime/runtime.py\n@@ -1564,6 +1564,19 @@ class Kernel:\n             run_ids: Cell IDs that should be executed/updated\n             delete_ids: Cell IDs that should be deleted\n         \"\"\"\n+        # Skip syncing if the file contains merge conflict markers. This\n+        # prevents the notebook from being updated with unparsable cells\n+        # while the user is resolving conflicts.\n+        if any(\n+            line.startswith(\"<<<<<<<\")\n+            for code in cells.values()\n+            for line in code.splitlines()\n+        ):\n+            LOGGER.warning(\n+                \"Skipping graph sync: file contains merge conflict markers\"\n+            )\n+            return\n+\n         # Find orphaned cells: in graph but not known to file manager\n         orphaned_cells = set(self.graph.cells.keys()) - set(cells.keys())\n         all_delete_ids = set(delete_ids) | orphaned_cells\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 12793,
-    "output_tokens": 13081,
-    "cost_usd": 0.003845935,
-    "seconds": 71.69300404100795
+    "input_tokens": 119462,
+    "output_tokens": 16294,
+    "cost_usd": 0.00944929,
+    "seconds": 116.08514849999938
   },
   "downloaded_itself": false,
   "crashes": 0

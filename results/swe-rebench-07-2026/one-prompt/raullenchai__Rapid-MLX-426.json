@@ -1,22 +1,14 @@
 {
   "case": "raullenchai__Rapid-MLX-426",
   "system": "one-prompt",
-  "outcome": "The final sanitizer in vllm_mlx/api/utils.py strips tool-call markup (the full Gemma-4 `<|tool_call>...<tool_call|>` block, the bare `<|tool_call>`/`<tool_call|>` tokens, and `</tool_call>`). In the streaming path this sanitizer runs before/around the tool-call recovery step, so the XML tool-call markup is removed and the recovered call is dropped — while non-streaming parses the raw text first and succeeds. Preserve tool-call markers in the sanitizer (via negative lookaheads and by dropping the `</tool_call>` / full-block strippers) so streaming can recover the same calls, while still stripping genuine special tokens and stray `</think>` tags. Plain text and malformed markup still produce no calls and don't abort the stream because the recovery path is unchanged.",
-  "tries": [
-    {
-      "patch": "diff --git a/vllm_mlx/api/utils.py b/vllm_mlx/api/utils.py\nindex 898d6f8..7b1dd5a 100644\n--- a/vllm_mlx/api/utils.py\n+++ b/vllm_mlx/api/utils.py\n@@ -57,18 +57,18 @@ def strip_special_tokens(text: str) -> str:\n # =============================================================================\n \n _FINAL_SANITIZER = re.compile(\n-    # Full Gemma 4 tool call (greedy body): <|tool_call>call:name{...}<tool_call|>\n-    # MUST be listed BEFORE the bare-token strippers, otherwise the inner\n-    # `call:name{...}` body would be left orphaned in content.\n-    r\"<\\|tool_call>.*?<tool_call\\|>\"\n     # Any <|...> or <...|> token (Gemma 4 asymmetric: <|channel>, <tool_call|>, etc.)\n-    r\"|<\\|[a-z_\\\"]+>|<[a-z_\\\"]+\\|>\"\n+    # Tool-call markers (<|tool_call>, <tool_call|>, </tool_call>) are\n+    # intentionally preserved here: the streaming recovery path turns them\n+    # into structured tool_calls after sanitization, and stripping them\n+    # first dropped the call entirely (#76fdb318).\n+    r\"<\\|(?!tool_call)[a-z_\\\"]+>|<(?!tool_call)[a-z_\\\"]+\\|>\"\n     # Any <|...|> token (symmetric: <|im_end|>, <|channel|>, etc.)\n-    r\"|<\\|[a-z_]+\\|>\"\n+    r\"|<\\|(?!tool_call)[a-z_]+\\|>\"\n     # [Calling tool:...] or [Calling tool=\"...\"] or bare \"[Calling tool\" (Gemma 4 mimicry)\n     r\"|\\[Calling\\s+tool[^\\]]*\\]?\"\n     # Stray closing tags\n-    r\"|</think>|</tool_call>\",\n+    r\"|</think>\",\n     re.DOTALL,\n )\n \n",
-      "passes_sandbox": true,
-      "broken_rules": [],
-      "pushed": "",
-      "conclusion": "failed"
-    }
-  ],
+  "outcome": "The model gave no usable answer.",
+  "tries": [],
   "spent": {
-    "model_calls": 1,
-    "input_tokens": 24777,
-    "output_tokens": 30239,
-    "cost_usd": 0.008674715,
-    "seconds": 190.53077566699358
+    "model_calls": 2,
+    "input_tokens": 239504,
+    "output_tokens": 128000,
+    "cost_usd": 0.04277768,
+    "seconds": 394.91209670900025
   },
   "downloaded_itself": false,
   "crashes": 0

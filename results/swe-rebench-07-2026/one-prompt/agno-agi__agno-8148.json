@@ -1,14 +1,22 @@
 {
   "case": "agno-agi__agno-8148",
   "system": "one-prompt",
-  "outcome": "When a team continues a paused run and routes requirements to member agents/teams, the member's `acontinue_run` was invoked without the team's `run_context`. As a result, the member built a fresh run context that lacked the team's `session_state` and `dependencies`, so tools reading `run_context.session_state[\"user_token\"]` (or `dependencies`) saw `None`. Forwarding the team's `run_context` to the member continuation restores those values.",
-  "tries": [],
+  "outcome": "The workflow's `continue_run` and `acontinue_run` rebuild the `RunContext` without `dependencies`/`metadata` (and without `workflow_id`/`workflow_name`), unlike `run()` which resolves them via `_resolve_run_params`. As a result, when a paused run is continued, downstream executors (agents/teams) receive a `RunContext` with `dependencies=None`, so values like `dependencies[\"user_token\"]` are lost. Fix both sync and async continue paths to resolve and pass dependencies/metadata (and workflow identity) into the `RunContext`, mirroring `run()`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/workflow.py b/libs/agno/agno/workflow/workflow.py\nindex e05cdd3..4bb258f 100644\n--- a/libs/agno/agno/workflow/workflow.py\n+++ b/libs/agno/agno/workflow/workflow.py\n@@ -5311,12 +5311,22 @@ class Workflow:\n         run_response.status = RunStatus.running\n         run_response.error_requirements = None\n \n+        # Resolve run-level params so dependencies/metadata are preserved across continue_run\n+        resolved = self._resolve_run_params(\n+            dependencies=kwargs.get(\"dependencies\"),\n+            metadata=kwargs.get(\"metadata\"),\n+        )\n+\n         # Create run context\n         run_context = RunContext(\n             run_id=run_response.run_id or str(uuid4()),\n             session_id=session_id,\n             user_id=run_response.user_id,\n             session_state=session.session_data.get(\"session_state\", {}) if session.session_data else {},\n+            workflow_id=self.id,\n+            workflow_name=self.name,\n+            dependencies=resolved[\"dependencies\"],\n+            metadata=resolved[\"metadata\"],\n         )\n \n         # Create execution input from the original input\n@@ -7202,12 +7212,22 @@ class Workflow:\n         run_response.status = RunStatus.running\n         run_response.error_requirements = None\n \n+        # Resolve run-level params so dependencies/metadata are preserved across acontinue_run\n+        resolved = self._resolve_run_params(\n+            dependencies=kwargs.get(\"dependencies\"),\n+            metadata=kwargs.get(\"metadata\"),\n+        )\n+\n         # Create run context\n         run_context = RunContext(\n             run_id=run_response.run_id or str(uuid4()),\n             session_id=session_id,\n             user_id=run_response.user_id,\n             session_state=session.session_data.get(\"session_state\", {}) if session.session_data else {},\n+            workflow_id=self.id,\n+            workflow_name=self.name,\n+            dependencies=resolved[\"dependencies\"],\n+            metadata=resolved[\"metadata\"],\n         )\n \n         # Create execution input from the original input\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 14508,
-    "output_tokens": 12834,
-    "cost_usd": 0.0038613600000000003,
-    "seconds": 105.80418416700559
+    "input_tokens": 101896,
+    "output_tokens": 17727,
+    "cost_usd": 0.00901707,
+    "seconds": 126.088582417
   },
   "downloaded_itself": false,
   "crashes": 0

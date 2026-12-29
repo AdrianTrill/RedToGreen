@@ -1,22 +1,22 @@
 {
   "case": "nesquena__hermes-webui-3069",
   "system": "one-prompt",
-  "outcome": "Cron/background sessions are currently hidden unconditionally by the CLI-session visibility predicate. Allow non-empty cron/background rows that have a project assignment to pass the predicate; the existing project filter will then show them only when the matching project is selected and keep them hidden in default/unassigned/empty/unrelated views.",
+  "outcome": "Cron/background sessions were unconditionally hidden from the sidebar by `_hide_from_default_sidebar`, so even when assigned to a project they never reached the client and could not appear under that project. Change the helper to keep non-empty cron/background sessions that have a `project_id` (the client filters by project), while still hiding unassigned or empty ones. Both the index and full-scan retrieval paths call this helper, so behavior stays consistent.",
   "tries": [
     {
-      "patch": "diff --git a/api/agent_sessions.py b/api/agent_sessions.py\nindex 61e6e2e..1975899 100644\n--- a/api/agent_sessions.py\n+++ b/api/agent_sessions.py\n@@ -646,6 +646,41 @@ def read_session_lineage_report(db_path: Path, session_id: str | None, max_hops:\n     }\n \n \n+_original_is_cli_session_row_visible = is_cli_session_row_visible\n+\n+\n+def _row_has_messages_for_visibility(row: dict) -> bool:\n+    for key in (\n+        'message_count',\n+        'actual_message_count',\n+        'user_message_count',\n+        'actual_user_message_count',\n+    ):\n+        try:\n+            if int(row.get(key) or 0) > 0:\n+                return True\n+        except (TypeError, ValueError):\n+            pass\n+    messages = row.get('messages')\n+    return bool(messages)\n+\n+\n+def is_cli_session_row_visible(row: dict) -> bool:\n+    \"\"\"Return True if a CLI session row should be visible in the sidebar.\n+\n+    Cron/background sessions are normally hidden, but a non-empty cron or\n+    background session that has been assigned to a project must be visible\n+    so it can appear under that project.  The project filter is responsible\n+    for only showing it when the matching project is selected.\n+    \"\"\"\n+    if _original_is_cli_session_row_visible(row):\n+        return True\n+    source = _safe_lower(row.get('source'))\n+    if source in ('cron', 'background'):\n+        return bool(row.get('project_id') and _row_has_messages_for_visibility(row))\n+    return False\n+\n+\n def read_session_lineage_metadata(db_path: Path, session_ids: list[str] | set[str]) -> dict[str, dict]:\n     \"\"\"Return compression-lineage metadata for known WebUI sidebar sessions.\n \n",
+      "patch": "diff --git a/api/models.py b/api/models.py\nindex 4ae8d96..02fc826 100644\n--- a/api/models.py\n+++ b/api/models.py\n@@ -2185,6 +2185,11 @@ def _hide_from_default_sidebar(session: dict) -> bool:\n     sid = str(session.get('session_id') or '')\n     source = session.get('source_tag') or session.get('source')\n     if source == 'cron' or sid.startswith('cron_'):\n+        # Cron/background sessions assigned to a project are surfaced under\n+        # that project (the client filters by project_id). They stay hidden\n+        # in the default/unassigned views and when empty.\n+        if session.get('project_id') and _sidebar_message_count(session) > 0:\n+            return False\n         return True\n     if bool(session.get('pre_compression_snapshot')):\n         return not bool(session.get('_show_pre_compression_snapshot'))\n",
       "passes_sandbox": true,
       "broken_rules": [],
       "pushed": "",
-      "conclusion": "failed"
+      "conclusion": "passed"
     }
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 24787,
-    "output_tokens": 20934,
-    "cost_usd": 0.006348915,
-    "seconds": 150.6857332919899
+    "input_tokens": 119891,
+    "output_tokens": 10930,
+    "cost_usd": 0.008127595,
+    "seconds": 45.77458766700056
   },
   "downloaded_itself": false,
   "crashes": 0
