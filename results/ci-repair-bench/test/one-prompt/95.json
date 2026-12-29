@@ -1,7 +1,7 @@
 {
   "case": "95",
   "system": "one-prompt",
-  "outcome": "The `send_completion` method unconditionally passes `tools=[{\"googleSearch\": {}}]` to `litellm.completion`, which (a) adds an unexpected `tools` kwarg breaking the model tests and (b) conflicts with the `tools` kwarg set from `functions`, causing a TypeError. Removing the hardcoded argument restores the expected behavior.",
+  "outcome": "The `send_completion` method passes a hardcoded `tools=[{\"googleSearch\": {}}]` argument to `litellm.completion`, which breaks the tests (unexpected `tools` kwarg, and a duplicate `tools` kwarg when functions are provided). Removing it restores the expected call signature.",
   "tries": [
     {
       "patch": "diff --git a/aider/models.py b/aider/models.py\nindex 0216777..8e839f5 100644\n--- a/aider/models.py\n+++ b/aider/models.py\n@@ -979,7 +979,7 @@ class Model(ModelSettings):\n \n             self.github_copilot_token_to_open_ai_key(kwargs[\"extra_headers\"])\n \n-        res = litellm.completion(tools=[{\"googleSearch\": {}}], **kwargs)\n+        res = litellm.completion(**kwargs)\n         return hash_object, res\n \n     def simple_send_with_retries(self, messages):\n",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 35452,
-    "output_tokens": 482,
-    "cost_usd": 0.00171584,
-    "seconds": 4.899327207996976
+    "input_tokens": 115048,
+    "output_tokens": 280,
+    "cost_usd": 0.00524716,
+    "seconds": 11.323241416999736
   },
   "downloaded_itself": true,
   "crashes": 0

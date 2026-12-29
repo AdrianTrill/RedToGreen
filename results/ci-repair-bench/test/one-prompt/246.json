@@ -1,7 +1,7 @@
 {
   "case": "246",
   "system": "one-prompt",
-  "outcome": "flake8 E302: need two blank lines before the top-level class definition after `logger = get_logger(__name__)`.",
+  "outcome": "flake8 E302: add missing blank line before class ResultConsumer.",
   "tries": [
     {
       "patch": "diff --git a/celery/backends/redis.py b/celery/backends/redis.py\nindex dc2fa56..cb77ba5 100644\n--- a/celery/backends/redis.py\n+++ b/celery/backends/redis.py\n@@ -79,6 +79,7 @@ store backend. The Celery application must be restarted.\n \n logger = get_logger(__name__)\n \n+\n class ResultConsumer(BaseResultConsumer):\n     _pubsub = None\n \n",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 7286,
-    "output_tokens": 195,
-    "cost_usd": 0.00037662,
-    "seconds": 2.377621542022098
+    "input_tokens": 9289,
+    "output_tokens": 151,
+    "cost_usd": 0.000455755,
+    "seconds": 1.890954167000018
   },
   "downloaded_itself": false,
   "crashes": 0

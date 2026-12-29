@@ -1,14 +1,22 @@
 {
   "case": "420",
   "system": "formatters",
-  "outcome": "changed nothing",
-  "tries": [],
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/camel/configs/vllm_config.py b/camel/configs/vllm_config.py\nindex 8c24f14..1bb5579 100644\n--- a/camel/configs/vllm_config.py\n+++ b/camel/configs/vllm_config.py\n@@ -108,4 +108,5 @@ class VLLMConfig(BaseConfig):\n     top_logprobs: Optional[int] = None\n     extra_body: Optional[dict] = None\n \n+\n VLLM_API_PARAMS = {param for param in VLLMConfig.model_fields.keys()}\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "3e5402a1382692137e02f2726015e370244c8210",
+      "conclusion": "failed"
+    }
+  ],
   "spent": {
     "model_calls": 0,
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_usd": 0.0,
-    "seconds": 8.323689207987627
+    "seconds": 23.463331415999164
   },
   "downloaded_itself": false,
   "crashes": 0

@@ -1,22 +1,14 @@
 {
   "case": "337",
   "system": "one-prompt",
-  "outcome": "Fix the spelling errors reported by typos in the affected source files.",
-  "tries": [
-    {
-      "patch": "diff --git a/ui/src/views/system-resource-management/KnowledgeResourceIndex.vue b/ui/src/views/system-resource-management/KnowledgeResourceIndex.vue\nindex 943b1cd..94cab21 100644\n--- a/ui/src/views/system-resource-management/KnowledgeResourceIndex.vue\n+++ b/ui/src/views/system-resource-management/KnowledgeResourceIndex.vue\n@@ -306,7 +306,7 @@ const ManagePermission = () => {\n     permissionPrecise.value.hit_test()\n   )\n }\n-// sync generete edit export delete\n+// sync generate edit export delete\n const MoreFilledPermission = () => {\n   return (\n     permissionPrecise.value.sync() ||\ndiff --git a/ui/src/views/system-resource-management/ModelResourceIndex.vue b/ui/src/views/system-resource-management/ModelResourceIndex.vue\nindex 10d0483..ce9f189 100644\n--- a/ui/src/views/system-resource-management/ModelResourceIndex.vue\n+++ b/ui/src/views/system-resource-management/ModelResourceIndex.vue\n@@ -296,7 +296,7 @@ const paginationConfig = reactive({\n   total: 0,\n })\n \n-// sync generete edit export delete\n+// sync generate edit export delete\n const MoreFilledPermission = () => {\n   return permissionPrecise.value.delete() || permissionPrecise.value.modify()\n }\ndiff --git a/ui/src/workflow/common/edge.ts b/ui/src/workflow/common/edge.ts\nindex 4c1a964..590384f 100644\n--- a/ui/src/workflow/common/edge.ts\n+++ b/ui/src/workflow/common/edge.ts\n@@ -230,7 +230,7 @@ class CustomEdgeModel2 extends BezierEdgeModel {\n   }\n   setAttributes(): void {\n     super.setAttributes()\n-    this.isHitable = true\n+    this.isHittable = true\n     this.zIndex = 0\n   }\n }\ndiff --git a/ui/src/workflow/common/loopEdge.ts b/ui/src/workflow/common/loopEdge.ts\nindex 8f53c8d..bb99812 100644\n--- a/ui/src/workflow/common/loopEdge.ts\n+++ b/ui/src/workflow/common/loopEdge.ts\n@@ -61,7 +61,7 @@ class CustomEdgeModel2 extends BezierEdgeModel {\n   }\n   setAttributes(): void {\n     super.setAttributes()\n-    this.isHitable = true\n+    this.isHittable = true\n     this.zIndex = 0\n   }\n }\n",
-      "passes_sandbox": false,
-      "broken_rules": [],
-      "pushed": "eb614bc0c224762d0db0fe125157bef7adc5ea30",
-      "conclusion": "failed"
-    }
-  ],
+  "outcome": "The model gave no usable answer.",
+  "tries": [],
   "spent": {
-    "model_calls": 1,
-    "input_tokens": 3203,
-    "output_tokens": 2715,
-    "cost_usd": 0.000822885,
-    "seconds": 21.08023962500738
+    "model_calls": 2,
+    "input_tokens": 6484,
+    "output_tokens": 128000,
+    "cost_usd": 0.03229178,
+    "seconds": 386.27320558300016
   },
   "downloaded_itself": false,
   "crashes": 0

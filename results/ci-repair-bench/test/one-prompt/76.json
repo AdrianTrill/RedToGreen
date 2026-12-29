@@ -5,10 +5,10 @@
   "tries": [],
   "spent": {
     "model_calls": 2,
-    "input_tokens": 10022,
+    "input_tokens": 147782,
     "output_tokens": 128000,
-    "cost_usd": 0.03245099,
-    "seconds": 690.2590772919939
+    "cost_usd": 0.03865019,
+    "seconds": 302.82732616700014
   },
   "downloaded_itself": false,
   "crashes": 0

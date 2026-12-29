@@ -1,15 +1,23 @@
 {
   "case": "172",
   "system": "one-prompt",
-  "outcome": "The failing test expects non-string content passed to add_memory to be coerced to a string before being sent to the Mem0 client. Update the toolkit to cast content to str when building the message.",
-  "tries": [],
+  "outcome": "The failing test `test_add_memory_invalid_message_type` expects that when `content` is not a string (e.g. an int like 123), it is converted to its string form before being passed to the Mem0 client. The source currently passes the raw value through, so the client receives `123` instead of `\"123\"`. I update the message construction to serialize non-string content (dicts via json.dumps, other types via json.dumps which yields the string form), while leaving strings untouched.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/mem0.py b/libs/agno/agno/tools/mem0.py\nindex e4d3bb2..bd526ee 100644\n--- a/libs/agno/agno/tools/mem0.py\n+++ b/libs/agno/agno/tools/mem0.py\n@@ -90,7 +90,7 @@ class Mem0Tools(Toolkit):\n             if isinstance(content, dict):\n                 log_debug(\"Wrapping dict message into content string\")\n                 content = json.dumps(content)\n-            messages_list = [{\"role\": \"user\", \"content\": content}]\n+            messages_list = [{\"role\": \"user\", \"content\": content if isinstance(content, str) else json.dumps(content)}]\n \n             result = self.client.add(\n                 messages_list,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "0cf8779b1c64f8d148adbeb1721eb1501cd7669a",
+      "conclusion": "passed"
+    }
+  ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 42707,
-    "output_tokens": 878,
-    "cost_usd": 0.0021413149999999995,
-    "seconds": 10.071550166991074
+    "input_tokens": 134018,
+    "output_tokens": 9779,
+    "cost_usd": 0.00847556,
+    "seconds": 42.00226916700012
   },
-  "downloaded_itself": false,
+  "downloaded_itself": true,
   "crashes": 0
 }

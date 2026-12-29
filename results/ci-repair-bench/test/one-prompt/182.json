@@ -1,22 +1,22 @@
 {
   "case": "182",
   "system": "one-prompt",
-  "outcome": "The DaytonaTools class is missing the `run_python_code` method expected by the unit tests. Add it to execute Python code through the sandbox process and return the result, with error handling.",
+  "outcome": "The failing tests call `DaytonaTools.run_python_code`, which does not exist on the class. Add the missing method (mirroring the existing sandbox/working-directory helpers) so both `test_run_python_code` and `test_error_handling` pass.",
   "tries": [
     {
-      "patch": "diff --git a/libs/agno/agno/tools/daytona.py b/libs/agno/agno/tools/daytona.py\nindex d2114c4..1231798 100644\n--- a/libs/agno/agno/tools/daytona.py\n+++ b/libs/agno/agno/tools/daytona.py\n@@ -54,6 +54,14 @@ DEFAULT_INSTRUCTIONS = dedent(\n \n \n class DaytonaTools(Toolkit):\n+    def run_python_code(self, agent, code: str) -> str:\n+        \"\"\"Run Python code in the Daytona sandbox.\"\"\"\n+        try:\n+            execution = self.sandbox.process.exec(f'python -c \"{code}\"')\n+            return execution.result\n+        except Exception as e:\n+            return f\"Error running Python code: {e}\"\n+\n     def __init__(\n         self,\n         api_key: Optional[str] = None,\n",
+      "patch": "diff --git a/libs/agno/agno/tools/daytona.py b/libs/agno/agno/tools/daytona.py\nindex d2114c4..f4acf38 100644\n--- a/libs/agno/agno/tools/daytona.py\n+++ b/libs/agno/agno/tools/daytona.py\n@@ -54,6 +54,18 @@ DEFAULT_INSTRUCTIONS = dedent(\n \n \n class DaytonaTools(Toolkit):\n+    def run_python_code(self, agent, code: str) -> str:\n+        \"\"\"Run Python code in the sandbox and return the output.\"\"\"\n+        try:\n+            sandbox = self._get_or_create_sandbox(agent)\n+            working_dir = self._get_working_directory(agent)\n+            import shlex\n+\n+            command = f\"cd {working_dir} && python3 -c {shlex.quote(code)}\"\n+            execution = sandbox.process.exec(command)\n+            return execution.result\n+        except Exception as e:\n+            return f\"Error running Python code: {e}\"\n     def __init__(\n         self,\n         api_key: Optional[str] = None,\n",
       "passes_sandbox": false,
       "broken_rules": [],
-      "pushed": "d8ed5296e1ed70a4c157a0d5f042730cd3f1d6dd",
-      "conclusion": "failed"
+      "pushed": "ea1949ab39a59d17d191a494ca69f218517a41a4",
+      "conclusion": "passed"
     }
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 42877,
-    "output_tokens": 4204,
-    "cost_usd": 0.0029804650000000003,
-    "seconds": 29.81580125002074
+    "input_tokens": 128292,
+    "output_tokens": 9119,
+    "cost_usd": 0.00805289,
+    "seconds": 52.71426920899921
   },
   "downloaded_itself": true,
   "crashes": 0

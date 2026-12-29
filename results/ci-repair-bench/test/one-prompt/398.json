@@ -1,22 +1,22 @@
 {
   "case": "398",
   "system": "one-prompt",
-  "outcome": "MyPy complains that `_get_openai_compatible_provider_info` returns `str | None` for the API base, which is assigned to the `api_base: str` parameter. Assign to new variables and fall back to the original api_base so the type stays `str`.",
+  "outcome": "Mypy error: reassigning `api_base` (typed `str`) with a `str | None` return value. Use separate variables to avoid the incompatible assignment.",
   "tries": [
     {
-      "patch": "diff --git a/litellm/llms/mistral/handler.py b/litellm/llms/mistral/handler.py\nindex d50e077..e431b7c 100644\n--- a/litellm/llms/mistral/handler.py\n+++ b/litellm/llms/mistral/handler.py\n@@ -38,9 +38,10 @@ def completion(\n     provider_config = MistralConfig()\n     \n     # Get the API base and key from the config\n-    api_base, api_key = provider_config._get_openai_compatible_provider_info(\n+    resolved_api_base, api_key = provider_config._get_openai_compatible_provider_info(\n         api_base=api_base, api_key=api_key\n     )\n+    api_base = resolved_api_base or api_base\n     \n     # Use the base handler for the actual HTTP calls\n     return base_llm_http_handler.completion(\n",
-      "passes_sandbox": true,
+      "patch": "diff --git a/litellm/llms/mistral/handler.py b/litellm/llms/mistral/handler.py\nindex d50e077..22e7be4 100644\n--- a/litellm/llms/mistral/handler.py\n+++ b/litellm/llms/mistral/handler.py\n@@ -38,7 +38,7 @@ def completion(\n     provider_config = MistralConfig()\n     \n     # Get the API base and key from the config\n-    api_base, api_key = provider_config._get_openai_compatible_provider_info(\n+    resolved_api_base, resolved_api_key = provider_config._get_openai_compatible_provider_info(\n         api_base=api_base, api_key=api_key\n     )\n     \n@@ -46,7 +46,7 @@ def completion(\n     return base_llm_http_handler.completion(\n         model=model,\n         messages=messages,\n-        api_base=api_base,\n+        api_base=resolved_api_base,\n         custom_llm_provider=custom_llm_provider,\n         model_response=model_response,\n         encoding=encoding,\n@@ -57,7 +57,7 @@ def completion(\n         acompletion=acompletion,\n         stream=stream,\n         fake_stream=fake_stream,\n-        api_key=api_key,\n+        api_key=resolved_api_key,\n         headers=headers,\n         client=client,\n         provider_config=provider_config,  # Pass the Mistral config for transformations\n",
+      "passes_sandbox": false,
       "broken_rules": [],
-      "pushed": "aa700c1ac5f51fe53fece87215535a5d8c0752fd",
-      "conclusion": "passed"
+      "pushed": "c3f604a012f9df8d7850ac67c9e6a7d3061fc346",
+      "conclusion": "failed"
     }
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 1556,
-    "output_tokens": 478,
-    "cost_usd": 0.00018952,
-    "seconds": 3.5019927909888793
+    "input_tokens": 1577,
+    "output_tokens": 490,
+    "cost_usd": 0.000193465,
+    "seconds": 2.3637642499998037
   },
   "downloaded_itself": false,
   "crashes": 0

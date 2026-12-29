@@ -1,22 +1,22 @@
 {
   "case": "386",
   "system": "one-prompt",
-  "outcome": "The AnthropicStreamWrapper accesses `pending_new_content_block` (and potentially `current_content_block_start`) before they are initialized, causing an AttributeError that is converted into StopAsyncIteration. Use safe attribute access with sensible defaults so streaming works even when these optional state fields were never set.",
+  "outcome": "The sync `__next__` references `self.pending_new_content_block`, but the class never declares/initializes that attribute, causing AttributeError. Add it as a class-level default alongside the other state flags.",
   "tries": [
     {
-      "patch": "diff --git a/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py b/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\nindex 467b14c..88246d6 100644\n--- a/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\n+++ b/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\n@@ -74,7 +74,7 @@ class AnthropicStreamWrapper(AdapterCompletionStreamWrapper):\n                 }\n \n             # Handle pending new content block start\n-            if self.pending_new_content_block:\n+            if getattr(self, \"pending_new_content_block\", False):\n                 self.pending_new_content_block = False\n                 self.sent_content_block_finish = False  # Reset for new block\n                 return {\n",
-      "passes_sandbox": false,
+      "patch": "diff --git a/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py b/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\nindex 467b14c..73c3e16 100644\n--- a/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\n+++ b/litellm/llms/anthropic/experimental_pass_through/adapters/streaming_iterator.py\n@@ -37,6 +37,7 @@ class AnthropicStreamWrapper(AdapterCompletionStreamWrapper):\n     sent_content_block_finish: bool = False\n     current_content_block_type: Literal[\"text\", \"tool_use\"] = \"text\"\n     sent_last_message: bool = False\n+    pending_new_content_block: bool = False\n     holding_chunk: Optional[Any] = None\n     holding_stop_reason_chunk: Optional[Any] = None\n     current_content_block_index: int = 0\n",
+      "passes_sandbox": true,
       "broken_rules": [],
-      "pushed": "fe68e0f8d1b048bbcb787503c56ed2092455ea14",
+      "pushed": "a9fe6c258ac6308572f25e30be99b9dbae7730ba",
       "conclusion": "failed"
     }
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 52269,
-    "output_tokens": 1619,
-    "cost_usd": 0.002756855,
-    "seconds": 15.837194541993085
+    "input_tokens": 129696,
+    "output_tokens": 261,
+    "cost_usd": 0.00590157,
+    "seconds": 10.589034333002928
   },
   "downloaded_itself": true,
   "crashes": 0

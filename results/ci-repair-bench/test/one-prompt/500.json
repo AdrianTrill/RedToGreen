@@ -1,7 +1,7 @@
 {
   "case": "500",
   "system": "one-prompt",
-  "outcome": "The `contents` variable is reassigned inside `_make_api_call`'s fallback branch, making it local to the whole function and causing \"referenced before assignment\"/\"unbound\" errors in the earlier branches. Rename the fallback reassignment to a distinct variable. Also apply the ruff-format changes shown in the diff so the format hook passes.",
+  "outcome": "The fallback branch reassigns `contents` inside the nested `_make_api_call` function, which makes `contents` a local variable for the whole function and causes \"referenced before assignment\"/\"unbound\" errors in the earlier branches. Rename the fallback variable. Also apply the ruff-format changes that pre-commit reported (Literal formatting, quote style, and serializer signature wrapping) so the format hook passes.",
   "tries": [
     {
       "patch": "diff --git a/browser_use/llm/google/chat.py b/browser_use/llm/google/chat.py\nindex 36a8e03..623961a 100644\n--- a/browser_use/llm/google/chat.py\n+++ b/browser_use/llm/google/chat.py\n@@ -19,8 +19,15 @@ T = TypeVar('T', bound=BaseModel)\n \n \n VerifiedGeminiModels = Literal[\n-\t'gemini-2.0-flash', 'gemini-2.0-flash-exp', 'gemini-2.0-flash-lite-preview-02-05', 'Gemini-2.0-exp',\n-\t'gemma-3-27b-it', 'gemma-3-4b', 'gemma-3-12b', 'gemma-3n-e2b', 'gemma-3n-e4b'\n+\t'gemini-2.0-flash',\n+\t'gemini-2.0-flash-exp',\n+\t'gemini-2.0-flash-lite-preview-02-05',\n+\t'Gemini-2.0-exp',\n+\t'gemma-3-27b-it',\n+\t'gemma-3-4b',\n+\t'gemma-3-12b',\n+\t'gemma-3n-e2b',\n+\t'gemma-3n-e4b',\n ]\n \n \n@@ -278,17 +285,17 @@ class ChatGoogle(BaseChatModel):\n \t\t\t\t\t# Fallback: Request JSON in the prompt for models without native JSON mode\n \t\t\t\t\t# Add JSON instruction to the last message\n \t\t\t\t\tif messages and isinstance(messages[-1].content, str):\n-\t\t\t\t\t\tjson_instruction = f\"\\n\\nPlease respond with a valid JSON object that matches this schema: {SchemaOptimizer.create_optimized_json_schema(output_format)}\"\n+\t\t\t\t\t\tjson_instruction = f'\\n\\nPlease respond with a valid JSON object that matches this schema: {SchemaOptimizer.create_optimized_json_schema(output_format)}'\n \t\t\t\t\t\tmessages[-1].content += json_instruction\n \n \t\t\t\t\t# Re-serialize with modified messages\n-\t\t\t\t\tcontents, _ = GoogleMessageSerializer.serialize_messages(\n+\t\t\t\t\tfallback_contents, _ = GoogleMessageSerializer.serialize_messages(\n \t\t\t\t\t\tmessages, include_system_in_user=self.include_system_in_user\n \t\t\t\t\t)\n \n \t\t\t\t\tresponse = await self.get_client().aio.models.generate_content(\n \t\t\t\t\t\tmodel=self.model,\n-\t\t\t\t\t\tcontents=contents,  # type: ignore\n+\t\t\t\t\t\tcontents=fallback_contents,  # type: ignore\n \t\t\t\t\t\tconfig=config,\n \t\t\t\t\t)\n \ndiff --git a/browser_use/llm/google/serializer.py b/browser_use/llm/google/serializer.py\nindex 5cf46ca..45ee237 100644\n--- a/browser_use/llm/google/serializer.py\n+++ b/browser_use/llm/google/serializer.py\n@@ -14,7 +14,9 @@ class GoogleMessageSerializer:\n \t\"\"\"Serializer for converting messages to Google Gemini format.\"\"\"\n \n \t@staticmethod\n-\tdef serialize_messages(messages: list[BaseMessage], include_system_in_user: bool = False) -> tuple[ContentListUnion, str | None]:\n+\tdef serialize_messages(\n+\t\tmessages: list[BaseMessage], include_system_in_user: bool = False\n+\t) -> tuple[ContentListUnion, str | None]:\n \t\t\"\"\"\n \t\tConvert a list of BaseMessages to Google format, extracting system message.\n \n@@ -78,7 +80,7 @@ class GoogleMessageSerializer:\n \t\t\tif include_system_in_user and system_parts and role == 'user' and not formatted_messages:\n \t\t\t\tsystem_text = '\\n\\n'.join(system_parts)\n \t\t\t\tif isinstance(message.content, str):\n-\t\t\t\t\tmessage_parts.append(Part.from_text(text=f\"{system_text}\\n\\n{message.content}\"))\n+\t\t\t\t\tmessage_parts.append(Part.from_text(text=f'{system_text}\\n\\n{message.content}'))\n \t\t\t\telse:\n \t\t\t\t\t# Add system text as the first part\n \t\t\t\t\tmessage_parts.append(Part.from_text(text=system_text))\n",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 6611,
-    "output_tokens": 1460,
-    "cost_usd": 0.000662495,
-    "seconds": 8.291000666999025
+    "input_tokens": 6624,
+    "output_tokens": 1378,
+    "cost_usd": 0.0006425799999999999,
+    "seconds": 5.23180816599961
   },
   "downloaded_itself": true,
   "crashes": 0

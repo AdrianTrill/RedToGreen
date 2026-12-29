@@ -1,22 +1,22 @@
 {
   "case": "22",
   "system": "one-prompt",
-  "outcome": "The model files (e.g. autoencoder_kl.py, unet_2d_condition.py) import FromSingleFileMixin/LoraLoaderMixin/TextualInversionLoaderMixin from diffusers.loaders unconditionally. But loaders/__init__.py only exposed these when transformers was available, so importing diffusers without transformers failed. The underlying modules (single_file.py, lora.py, textual_inversion.py) import transformers conditionally, so they can be exposed whenever torch is available. Move them out of the is_transformers_available() gate (keeping ip_adapter gated since it's only used by pipelines).",
+  "outcome": "`FromSingleFileMixin` is imported unconditionally by the autoencoder models, but `diffusers.loaders` only registered it when `transformers` was available. In the CI environment torch is present but transformers is not, so the import fails. Expose `single_file`/`FromSingleFileMixin` whenever torch is available (it does not require transformers at import time).",
   "tries": [
     {
-      "patch": "diff --git a/src/diffusers/loaders/__init__.py b/src/diffusers/loaders/__init__.py\nindex 675246e..6df65d2 100644\n--- a/src/diffusers/loaders/__init__.py\n+++ b/src/diffusers/loaders/__init__.py\n@@ -56,11 +56,11 @@ _import_structure = {}\n if is_torch_available():\n     _import_structure[\"unet\"] = [\"UNet2DConditionLoadersMixin\"]\n     _import_structure[\"utils\"] = [\"AttnProcsLayers\"]\n+    _import_structure[\"single_file\"] = [\"FromSingleFileMixin\"]\n+    _import_structure[\"lora\"] = [\"LoraLoaderMixin\", \"StableDiffusionXLLoraLoaderMixin\"]\n+    _import_structure[\"textual_inversion\"] = [\"TextualInversionLoaderMixin\"]\n \n     if is_transformers_available():\n-        _import_structure[\"single_file\"] = [\"FromSingleFileMixin\"]\n-        _import_structure[\"lora\"] = [\"LoraLoaderMixin\", \"StableDiffusionXLLoraLoaderMixin\"]\n-        _import_structure[\"textual_inversion\"] = [\"TextualInversionLoaderMixin\"]\n         _import_structure[\"ip_adapter\"] = [\"IPAdapterMixin\"]\n \n _import_structure[\"peft\"] = [\"PeftAdapterMixin\"]\n@@ -70,12 +70,12 @@ if TYPE_CHECKING or DIFFUSERS_SLOW_IMPORT:\n     if is_torch_available():\n         from .unet import UNet2DConditionLoadersMixin\n         from .utils import AttnProcsLayers\n+        from .lora import LoraLoaderMixin, StableDiffusionXLLoraLoaderMixin\n+        from .single_file import FromSingleFileMixin\n+        from .textual_inversion import TextualInversionLoaderMixin\n \n         if is_transformers_available():\n             from .ip_adapter import IPAdapterMixin\n-            from .lora import LoraLoaderMixin, StableDiffusionXLLoraLoaderMixin\n-            from .single_file import FromSingleFileMixin\n-            from .textual_inversion import TextualInversionLoaderMixin\n \n     from .peft import PeftAdapterMixin\n else:\n",
+      "patch": "diff --git a/src/diffusers/loaders/__init__.py b/src/diffusers/loaders/__init__.py\nindex 675246e..745b550 100644\n--- a/src/diffusers/loaders/__init__.py\n+++ b/src/diffusers/loaders/__init__.py\n@@ -56,9 +56,9 @@ _import_structure = {}\n if is_torch_available():\n     _import_structure[\"unet\"] = [\"UNet2DConditionLoadersMixin\"]\n     _import_structure[\"utils\"] = [\"AttnProcsLayers\"]\n+    _import_structure[\"single_file\"] = [\"FromSingleFileMixin\"]\n \n     if is_transformers_available():\n-        _import_structure[\"single_file\"] = [\"FromSingleFileMixin\"]\n         _import_structure[\"lora\"] = [\"LoraLoaderMixin\", \"StableDiffusionXLLoraLoaderMixin\"]\n         _import_structure[\"textual_inversion\"] = [\"TextualInversionLoaderMixin\"]\n         _import_structure[\"ip_adapter\"] = [\"IPAdapterMixin\"]\n@@ -70,11 +70,11 @@ if TYPE_CHECKING or DIFFUSERS_SLOW_IMPORT:\n     if is_torch_available():\n         from .unet import UNet2DConditionLoadersMixin\n         from .utils import AttnProcsLayers\n+        from .single_file import FromSingleFileMixin\n \n         if is_transformers_available():\n             from .ip_adapter import IPAdapterMixin\n             from .lora import LoraLoaderMixin, StableDiffusionXLLoraLoaderMixin\n-            from .single_file import FromSingleFileMixin\n             from .textual_inversion import TextualInversionLoaderMixin\n \n     from .peft import PeftAdapterMixin\n",
       "passes_sandbox": false,
       "broken_rules": [],
-      "pushed": "b87ad379b3efd71cb561d60b3c2fe5e0b35fb784",
+      "pushed": "55535880c4a9e049759c29e7f0fc55ead49ba240",
       "conclusion": "failed"
     }
   ],
   "spent": {
-    "model_calls": 2,
-    "input_tokens": 31214,
-    "output_tokens": 95115,
-    "cost_usd": 0.02518338,
-    "seconds": 548.237483334
+    "model_calls": 1,
+    "input_tokens": 17228,
+    "output_tokens": 4151,
+    "cost_usd": 0.00181301,
+    "seconds": 15.682858999998643
   },
   "downloaded_itself": false,
   "crashes": 0

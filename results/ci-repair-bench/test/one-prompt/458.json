@@ -1,7 +1,7 @@
 {
   "case": "458",
   "system": "one-prompt",
-  "outcome": "Pylint fails with R0801 duplicate-code reported against tests/utils/schemas/validation/test_fsdp.py. Suppress that check in the module where it is reported, without touching tests or workflows.",
+  "outcome": "Pylint's duplicate-code check (R0801) is being reported against the test_fsdp module (pylint attributes the global duplicate-code message to the last processed module). Suppress duplicate-code for this test module via the existing module-level pylint disable comment, which is the smallest change that makes the pre-commit pylint hook pass without touching tests or workflows.",
   "tries": [
     {
       "patch": "diff --git a/tests/utils/schemas/validation/test_fsdp.py b/tests/utils/schemas/validation/test_fsdp.py\nindex 67f4a5c..b4cd096 100644\n--- a/tests/utils/schemas/validation/test_fsdp.py\n+++ b/tests/utils/schemas/validation/test_fsdp.py\n@@ -2,7 +2,7 @@\n tests for pydantic fsdp validation\n \"\"\"\n \n-# pylint: disable=too-many-boolean-expressions\n+# pylint: disable=too-many-boolean-expressions,duplicate-code\n import pytest\n \n from axolotl.utils.config import validate_config\n",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 4880,
-    "output_tokens": 1028,
-    "cost_usd": 0.00047660000000000004,
-    "seconds": 8.848345374979544
+    "input_tokens": 4907,
+    "output_tokens": 6791,
+    "cost_usd": 0.0019185650000000001,
+    "seconds": 24.121137957999963
   },
   "downloaded_itself": false,
   "crashes": 0

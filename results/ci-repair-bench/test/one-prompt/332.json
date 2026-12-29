@@ -1,11 +1,11 @@
 {
   "case": "332",
   "system": "one-prompt",
-  "outcome": "Fix the spelling flagged by typos: rename `isHitable` to `isHittable` in both files where it occurs.",
+  "outcome": "The spell checker flags the identifier `isHitable` in two TypeScript files. Rename it to the correctly spelled `isHittable` in both occurrences.",
   "tries": [
     {
       "patch": "diff --git a/ui/src/workflow/common/edge.ts b/ui/src/workflow/common/edge.ts\nindex 4c1a964..590384f 100644\n--- a/ui/src/workflow/common/edge.ts\n+++ b/ui/src/workflow/common/edge.ts\n@@ -230,7 +230,7 @@ class CustomEdgeModel2 extends BezierEdgeModel {\n   }\n   setAttributes(): void {\n     super.setAttributes()\n-    this.isHitable = true\n+    this.isHittable = true\n     this.zIndex = 0\n   }\n }\ndiff --git a/ui/src/workflow/common/loopEdge.ts b/ui/src/workflow/common/loopEdge.ts\nindex 8f53c8d..bb99812 100644\n--- a/ui/src/workflow/common/loopEdge.ts\n+++ b/ui/src/workflow/common/loopEdge.ts\n@@ -61,7 +61,7 @@ class CustomEdgeModel2 extends BezierEdgeModel {\n   }\n   setAttributes(): void {\n     super.setAttributes()\n-    this.isHitable = true\n+    this.isHittable = true\n     this.zIndex = 0\n   }\n }\n",
-      "passes_sandbox": false,
+      "passes_sandbox": true,
       "broken_rules": [],
       "pushed": "f42f7ced63ef2c68ada5b5ba7638f0e2af931f28",
       "conclusion": "passed"
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 2024,
-    "output_tokens": 430,
-    "cost_usd": 0.00019857999999999999,
-    "seconds": 4.966720875003375
+    "input_tokens": 2067,
+    "output_tokens": 536,
+    "cost_usd": 0.00022701499999999998,
+    "seconds": 3.856715666999662
   },
   "downloaded_itself": false,
   "crashes": 0

@@ -1,7 +1,7 @@
 {
   "case": "462",
   "system": "one-prompt",
-  "outcome": "Remove unused imports flagged by flake8/pylint and apply the black formatting changes shown in the CI diff.",
+  "outcome": "Apply black formatting and remove unused imports flagged by flake8/pylint.",
   "tries": [
     {
       "patch": "diff --git a/src/axolotl/monkeypatch/accelerate/fsdp2.py b/src/axolotl/monkeypatch/accelerate/fsdp2.py\nindex 2819acc..6641890 100644\n--- a/src/axolotl/monkeypatch/accelerate/fsdp2.py\n+++ b/src/axolotl/monkeypatch/accelerate/fsdp2.py\n@@ -155,7 +155,6 @@ def get_state_dict(self, model, unwrap=True):\n def _process_lora_module_for_fsdp(module, fsdp2_kwargs):\n     \"\"\"Helper function to process LoRA modules for FSDP2.\"\"\"\n     from torch.distributed.fsdp import fully_shard\n-    from torch.distributed.tensor import DTensor, distribute_module\n \n     log_bias_dtype_mismatch = False\n \n@@ -206,8 +205,8 @@ def fsdp2_prepare_model(accelerator, model: torch.nn.Module) -> torch.nn.Module:\n     )\n \n     is_type_fsdp = isinstance(model, FSDPModule) or (\n-        is_compiled_module(model) and\n-        isinstance(model._orig_mod, FSDPModule)  # pylint: disable=protected-access\n+        is_compiled_module(model)\n+        and isinstance(model._orig_mod, FSDPModule)  # pylint: disable=protected-access\n     )\n     if is_type_fsdp:\n         return model\n@@ -300,8 +299,8 @@ def fsdp2_prepare_model(accelerator, model: torch.nn.Module) -> torch.nn.Module:\n     if auto_wrap_policy is not None:\n         for module in get_module_children_bottom_up(model)[:-1]:\n             if is_peft_model and isinstance(module, lora_layer):\n-                module_log_bias_mismatch = (\n-                    _process_lora_module_for_fsdp(module, fsdp2_kwargs)\n+                module_log_bias_mismatch = _process_lora_module_for_fsdp(\n+                    module, fsdp2_kwargs\n                 )\n                 log_bias_dtype_mismatch |= module_log_bias_mismatch\n                 # torch.distributed.breakpoint()\n",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 8345,
-    "output_tokens": 741,
-    "cost_usd": 0.000560775,
-    "seconds": 4.690089084004285
+    "input_tokens": 8366,
+    "output_tokens": 391,
+    "cost_usd": 0.00047421999999999997,
+    "seconds": 2.4656685829995695
   },
   "downloaded_itself": false,
   "crashes": 0

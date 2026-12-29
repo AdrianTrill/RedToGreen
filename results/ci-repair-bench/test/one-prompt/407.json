@@ -1,14 +1,14 @@
 {
   "case": "407",
   "system": "one-prompt",
-  "outcome": "The `uv venv` command fails because `tool.uv.default-groups` references a `dev` group that is not defined in `[dependency-groups]`. Removing the stale `default-groups` setting lets `uv venv` succeed without requiring a nonexistent group.",
+  "outcome": "Its changes don't fit the files. `tool.uv.default-groups` references a `dev` group that doesn't exist in `dependency-groups`, so `uv venv` aborts. Clear the default group so the environment can be created.",
   "tries": [],
   "spent": {
-    "model_calls": 1,
-    "input_tokens": 669,
-    "output_tokens": 1203,
-    "cost_usd": 0.000330855,
-    "seconds": 12.631126916996436
+    "model_calls": 2,
+    "input_tokens": 1384,
+    "output_tokens": 5233,
+    "cost_usd": 0.0013705300000000002,
+    "seconds": 17.968620791998546
   },
   "downloaded_itself": false,
   "crashes": 0

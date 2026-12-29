@@ -1,22 +1,22 @@
 {
   "case": "19",
   "system": "one-prompt",
-  "outcome": "isort requires a blank line separating third-party imports (musicbrainzngs, requests) from first-party beets imports. Also remove the extra blank line inside the class that black would flag.",
+  "outcome": "isort requires a blank line separating third-party imports (musicbrainzngs, requests) from first-party imports (beets, beetsplug).",
   "tries": [
     {
-      "patch": "diff --git a/beetsplug/listenbrainz.py b/beetsplug/listenbrainz.py\nindex bb50209..7dd2285 100644\n--- a/beetsplug/listenbrainz.py\n+++ b/beetsplug/listenbrainz.py\n@@ -4,6 +4,7 @@ import datetime\n \n import musicbrainzngs\n import requests\n+\n from beets import config, ui\n from beets.plugins import BeetsPlugin\n from beetsplug.lastimport import process_tracks\n@@ -101,7 +102,6 @@ class ListenBrainzPlugin(BeetsPlugin):\n         else:\n             return None\n \n-\n     def get_tracks_from_listens(self, listens):\n         \"\"\"Returns a list of tracks from a list of listens.\"\"\"\n         tracks = []\n",
+      "patch": "diff --git a/beetsplug/listenbrainz.py b/beetsplug/listenbrainz.py\nindex bb50209..87fc15d 100644\n--- a/beetsplug/listenbrainz.py\n+++ b/beetsplug/listenbrainz.py\n@@ -4,6 +4,7 @@ import datetime\n \n import musicbrainzngs\n import requests\n+\n from beets import config, ui\n from beets.plugins import BeetsPlugin\n from beetsplug.lastimport import process_tracks\n",
       "passes_sandbox": false,
       "broken_rules": [],
-      "pushed": "3964d1f6bff1685c66d5b0fb53ffa3fe058bf448",
+      "pushed": "9fc9bc597a9be3733fc2aec4c1dd7a27939ce8d4",
       "conclusion": "failed"
     }
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 3082,
-    "output_tokens": 577,
-    "cost_usd": 0.00028293999999999997,
-    "seconds": 4.957474916009232
+    "input_tokens": 3097,
+    "output_tokens": 1880,
+    "cost_usd": 0.0006093650000000001,
+    "seconds": 7.16682341699925
   },
   "downloaded_itself": false,
   "crashes": 0

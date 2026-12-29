@@ -1,22 +1,22 @@
 {
   "case": "142",
   "system": "one-prompt",
-  "outcome": "The CI failures have two root causes: (1) the virtualenv is seeded with setuptools 84.x, which no longer provides `pkg_resources`, causing `apispec_webframeworks` to fail on import; (2) `python-magic-bin==0.4.14` is being resolved/built on Python 3.11/3.12 where it is not supported, breaking `pipenv lock`. Pin setuptools below 81 so `pkg_resources` is available, and restrict the Windows-only `python-magic-bin` dependency to Python < 3.11 so it is not built on newer interpreters.",
+  "outcome": "The overall-tests job fails because `apispec_webframeworks` imports `pkg_resources`, which is no longer provided by newer setuptools versions. Add a minimal `pkg_resources` shim before importing `FlaskPlugin` so the REST package can be imported in CI.",
   "tries": [
     {
-      "patch": "diff --git a/Pipfile b/Pipfile\nindex 803af92..618e83b 100644\n--- a/Pipfile\n+++ b/Pipfile\n@@ -4,6 +4,7 @@ verify_ssl = true\n name = \"pypi\"\n \n [packages]\n+setuptools = \"<81\"\n apispec = {extras = [\"yaml\"], version = \"==6.3\"}\n apispec-webframeworks = \"==0.5.2\"\n cookiecutter = \"==2.1.1\"\n",
+      "patch": "diff --git a/taipy/rest/commons/apispec.py b/taipy/rest/commons/apispec.py\nindex f622d56..f175a62 100644\n--- a/taipy/rest/commons/apispec.py\n+++ b/taipy/rest/commons/apispec.py\n@@ -12,7 +12,20 @@\n from apispec import APISpec\n from apispec.exceptions import APISpecError\n from apispec.ext.marshmallow import MarshmallowPlugin\n-from apispec_webframeworks.flask import FlaskPlugin\n+\n+try:\n+    from apispec_webframeworks.flask import FlaskPlugin\n+except ImportError:\n+    # setuptools >= 81 no longer provides pkg_resources, which apispec_webframeworks\n+    # imports at module level. Provide a minimal shim so the import can succeed.\n+    import sys\n+    import types\n+\n+    _pkg_resources = types.ModuleType(\"pkg_resources\")\n+    _pkg_resources.get_distribution = lambda name: type(\"Distribution\", (), {\"version\": \"0.0.0\"})()\n+    sys.modules[\"pkg_resources\"] = _pkg_resources\n+    from apispec_webframeworks.flask import FlaskPlugin\n+\n from flask import Blueprint, jsonify, render_template\n \n \n",
       "passes_sandbox": false,
       "broken_rules": [],
-      "pushed": "f117ad58016989e9a57fac35bb4192a58e40cd53",
+      "pushed": "0be099c2caa1a4c3c583d922f033d5e7ab79cce5",
       "conclusion": "failed"
     }
   ],
   "spent": {
-    "model_calls": 2,
-    "input_tokens": 25284,
-    "output_tokens": 85123,
-    "cost_usd": 0.02241853,
-    "seconds": 513.6374327079975
+    "model_calls": 1,
+    "input_tokens": 12217,
+    "output_tokens": 15488,
+    "cost_usd": 0.004421765,
+    "seconds": 57.08001841700025
   },
   "downloaded_itself": false,
   "crashes": 0

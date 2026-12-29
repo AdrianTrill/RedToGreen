@@ -1,7 +1,7 @@
 {
   "case": "35",
   "system": "one-prompt",
-  "outcome": "The tests compare `self.gdb_version` (a list) against a tuple, raising TypeError. Convert it to a tuple before comparison in both affected tests.",
+  "outcome": "`self.gdb_version` is a list, so comparing it to a tuple raises TypeError. Convert it to a tuple before comparison in the two failing tests.",
   "tries": [
     {
       "patch": "diff --git a/tests/api/gef_memory.py b/tests/api/gef_memory.py\nindex be74ea4..5cadb5a 100644\n--- a/tests/api/gef_memory.py\n+++ b/tests/api/gef_memory.py\n@@ -33,7 +33,7 @@ class GefMemoryApi(RemoteGefUnitTestGeneric):\n         assert gef.memory.maps is not None\n \n     def test_api_gef_memory_parse_info_proc_maps_expected_format(self):\n-        if self.gdb_version < (11, 0):\n+        if tuple(self.gdb_version) < (11, 0):\n             pytest.skip(f\"Skipping test for version {self.gdb_version} (min 10.0)\")\n \n         gdb, root = self._gdb, self._conn.root\n@@ -68,7 +68,7 @@ class GefMemoryApi(RemoteGefUnitTestGeneric):\n \n         Section = root.eval(\"Section\")\n \n-        if self.gdb_version < (11, 0):\n+        if tuple(self.gdb_version) < (11, 0):\n             # expect an exception\n             with pytest.raises(AttributeError):\n                 next(gef.memory.parse_gdb_info_proc_maps())\n",
@@ -13,10 +13,10 @@
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 20562,
-    "output_tokens": 674,
-    "cost_usd": 0.0010937899999999999,
-    "seconds": 6.712994125002297
+    "input_tokens": 64337,
+    "output_tokens": 699,
+    "cost_usd": 0.003069915,
+    "seconds": 7.098392833999242
   },
   "downloaded_itself": false,
   "crashes": 0

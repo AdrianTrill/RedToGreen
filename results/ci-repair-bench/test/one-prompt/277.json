@@ -1,22 +1,22 @@
 {
   "case": "277",
   "system": "one-prompt",
-  "outcome": "The test passes the expected output as the second positional argument to validate_all, which is the `read` parameter and must be a dict. It should be passed as `write=`.",
+  "outcome": "The test passes a string as the second positional argument to validate_all, which expects a `read` dict. Since this is a read->write identity check, use validate_identity with the expected write SQL.",
   "tries": [
     {
-      "patch": "diff --git a/tests/dialects/test_dremio.py b/tests/dialects/test_dremio.py\nindex d5fc362..d583eb3 100644\n--- a/tests/dialects/test_dremio.py\n+++ b/tests/dialects/test_dremio.py\n@@ -191,5 +191,7 @@ class TestDremio(Validator):\n \n         self.validate_all(\n             \"SELECT DATE_FORMAT(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n-            \"SELECT TO_CHAR(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n+            write={\n+                \"dremio\": \"SELECT TO_CHAR(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n+            },\n         )\n",
+      "patch": "diff --git a/tests/dialects/test_dremio.py b/tests/dialects/test_dremio.py\nindex d5fc362..9b1ccd4 100644\n--- a/tests/dialects/test_dremio.py\n+++ b/tests/dialects/test_dremio.py\n@@ -189,7 +189,7 @@ class TestDremio(Validator):\n             f\"SELECT TO_CHAR({ts}, 'yyyy-mm-dd')\",\n         )\n \n-        self.validate_all(\n+        self.validate_identity(\n             \"SELECT DATE_FORMAT(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n             \"SELECT TO_CHAR(CAST('2025-08-18 15:30:00' AS TIMESTAMP), 'yyyy-mm-dd')\",\n         )\n",
       "passes_sandbox": false,
       "broken_rules": [],
-      "pushed": "0649bbcfb912ccf4746d445eeddeb0494bf34f89",
+      "pushed": "0664a85ba2d2a4c772b884df9b6ae42506663255",
       "conclusion": "passed"
     }
   ],
   "spent": {
     "model_calls": 1,
-    "input_tokens": 9155,
-    "output_tokens": 317,
-    "cost_usd": 0.000491225,
-    "seconds": 3.194475666998187
+    "input_tokens": 53531,
+    "output_tokens": 393,
+    "cost_usd": 0.002507145,
+    "seconds": 5.589401125002041
   },
   "downloaded_itself": false,
   "crashes": 0
