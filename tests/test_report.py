@@ -15,6 +15,7 @@ from redtogreen.flow.state import (
     Outcome,
     Problem,
     Proposal,
+    Review,
     State,
     Suite,
     Verification,
@@ -107,6 +108,17 @@ def test_pass_proves_nothing_if_the_command_was_incomplete() -> None:
 
     assert (whole.can_be_fixed, whole.can_be_tested) == (False, False)
     assert (incomplete.can_be_fixed, incomplete.can_be_tested) == (True, False)
+
+
+def test_approval_by_the_reviewer_does_not_sound_like_a_guarantee() -> None:
+    approved = _state(Outcome.FIXED, review=Review(concerns=[], can_be_merged=True))
+    doubted = _state(
+        Outcome.FIXED, review=Review(concerns=["a.py: too\nslow"], can_be_merged=False)
+    )
+
+    assert "would merge it. In my tests, it missed" in write_report(approved)
+    assert "has doubts:\n\n- a.py: too slow" in write_report(doubted)
+    assert "AI review" not in write_report(_state(Outcome.GAVE_UP, review=approved.review))
 
 
 def test_one_model_call_is_not_plural() -> None:

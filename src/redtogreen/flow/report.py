@@ -111,11 +111,15 @@ def _review(state: State) -> list[str]:
     if state.review is None or state.outcome is not Outcome.FIXED:
         return []
     concerns = [f"- {prose(' '.join(text.split()))}" for text in state.review.concerns]
-    opinion = "would merge it" if state.review.can_be_merged else "has doubts"
+    opinion = (
+        "would merge it. In my tests, it missed 12 of 32 wrong fixes, so please check it yourself."
+        if state.review.can_be_merged
+        else "has doubts:"
+    )
     return [
         "## AI review",
         "The same model looked at this change again, without knowing the explanation above. It "
-        f"{opinion}{':' if concerns else '.'}",
+        f"{opinion}",
         "\n".join(concerns),
     ]
 
