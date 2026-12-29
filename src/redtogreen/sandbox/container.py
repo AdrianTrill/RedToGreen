@@ -9,6 +9,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager, suppress
 from contextvars import ContextVar
 from pathlib import Path
+from typing import BinaryIO
 
 from docker import DockerClient
 from docker.errors import APIError
@@ -68,6 +69,15 @@ class SandboxStoppedError(Exception):
         super().__init__("The sandbox ended, because it used up its time or broke a limit.")
 
 
+@contextmanager
+def _while_it_runs() -> Iterator[None]:
+    """A container can end at any moment. Then Docker answers the next request with an error."""
+    try:
+        yield
+    except APIError as error:
+        raise SandboxStoppedError from error
+
+
 class DockerSandbox:
     workspace = WORKSPACE
     scratch = HOME
@@ -95,20 +105,20 @@ class DockerSandbox:
         `timeout` itself, so a timer on the host stops the whole container if that happens.
         """
         limit = min(seconds or self._limits.command_seconds, self._limits.command_seconds)
-        try:
+        with _while_it_runs():
             execution = self._api.exec_create(
                 self._container.id,
                 ["timeout", "--signal=KILL", str(limit), "bash", "-e", "-c", command],
                 environment=dict(env or {}),
                 workdir=f"{WORKSPACE}/{folder}",
             )["Id"]
-        except APIError as error:
-            raise SandboxStoppedError from error
         watchdog = threading.Timer(limit + GRACE_SECONDS, self.stop)
         started = time.monotonic()
         watchdog.start()
         try:
-            output = _tail(self._api.exec_start(execution, stream=True), self._limits.output_bytes)
+            with _while_it_runs():
+                chunks = self._api.exec_start(execution, stream=True)
+                output = _tail(chunks, self._limits.output_bytes)
         finally:
             watchdog.cancel()
             watchdog.join()
@@ -121,9 +131,14 @@ class DockerSandbox:
             timed_out=elapsed >= limit,
         )
 
+    def copy_in(self, archive: bytes | BinaryIO) -> None:
+        """Unpack an archive in the home folder."""
+        with _while_it_runs():
+            self._container.put_archive(HOME, archive)
+
     def upload(self, path: str, content: bytes) -> CommandResult:
         """Write a file as the sandbox user, so its normal permissions apply."""
-        self._container.put_archive(HOME, _tar_with("incoming", content))
+        self.copy_in(_tar_with("incoming", content))
         target = shlex.quote(path)
         return self.run(f"mkdir -p $(dirname {target}); cp {HOME}/incoming {target}")
 
@@ -147,7 +162,7 @@ class DockerSandbox:
         if not megabytes.isdigit() or int(megabytes) > MAX_KEPT_MB:
             return
         unfinished = file.with_suffix(".part")
-        with unfinished.open("wb") as target:
+        with unfinished.open("wb") as target, _while_it_runs():
             target.writelines(self._container.get_archive(CACHE)[0])
         unfinished.replace(file)
 
@@ -234,10 +249,10 @@ def _unpack(sandbox: DockerSandbox, sources: Sources) -> None:
     )
     if sources.downloads and sources.downloads.exists():
         with sources.downloads.open("rb") as archive:
-            sandbox.container.put_archive(HOME, archive)
-    sandbox.container.put_archive(HOME, _tar_with("project.tar", sources.files))
+            sandbox.copy_in(archive)
+    sandbox.copy_in(_tar_with("project.tar", sources.files))
     if sources.github_copies:
-        sandbox.container.put_archive(HOME, _tar_with("copies.tar", sources.github_copies))
+        sandbox.copy_in(_tar_with("copies.tar", sources.github_copies))
         script += (
             f"mkdir {COPIES}; tar -xf {HOME}/copies.tar -C {COPIES}; rm {HOME}/copies.tar;"
             f"git config --global url.{COPIES}/.insteadOf https://github.com/"

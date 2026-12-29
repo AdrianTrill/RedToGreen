@@ -2,6 +2,7 @@
 
 import time
 from datetime import timedelta
+from unittest.mock import DEFAULT, patch
 
 import pytest
 from docker import DockerClient
@@ -59,6 +60,29 @@ def test_container_ends_on_its_own(docker_client: DockerClient) -> None:
 
         with pytest.raises(SandboxStoppedError):
             sandbox.run("echo still here")
+
+
+def test_container_can_end_just_before_its_command_starts(docker_client: DockerClient) -> None:
+    def stop_first(*_: object, **__: object) -> object:
+        sandbox.stop()
+        return DEFAULT
+
+    with (
+        open_sandbox(docker_client, PROJECT) as sandbox,
+        patch.object(docker_client.api, "exec_start", wraps=docker_client.api.exec_start) as start,
+    ):
+        start.side_effect = stop_first
+
+        with pytest.raises(SandboxStoppedError):
+            sandbox.run("echo still here")
+
+
+def test_nothing_can_be_copied_into_a_container_that_is_gone(docker_client: DockerClient) -> None:
+    with open_sandbox(docker_client, PROJECT) as sandbox:
+        sandbox.stop()
+
+        with pytest.raises(SandboxStoppedError):
+            sandbox.upload(f"{sandbox.workspace}/new.py", b"")
 
 
 def test_too_little_time_to_fill_a_sandbox_is_not_a_crash(docker_client: DockerClient) -> None:
