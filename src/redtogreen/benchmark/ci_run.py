@@ -122,7 +122,7 @@ class CiBenchmark:
 
     def _one_prompt(self, case: Case, folder: Path) -> Attempt:
         repo, problems = prepare(case, folder)
-        patch, explanation, spent = ask_once(self._services, repo, problems)
+        patch, explanation, spent = ask_once(self._services, repo, problems, case.logs)
         return self._finish(
             System.ONE_PROMPT, case, folder, repo, problems, patch, explanation, spent
         )

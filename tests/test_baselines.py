@@ -133,7 +133,7 @@ class TestBaselines:
         ]
         model = ScriptedModel(answers=[call("Repair", explanation="Round up.", edits=edits)])
 
-        patch, _, spent = ask_once(_services(tmp_path, model), repo, problems)
+        patch, _, spent = ask_once(_services(tmp_path, model), repo, problems, {})
 
         assert "def billable_kg" in model.asked[0][1].text
         assert "[build-system]" in model.asked[0][1].text
@@ -155,12 +155,29 @@ class TestBaselines:
         edits = [{"path": "NOTE.md", "old": "", "new": "A new file.\n"}]
         model = ScriptedModel(answers=[call("Repair", explanation="", edits=edits)])
 
-        ask_once(_services(tmp_path, model), repo, problems)
+        ask_once(_services(tmp_path, model), repo, problems, {})
 
         question = model.asked[0][1].text
         assert question.count(content) == 1
         parts = [question.index(part) for part in ("last.py:", "parcels/pricing.py:", "<ci-log")]
         assert parts == sorted(parts)
+
+    @pytest.mark.usefixtures("local")
+    def test_one_prompt_sees_the_log_even_if_the_failed_step_is_unknown(
+        self, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        repo, _ = prepare(case_of(demo_repo, "code-bug", "test", "pytest"), tmp_path)
+        edits = [{"path": "NOTE.md", "old": "", "new": "A new file.\n"}]
+        model = ScriptedModel(answers=[call("Repair", explanation="", edits=edits)])
+        logs = {
+            "test (3.12)": "parcels/pricing.py:20: AssertionError\n##[error]Process failed\nBye"
+        }
+
+        ask_once(_services(tmp_path, model), repo, [], logs)
+
+        question = model.asked[0][1].text
+        assert "The job 'test (3.12)' failed." in question
+        assert "def billable_kg" in question
 
     def test_one_prompt_knows_the_rules_for_its_changes(self) -> None:
         assert "occurs exactly once" in str(convert_to_openai_tool(Repair))
@@ -189,7 +206,7 @@ class TestBaselines:
         unusable = [AIMessage("I would have to think"), call("Repair", explanation="", edits=edits)]
 
         patch, said, spent = ask_once(
-            _services(tmp_path, ScriptedModel(answers=unusable)), repo, problems
+            _services(tmp_path, ScriptedModel(answers=unusable)), repo, problems, {}
         )
 
         assert not patch

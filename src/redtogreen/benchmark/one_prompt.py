@@ -4,7 +4,7 @@ import io
 import re
 import tarfile
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from itertools import chain, zip_longest
 from math import log
 
@@ -15,6 +15,7 @@ from redtogreen.flow.budget import Meter, Spent
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import Issue, Problem
 from redtogreen.flow.text import excerpt, untrusted, with_line_endings_of
+from redtogreen.github.logs import until_failure
 from redtogreen.gitrepo import GitError, GitRepo
 
 MAX_LOG = 100_000
@@ -55,9 +56,14 @@ class Repair(BaseModel):
     edits: list[Edit]
 
 
-def ask_once(services: Services, repo: GitRepo, problems: list[Problem]) -> tuple[str, str, Spent]:
-    """Return a patch, what the model said about it, and what it cost."""
-    return _ask(services, repo, TASK, _question(repo, problems))
+def ask_once(
+    services: Services, repo: GitRepo, problems: list[Problem], logs: Mapping[str, str]
+) -> tuple[str, str, Spent]:
+    """Return a patch, what the model said about it, and what it cost.
+
+    `logs` are the complete logs of the failed jobs, in case nobody knows which step failed.
+    """
+    return _ask(services, repo, TASK, _question(repo, problems, logs))
 
 
 def ask_about_issue(services: Services, repo: GitRepo, issue: Issue) -> tuple[str, str, Spent]:
@@ -88,15 +94,19 @@ def _ask(services: Services, repo: GitRepo, task: str, question: str) -> tuple[s
     return "", said, meter.spent
 
 
-def _question(repo: GitRepo, problems: list[Problem]) -> str:
-    share = MAX_LOG // max(1, len(problems))
-    parts: list[str] = []
-    for problem in problems:
-        parts.append(f"The step {problem.step.label!r} of the job {problem.job.id!r} failed.")
-        parts.append(untrusted("command", problem.step.command or ""))
-        parts.append(untrusted("ci-log", excerpt(problem.log, share)))
-    files = _mentioned_files(repo, [problem.log for problem in problems])
+def _question(repo: GitRepo, problems: list[Problem], logs: Mapping[str, str]) -> str:
+    failures = [(_describe(problem), problem.log) for problem in problems] or [
+        (f"The job {name!r} failed.", until_failure(log)) for name, log in logs.items()
+    ]
+    share = MAX_LOG // max(1, len(failures))
+    parts = [f"{what}\n\n{untrusted('ci-log', excerpt(log, share))}" for what, log in failures]
+    files = _mentioned_files(repo, [log for _, log in failures])
     return _with_files(files, "\n\n".join(parts))
+
+
+def _describe(problem: Problem) -> str:
+    command = untrusted("command", problem.step.command or "")
+    return f"The step {problem.step.label!r} of the job {problem.job.id!r} failed.\n\n{command}"
 
 
 def _with_files(files: Iterable[tuple[str, str]], question: str) -> str:
