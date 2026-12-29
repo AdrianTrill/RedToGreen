@@ -8,31 +8,33 @@ This demo is also [a video file](docs/demo.mp4) that you can pause.
 
 ## Does it work?
 
-For about half of the problems. I tested it on 50 real CI failures and 20 real issues from open-source projects, none of which I had used for development. The model is DeepSeek-V4.1-Flash, which has open weights.
+For more than half of the CI failures, and for almost half of the issues. I tested it on 94 real CI failures and 20 real issues from open-source projects, none of which I had used for development. The model is DeepSeek-V4.1-Flash, which has open weights.
 
-| | CI failures fixed | Wrong patches | Issues solved | Wrong patches |
-| --- | --- | --- | --- | --- |
-| **RedToGreen** | 27 of 50 (54%) | 4 | 9 of 20 (45%) | 9 |
-| **One prompt** to the same model | 27 of 50 (54%) | 13 | 4 of 20 (20%) | 11 |
-| **Formatters** of the project, no AI | 13 of 50 (26%) | 11 | – | – |
+| | First test: 50 CI failures | Second test: 44 others | 20 issues |
+| --- | --- | --- | --- |
+| **RedToGreen** | 27 fixed, 4 wrong | 28 fixed, 3 wrong | 9 solved, 9 wrong |
+| **One prompt** to the same model | 27 fixed, 13 wrong | 28 fixed, 12 wrong | 4 solved, 11 wrong |
+| **Formatters** of the project, no AI | 13 fixed, 11 wrong | 11 fixed, 6 wrong | – |
 
-A CI failure counts as fixed if the first patch passes the project's own CI, an issue if its hidden tests pass. A wrong patch is one that fails there.
+A CI failure counts as fixed if the first patch passes the project's own CI, an issue if its hidden tests pass. A wrong patch is one that fails there. In the other cases, there was no patch at all.
 
-- **On CI failures, one prompt fixes just as many.** The log mostly says what is wrong and names the files, so one question to the model is often enough.
-- **But RedToGreen is wrong less often.** It tries every patch in a sandbox and stays silent if it fails. Chance alone would lead to a gap this large in 3.5% of such tests.
-- **On issues, RedToGreen solves more.** An issue rarely says where the problem is, but RedToGreen can search the project and try things out. That isn't proven, though: with only 20 issues, chance alone would lead to a gap this large in 12.5% of such tests.
-- **The price is time.** RedToGreen takes about 5 minutes for a CI failure and 9 for an issue. One prompt takes seconds or a few minutes. Both cost less than 10 cents on average.
+The first test revealed eight bugs in RedToGreen, which I fixed. Then I [published the plan for the second test](https://github.com/AdrianTrill/RedToGreen/commit/85f3bd8300e955603c616a65e7e0d846cbbeacae) and ran it once.
 
-The rules, all tables and every patch are in [results/](results/README.md). That page also says why I tested the baselines twice: my first version of one prompt was too weak.
+- **On CI failures, one prompt fixes just as many**, in both tests. The log mostly says what is wrong and names the files, so one question to the model is often enough.
+- **But RedToGreen is wrong much less often**, in both tests too. It handed in 7 wrong patches, one prompt 25. That's because it tries every patch in a sandbox and stays silent if it fails. Chance alone would rarely lead to such gaps: 3.5% of the time in the first test, and 1.2% in the second.
+- **On issues, RedToGreen solves more.** An issue rarely says where the problem is, but RedToGreen can search the project and try things out. That isn't proven, though: with only 20 issues, chance alone would lead to a gap this large 12.5% of the time.
+- **The price is time.** RedToGreen takes 5 to 7 minutes for a typical CI failure and 9 for an issue. One prompt takes seconds or a few minutes. Both cost less than 10 cents on average.
+
+The rules, all tables and every patch are in [results/](results/README.md). That page also says why I ran the baselines of the first test twice: my first version of one prompt was too weak.
 
 ### Where it fails
 
-I read the records of the 23 failures that RedToGreen didn't fix:
+I read the records of all 39 CI failures that RedToGreen didn't fix:
 
-- **The sandbox didn't show the failure (10).** Some steps need `sudo`, a ready-made GitHub action, the project's git history or a website. One prompt doesn't need a sandbox, and it fixed 7 of these.
-- **No fix passed its checks (5).** In two of these, the first patch was right, and a bug in my checks rejected it.
-- **There was another problem behind the first (4).** The reported failure was fixed, but then CI reached a later step that fails too.
-- **It crashed (3)** or wrongly blamed the infrastructure **(1).**
+- **The sandbox didn't show the failure (18).** Some steps need `sudo`, a ready-made GitHub action, the project's git history or a website that is blocked. One prompt doesn't need a sandbox, and it fixed 11 of these.
+- **It fixed one problem, but CI has more (7).** Some of them only show up after the first is gone, others are in jobs that can't run in the sandbox. These are all of its wrong patches.
+- **No fix passed its own checks (6).** In two of these, the first patch was right, and a bug in my checks rejected it.
+- **It wrongly blamed the infrastructure (4)**, crashed **(3)** or handed in an empty patch **(1)**.
 
 So the weak point isn't the model. It is how closely the sandbox matches the real CI.
 
@@ -41,8 +43,9 @@ On issues, it ran out of steps twice. In the other 9 unsolved issues, its patch 
 ### What the numbers can't tell
 
 - **The model may know some of the fixes.** It came out in September 2026, when all of them were public. So the comparison says more than the absolute numbers.
-- **The tests are small.** With 95% confidence, RedToGreen's real success rate is between 40% and 67% for CI failures, and between 26% and 66% for issues.
-- **The current version is newer.** The test revealed eight bugs, which I fixed afterwards. When I repeated 7 of the failures, 6 ended with a passing CI. That isn't a fair test, because I had seen them before.
+- **The tests are small.** With 95% confidence, RedToGreen's real success rate is between 40% and 67% in the first test, between 49% and 76% in the second, and between 26% and 66% for issues.
+- **The second test doesn't prove that my fixes helped.** Its cases are easier: 21 of 44 are only about formatting or linting, against 15 of 50 before. One prompt improved just as much.
+- **A green CI isn't always a good fix.** I read every patch that counts as fixed. In the second test, one prompt passed CI twice by switching off the check. RedToGreen never did, and it now [rejects such patches](https://github.com/AdrianTrill/RedToGreen/commit/7b66a3389d221c104af9ad5aefc03549a827c49e).
 
 ## See it work
 
@@ -57,7 +60,7 @@ This repository has a small demo project on its own branches, with one planted f
 | A flaky test | Explained it in a comment, without a fix |
 | A server that is down | Explained it in a comment, without a fix |
 
-It also solved [an issue about RedToGreen itself](https://github.com/AdrianTrill/RedToGreen/issues/5): it wrote a test that fails, then [the fix](https://github.com/AdrianTrill/RedToGreen/pull/6).
+It also solved [an issue about RedToGreen itself](https://github.com/AdrianTrill/RedToGreen/issues/5): it wrote a test that fails, then [the fix](https://github.com/AdrianTrill/RedToGreen/pull/6), which is merged now.
 
 ## How it works
 

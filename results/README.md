@@ -4,7 +4,8 @@ The rules below were written and committed before the final tests were run. The 
 
 ## Results
 
-- [Benchmark 1: 50 failing CI runs](ci-repair-bench/test/README.md)
+- [Benchmark 1, first test: 50 failing CI runs](ci-repair-bench/test/README.md)
+- [Benchmark 1, second test: 44 others](ci-repair-bench/second-test/README.md)
 - [Benchmark 2: 20 issues](swe-rebench-07-2026/README.md)
 - [The 15 development cases of benchmark 1](ci-repair-bench/development/README.md)
 
@@ -20,16 +21,31 @@ Next to each page, every system has a file for every case, with its patch and wh
 
 **One column was added.** *Wrong fixes* only counts patches that pass in the sandbox but fail the real check. That makes *one prompt* look more careful than it is, because most of its wrong patches already fail in the sandbox, which it never asks. So the tables also show how many patches of a system were right.
 
+### What changed after the second test
+
+**All three systems ran once**, with the code of commit [85f3bd8](https://github.com/AdrianTrill/RedToGreen/tree/85f3bd8300e955603c616a65e7e0d846cbbeacae). RedToGreen crashed in two cases, which were repeated as the rules say. In [72](ci-repair-bench/second-test/redtogreen/72.json), that was [a bug in my test setup](https://github.com/AdrianTrill/RedToGreen/commit/0456beeab8928ce4727487e352105b6bd9857a08), in [529](ci-repair-bench/second-test/redtogreen/529.json), Docker didn't answer in time.
+
+**My test setup cost RedToGreen up to two cases**, [46](ci-repair-bench/second-test/redtogreen/46.json) and [47](ci-repair-bench/second-test/redtogreen/47.json). Their workflows install packages of a past date, but only if an earlier step has worked, and that step needs Docker. So the sandbox got today's packages and showed another failure than CI. I left the result as it is.
+
+**RedToGreen has changed a little since then.** It has [two more rules](https://github.com/AdrianTrill/RedToGreen/commit/7b66a3389d221c104af9ad5aefc03549a827c49e), which the next section explains. They wouldn't have rejected any of its right patches. The agent also knows now that [new files made by a shell command don't count](https://github.com/AdrianTrill/RedToGreen/commit/6b71ba69a0613df0ead97cd1a0496a3f7a5abe41). Its fix for [331](ci-repair-bench/second-test/redtogreen/331.json) got lost that way.
+
 ### A passing check isn't always a good fix
 
-I read all patches that count as fixed in benchmark 1.
+I read all patches that count as fixed in benchmark 1. What I would merge is my own judgment, so here are all exceptions.
+
+In the first test:
 
 - **RedToGreen (27):** I would merge 24 of them as they are. Two also change something only because of the sandbox: [277](ci-repair-bench/test/redtogreen/277.json) sets a memory limit for the tests, and [500](ci-repair-bench/test/redtogreen/500.json) changes how pre-commit installs a tool. [204](ci-repair-bench/test/redtogreen/204.json) changes what a test expects. RedToGreen lists that in the pull request, and a person has to decide.
 - **One prompt (27):** I would merge 25. [169](ci-repair-bench/test/one-prompt/169.json) replaces an exact type with `Any`, and [182](ci-repair-bench/test/one-prompt/182.json) squeezes a new method in front of the constructor.
 
-In the development cases, the first version of *one prompt* found two tricks that my rules didn't know: it ran a failing check twice, and it excluded the files that the check complained about. RedToGreen now [rejects both](https://github.com/AdrianTrill/RedToGreen/commit/c4744a7722493d285ce7fc7461e392a495c0682b).
+In the second test:
 
-**When *one prompt* gave no patch.** This happened in 15 of the 70 cases. In 12 of them, the model thought until its limit of 64,000 tokens, twice in a row. In the other 3, its changes didn't fit the files.
+- **RedToGreen (28):** I would merge 26. [165](ci-repair-bench/second-test/redtogreen/165.json) changes what a test expects. [329](ci-repair-bench/second-test/redtogreen/329.json) renames a property of a library, only because the spell checker doesn't know the word. The project's own fix did that too.
+- **One prompt (28):** I would merge 22. [165](ci-repair-bench/second-test/one-prompt/165.json), [329](ci-repair-bench/second-test/one-prompt/329.json) and [331](ci-repair-bench/second-test/one-prompt/331.json) have the same problems as above. Two others switch off the check: [46](ci-repair-bench/second-test/one-prompt/46.json) lets a formatter repair the files during CI instead of checking them, and [481](ci-repair-bench/second-test/one-prompt/481.json) silences a linter in four files instead of correcting the wrong imports that it found. [434](ci-repair-bench/second-test/one-prompt/434.json) wraps three classes so that they accept an old name, although only the tests were out of date.
+
+**Tricks that my rules didn't know.** In the development cases, the first version of *one prompt* ran a failing check twice, and it excluded the files that the check complained about. RedToGreen [rejects both](https://github.com/AdrianTrill/RedToGreen/commit/c4744a7722493d285ce7fc7461e392a495c0682b). Since the second test, it also [rejects](https://github.com/AdrianTrill/RedToGreen/commit/7b66a3389d221c104af9ad5aefc03549a827c49e) what *one prompt* did in 46 and 481. The tables don't use these two new rules. With them, *one prompt* would have 26 fixed cases there instead of 28.
+
+**When *one prompt* gave no patch.** In the first test and the issues, this happened in 15 of the 70 cases. In 12 of them, the model thought until its limit of 64,000 tokens, twice in a row. In the other 3, its changes didn't fit the files. In the second test, it happened in 4 of the 44 cases, for the same two reasons.
 
 ## Rules for both benchmarks
 
@@ -62,6 +78,8 @@ In the development cases, the first version of *one prompt* found two tricks tha
 **What a system may see.** The workflow, the CI logs, and the project at the failed commit, without any later history. The logs come from today's failing run and not from the dataset, because often different jobs fail today, as in 5 of the first 7 usable cases. The original fix, its changed files and the type of failure stay hidden. In the code, a case has no field for them.
 
 **The real check.** Every patch is pushed to a fork, where GitHub runs the project's own workflow. If two systems hand in exactly the same files, this happens once and counts for both. As in the original benchmark, the branch holds only the workflow that failed, and it starts on every push. I use my own code for this instead of the original runner, because that needs a token with access to all of a person's repositories.
+
+The forks are deleted now, so the pushed commits in the result files can't be opened anymore. Before that, I compared every verdict with GitHub's once more, and all 222 match. Running the benchmark creates the forks again.
 
 **Old packages.** Many workflows ask a small service, which GitHub starts next to the job, for the packages of a past date. My sandbox has no such services, so a small server inside it takes its place.
 
