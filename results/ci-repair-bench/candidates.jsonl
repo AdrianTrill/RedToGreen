@@ -147,3 +147,11 @@
 {"id":"99","verdict":"its original fix fails today","unfixed_commit":"3a91ecd7f5edbf421c67a5b2d7473384de0e344a","fixed_commit":"f18c37a4db20fc30bfca06ed9967d49b3a799b02"}
 {"id":"347","verdict":"its CI takes too long","unfixed_commit":"aed8b87b568924fadff4c39178b0464300815ebb","fixed_commit":"ae0eaa23ff4d736c23a5c55c743df0587045a2c8"}
 {"id":"353","verdict":"its CI takes too long","unfixed_commit":"483a12dc27f795ac9fa28c8f47aaf239bf68c0f8","fixed_commit":"8911d70f8740af53ffc346c70daa2642535abc11"}
+{"id":"105","verdict":"GitHub has paused CI on its fork","unfixed_commit":"c631de6c56bbd4f96ac07ee86d1f1c0c41e81b98","fixed_commit":"1609b837b87bb4412f6541898c4d28efb3ded9a3"}
+{"id":"143","verdict":"GitHub has paused CI on its fork","unfixed_commit":"2175538ebd22ddfab63295b5d6833533bf796d94","fixed_commit":"09ad913fda78c50130887116c33e702d731bbfe3"}
+{"id":"146","verdict":"GitHub has paused CI on its fork","unfixed_commit":"2a5d39fe74f83cdc03678605443546867e39f50c","fixed_commit":"f3689cb95b4090a57f3c17c399f59ab99b7fadda"}
+{"id":"108","verdict":"GitHub has paused CI on its fork","unfixed_commit":"58b20d35c9eb752cda93b0f29f84c480f77f0072","fixed_commit":"c81816651c5bc16e3b423f55e401408c98242234"}
+{"id":"147","verdict":"its CI takes too long","unfixed_commit":"7f9270110782e815b239cad1697fe8eb35e12329","fixed_commit":"52929af28093b66cbce5257b34fa20b8124f0c17"}
+{"id":"436","verdict":"usable","unfixed_commit":"55c3d1c3c253ba384021166c7905ba89a99cf8d9","fixed_commit":"a85ec2ada319fc3ecd2b70cec668965edcc0b099"}
+{"id":"287","verdict":"its CI takes too long","unfixed_commit":"563dda2990078c05fc776e13961b443ed0eba309","fixed_commit":"cc5379cd840a77f24130481657736fe8f566a51f"}
+{"id":"512","verdict":"usable","unfixed_commit":"ff5063dbab69deaef3ded65a45e0ebdfbcae9ad0","fixed_commit":"77c6b1421abbe66d86e9a0ba749a108eca96ec5e"}

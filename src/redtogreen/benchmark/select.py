@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from itertools import islice
 from pathlib import Path
 
 import yaml
@@ -28,8 +29,8 @@ from redtogreen.gitrepo import GitError
 log = logging.getLogger(__name__)
 
 SEED = 2026
-DEVELOPMENT = 15
-FINAL_TEST = 50
+SIZES = {"development": 15, "test": 50, "second-test": 44}
+"""They are filled one after the other. The second test was added after the first one was done."""
 AT_ONCE = 12
 STARTS_AT_ONCE = 4
 POLL_SECONDS = 20
@@ -49,6 +50,7 @@ class Verdict(StrEnum):
     UNCLEAR = "the workflow or its failed jobs can't be read"
     GONE = "the project or commit is gone"
     PASSES_NOW = "it no longer fails"
+    PAUSED = "GitHub has paused CI on its fork"
     FIX_FAILS = "its original fix fails today"
     TOO_SLOW = "its CI takes too long"
 
@@ -134,8 +136,9 @@ class Selection:
 
         The order is fixed, so a case that is chosen once stays chosen.
         """
+        self._look_at_pending()
         with ThreadPoolExecutor(max_workers=STARTS_AT_ONCE) as pool:
-            while len(usable := self._usable()) < DEVELOPMENT + FINAL_TEST:
+            while len(usable := self._usable()) < sum(SIZES.values()):
                 _write_choice(chosen_file, usable)
                 self._start_more(pool)
                 time.sleep(POLL_SECONDS)
@@ -242,14 +245,14 @@ class Selection:
         self._pending_file.write_text(json.dumps(items))
 
 
+def divide(usable: list[str]) -> dict[str, list[str]]:
+    """Fill one set after the other. So a case stays in its set when more sets are added."""
+    rest = iter(usable)
+    return {name: list(islice(rest, size)) for name, size in SIZES.items()}
+
+
 def _write_choice(file: Path, usable: list[str]) -> None:
-    end = DEVELOPMENT + FINAL_TEST
-    choice = {
-        "seed": SEED,
-        "development": usable[:DEVELOPMENT],
-        "test": usable[DEVELOPMENT:end],
-    }
-    file.write_text(json.dumps(choice, indent=2) + "\n")
+    file.write_text(json.dumps({"seed": SEED, **divide(usable)}, indent=2) + "\n")
 
 
 def read_checked(file: Path) -> list[Checked]:

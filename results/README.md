@@ -75,6 +75,18 @@ In the development cases, the first version of *one prompt* found two tricks tha
 - *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention, as many as fit into the model's memory (500,000 characters in total). If it doesn't give a usable answer, it is asked once more.
 - *Formatters, no AI* runs the project's own formatters and linters so that they fix what they can. Missing tools are installed.
 
+### A second test
+
+*This section was written and committed before the second test was run.*
+
+After the first test, I fixed the bugs that it had revealed in RedToGreen, and I made both baselines stronger. The second test shows what that is worth.
+
+**Which cases.** 44 failures that no system has worked on yet. They come next in the same random order, and they were checked in the same way. [cases.json](ci-repair-bench/cases.json) lists them as `second-test`. Four more were usable, but GitHub has paused CI on the forks of their projects (flower and aws-cli).
+
+**Everything else stays the same**: the rules, the model, the limits and the real check. All three systems run once, with the code of the commit that adds this section.
+
+**How to read it.** These are other cases than in the first test, and more of them are only about formatting or linting (21 of 44 instead of 15 of 50). So the success rates of the two tests can't be compared directly. What counts is the comparison with the baselines, which work on the same cases.
+
 ## Benchmark 2: issues
 
 **Data.** [SWE-rebench, July 2026](https://hub.harborframework.com/datasets/ibragim-badertdinov/swe-rebench-07-2026) has 111 tasks made from real GitHub issues. RedToGreen only supports Python, and only 20 of the tasks are about Python projects, so I use all 20. With so few tasks, the intervals are wide.

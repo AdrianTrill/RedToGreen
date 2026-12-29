@@ -48,6 +48,7 @@ ISSUE_RESULTS = Path("results") / TASKS.split("/")[1]
 class Split(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
+    SECOND_TEST = "second-test"
 
 
 Organization = Annotated[str, typer.Option(help="GitHub organization that holds the forks.")]
@@ -106,7 +107,8 @@ def report_cases(split: Annotated[Split, typer.Option(help="Which cases to repor
         "Everything else": [case for case in cases if not answers[case].only_style],
     }
     text = write_tables(load_results(CI_RESULTS / split), groups)
-    (CI_RESULTS / split / "README.md").write_text(f"# CI-REPAIR-BENCH: {split} cases\n\n{text}")
+    title = f"# CI-REPAIR-BENCH: {split.replace('-', ' ')} cases"
+    (CI_RESULTS / split / "README.md").write_text(f"{title}\n\n{text}")
     typer.echo(text)
 
 
