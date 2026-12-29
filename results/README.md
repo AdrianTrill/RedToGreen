@@ -1,20 +1,35 @@
 # How the benchmarks work
 
-These rules were written and committed before the final tests were run. Everything that I added or changed later is in the first section.
+The rules below were written and committed before the final tests were run. The first section shows the results and says what changed later.
 
 ## Results
 
 - [Benchmark 1: 50 failing CI runs](ci-repair-bench/test/README.md)
+- [Benchmark 2: 20 issues](swe-rebench-07-2026/README.md)
+- [The 15 development cases of benchmark 1](ci-repair-bench/development/README.md)
 
-Next to the page, every system has a file for every case, with its patch and what the real check said.
+Next to each page, every system has a file for every case, with its patch and what the real check said.
 
-**Which version was tested.** Every system ran once, with the code of commit [e7114cb](https://github.com/AdrianTrill/RedToGreen/tree/e7114cba9d2ae1e28700a6af1daeb4dba138da00). The tests revealed some bugs in RedToGreen. I fixed them afterwards, so the numbers don't include that.
+### What changed after the first test
 
-**One run was repeated.** In case 21, a bug in my own measurement stopped both baselines after they had handed in their patch. That must not count against them, so I [fixed it](https://github.com/AdrianTrill/RedToGreen/commit/b02994a1f769ae102eb06eeeb42ea2790f7e688e) and ran them again. The same bug also crashed RedToGreen in cases 21 and 22. That is its own fault, so it counts as not fixed.
+**RedToGreen ran once**, with the code of commit [e7114cb](https://github.com/AdrianTrill/RedToGreen/tree/e7114cba9d2ae1e28700a6af1daeb4dba138da00). The test revealed some bugs in it. I fixed them afterwards, so the numbers don't include that.
 
-**One column was added.** *Wrong fixes* only counts patches that pass in the sandbox but fail the real check. That made *one prompt* look more careful than it is, because most of its wrong patches already fail in the sandbox, which it never asks. So the tables now also show how many patches of a system were right.
+**The baselines ran twice, because my first versions were too weak.** When I checked why *one prompt* often gave no patch, my own code was to blame. It showed at most 12 files, cut every file over 20,000 characters, and didn't tell the model that the text it replaces must be unique. The *formatters* missed some tools that a person would simply have installed. So I improved both and ran them again on all cases. That breaks my rule not to change anything after the test, but only in favor of the baselines. All tables show the second runs. In the first runs, *one prompt* fixed 26 of the 50 CI failures and solved 3 of the 20 issues, and the *formatters* fixed 10 CI failures. [Those files](https://github.com/AdrianTrill/RedToGreen/tree/3acbb14c09bd8eebc631d721715ad37e0b7ceafc/results) are still in the history.
 
-**When one prompt gave no patch.** This happened 10 times. In 6 cases, the model thought until its limit of 64,000 tokens, twice in a row. In 4 cases, its changes didn't match the files.
+**Three issues were repeated for both systems**, because my test setup couldn't handle something in these projects: [git submodules](https://github.com/AdrianTrill/RedToGreen/commit/7efbb94980c5a86e3dffeb4d811e8e8c1bf326ec), [files that the installation had changed](https://github.com/AdrianTrill/RedToGreen/commit/4d59929c1c6e2cb1e155dbf98217df84d036e019) and [an invisible character in a file name](https://github.com/AdrianTrill/RedToGreen/commit/f5d27d54efc18efe636b60b73970cdf8977eb634).
+
+**One column was added.** *Wrong fixes* only counts patches that pass in the sandbox but fail the real check. That makes *one prompt* look more careful than it is, because most of its wrong patches already fail in the sandbox, which it never asks. So the tables also show how many patches of a system were right.
+
+### A passing check isn't always a good fix
+
+I read all patches that count as fixed in benchmark 1.
+
+- **RedToGreen (27):** I would merge 24 of them as they are. Two also change something only because of the sandbox: [277](ci-repair-bench/test/redtogreen/277.json) sets a memory limit for the tests, and [500](ci-repair-bench/test/redtogreen/500.json) changes how pre-commit installs a tool. [204](ci-repair-bench/test/redtogreen/204.json) changes what a test expects. RedToGreen lists that in the pull request, and a person has to decide.
+- **One prompt (27):** I would merge 25. [169](ci-repair-bench/test/one-prompt/169.json) replaces an exact type with `Any`, and [182](ci-repair-bench/test/one-prompt/182.json) squeezes a new method in front of the constructor.
+
+In the development cases, the first version of *one prompt* found two tricks that my rules didn't know: it ran a failing check twice, and it excluded the files that the check complained about. RedToGreen now [rejects both](https://github.com/AdrianTrill/RedToGreen/commit/c4744a7722493d285ce7fc7461e392a495c0682b).
+
+**When *one prompt* gave no patch.** This happened in 15 of the 70 cases. In 12 of them, the model thought until its limit of 64,000 tokens, twice in a row. In the other 3, its changes didn't fit the files.
 
 ## Rules for both benchmarks
 
@@ -36,7 +51,7 @@ Next to the page, every system has a file for every case, with its patch and wha
 
 **Costs** use the public price of the model, $0.045 per million input tokens and $0.25 per million output tokens. The model runs on a private server, so nothing was actually paid.
 
-**Development.** I improved RedToGreen and the baselines only with the 15 development cases of benchmark 1 and with older SWE-rebench issues that aren't part of benchmark 2.
+**Development.** I improved RedToGreen only with the 15 development cases of benchmark 1 and with older SWE-rebench issues that aren't part of benchmark 2.
 
 ## Benchmark 1: failing CI
 
@@ -57,8 +72,8 @@ Next to the page, every system has a file for every case, with its patch and wha
 **The systems**
 
 - *RedToGreen* runs the same code as the App. It only pushes to a fork instead of opening a pull request. Its patches have to pass in the sandbox first. The only exception is a step that needs something the sandbox doesn't have, such as Docker. Then every error from CI must be gone, and the agent has to explain the rest.
-- *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention. If the model doesn't give a usable answer, it is asked once more.
-- *Formatters, no AI* runs the project's own formatters and linters so that they fix what they can.
+- *One prompt* asks the model once. It sees the failed commands, their logs and the files that the logs mention, as many as fit into the model's memory (500,000 characters in total). If it doesn't give a usable answer, it is asked once more.
+- *Formatters, no AI* runs the project's own formatters and linters so that they fix what they can. Missing tools are installed.
 
 ## Benchmark 2: issues
 
@@ -75,4 +90,4 @@ Next to the page, every system has a file for every case, with its patch and wha
 **The systems**
 
 - *RedToGreen* runs the same code as the App for a labeled issue. It writes a failing test, then a fix that makes it pass. If it can't do that, it hands in nothing.
-- *One prompt* asks the model once. It sees the issue and the files that the issue mentions. If those are fewer than five, the files that share the most words with the issue are added. Every answer counts as handed in, because nothing checks it.
+- *One prompt* asks the model once. It sees the issue and the files that the issue mentions. The files that share the most words with the issue fill the rest of its memory. Every answer counts as handed in, because nothing checks it.
