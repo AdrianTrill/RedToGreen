@@ -1,0 +1,23 @@
+{
+  "case": "45",
+  "system": "one-prompt",
+  "outcome": "Sphinx treats the lone `*` in the resource-name examples (e.g. `corpora/*/documents/`) as an inline emphasis start-string, causing the docs build to fail with -W. Escape the asterisks in both the Document and Chunk docstrings.",
+  "tries": [
+    {
+      "patch": "diff --git a/packages/google-ai-generativelanguage/google/ai/generativelanguage_v1beta/types/retriever.py b/packages/google-ai-generativelanguage/google/ai/generativelanguage_v1beta/types/retriever.py\nindex c00ad1b8..24993fac 100644\n--- a/packages/google-ai-generativelanguage/google/ai/generativelanguage_v1beta/types/retriever.py\n+++ b/packages/google-ai-generativelanguage/google/ai/generativelanguage_v1beta/types/retriever.py\n@@ -88,7 +88,7 @@ class Document(proto.Message):\n     Attributes:\n         name (str):\n             Immutable. Identifier. The ``Document`` resource name. The\n-            ID (name excluding the \"corpora/*/documents/\" prefix) can\n+            ID (name excluding the \"corpora/\\*/documents/\" prefix) can\n             contain up to 40 characters that are lowercase alphanumeric\n             or dashes (-). The ID cannot start or end with a dash. If\n             the name is empty on create, a unique name will be derived\n@@ -315,7 +315,7 @@ class Chunk(proto.Message):\n     Attributes:\n         name (str):\n             Immutable. Identifier. The ``Chunk`` resource name. The ID\n-            (name excluding the \"corpora/*/documents/*/chunks/\" prefix)\n+            (name excluding the \"corpora/\\*/documents/\\*/chunks/\" prefix)\n             can contain up to 40 characters that are lowercase\n             alphanumeric or dashes (-). The ID cannot start or end with\n             a dash. If the name is empty on create, a random\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "ddb618651deb9904eceb0310d01a801a5710ad42",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 25682,
+    "output_tokens": 1926,
+    "cost_usd": 0.00163719,
+    "seconds": 9.094716791998508
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

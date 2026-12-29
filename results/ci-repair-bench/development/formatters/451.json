@@ -1,0 +1,23 @@
+{
+  "case": "451",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/prompt_strategies/dpo/chat_template.py b/src/axolotl/prompt_strategies/dpo/chat_template.py\nindex 08710c6..f342702 100644\n--- a/src/axolotl/prompt_strategies/dpo/chat_template.py\n+++ b/src/axolotl/prompt_strategies/dpo/chat_template.py\n@@ -91,4 +91,4 @@ def default(\n \n         return result\n \n-    return transform_fn, {\"remove_columns\":[field_messages]}\n+    return transform_fn, {\"remove_columns\": [field_messages]}\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4d4e2e20a920b81a4fbb2ee8b9d76773638a1d9f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 99.27371849999872
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "171",
+  "system": "one-prompt",
+  "outcome": "Fix the undefined name `tool` in the list comprehension; the condition should filter tools by `tool.result`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/team/team.py b/libs/agno/agno/team/team.py\nindex 7759eb6..b9b5ac3 100644\n--- a/libs/agno/agno/team/team.py\n+++ b/libs/agno/agno/team/team.py\n@@ -5628,7 +5628,7 @@ class Team:\n \n                     # If the content is empty but we have tool calls\n                     elif member_agent_run_response.event == RunEvent.tool_call_completed and member_agent_run_response.tools is not None and len(member_agent_run_response.tools) > 0:\n-                        yield \",\".join([tool.result for tool in member_agent_run_response.tools and tool.result])  # type: ignore\n+                        yield \",\".join([tool.result for tool in member_agent_run_response.tools if tool.result])  # type: ignore\n                 elif issubclass(type(member_agent_run_response.content), BaseModel):\n                     try:\n                         yield member_agent_run_response.content.model_dump_json(indent=2)  # type: ignore\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "5995006862f71627c715c1c8e3152698d45ab6b9",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 66275,
+    "output_tokens": 189,
+    "cost_usd": 0.003029625,
+    "seconds": 6.9482154999996055
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

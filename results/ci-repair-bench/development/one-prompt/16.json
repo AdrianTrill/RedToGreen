@@ -1,0 +1,23 @@
+{
+  "case": "16",
+  "system": "one-prompt",
+  "outcome": "isort requires the names in the `from beets import ...` statement to be sorted alphabetically.",
+  "tries": [
+    {
+      "patch": "diff --git a/beetsplug/edit.py b/beetsplug/edit.py\nindex 8a07fcc..2743dd9 100644\n--- a/beetsplug/edit.py\n+++ b/beetsplug/edit.py\n@@ -23,7 +23,7 @@ from tempfile import NamedTemporaryFile\n \n import yaml\n \n-from beets import plugins, ui, util, config\n+from beets import config, plugins, ui, util\n from beets.dbcore import types\n from beets.importer import action\n from beets.ui.commands import PromptChoice, _do_query\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "b0d7900883075442fc831f50a88eb036854450d6",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4339,
+    "output_tokens": 160,
+    "cost_usd": 0.000235255,
+    "seconds": 2.2828841659993486
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

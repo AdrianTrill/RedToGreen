@@ -1,0 +1,23 @@
+{
+  "case": "171",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/team/team.py b/libs/agno/agno/team/team.py\nindex 7759eb6..87ea92e 100644\n--- a/libs/agno/agno/team/team.py\n+++ b/libs/agno/agno/team/team.py\n@@ -5088,7 +5088,9 @@ class Team:\n                             and member_agent_run_response_chunk.tools is not None\n                             and len(member_agent_run_response_chunk.tools) > 0\n                         ):\n-                            yield \",\".join([tool.result for tool in member_agent_run_response_chunk.tools if tool.result])  # type: ignore\n+                            yield \",\".join(\n+                                [tool.result for tool in member_agent_run_response_chunk.tools if tool.result]\n+                            )  # type: ignore\n                 else:\n                     member_agent_run_response = member_agent.run(\n                         member_agent_task, images=images, videos=videos, audio=audio, files=files, stream=False\n@@ -5627,8 +5629,12 @@ class Team:\n                         yield member_agent_run_response.content\n \n                     # If the content is empty but we have tool calls\n-                    elif member_agent_run_response.event == RunEvent.tool_call_completed and member_agent_run_response.tools is not None and len(member_agent_run_response.tools) > 0:\n-                        yield \",\".join([tool.result for tool in member_agent_run_response.tools and tool.result])  # type: ignore\n+                    elif (\n+                        member_agent_run_response.event == RunEvent.tool_call_completed\n+                        and member_agent_run_response.tools is not None\n+                        and len(member_agent_run_response.tools) > 0\n+                    ):\n+                        yield \",\".join([tool.result for tool in member_agent_run_response.tools if tool.result])  # type: ignore\n                 elif issubclass(type(member_agent_run_response.content), BaseModel):\n                     try:\n                         yield member_agent_run_response.content.model_dump_json(indent=2)  # type: ignore\n@@ -5971,7 +5977,11 @@ class Team:\n                         yield member_agent_run_response.content\n \n                     # If the content is empty but we have tool calls\n-                    elif member_agent_run_response.event == RunEvent.tool_call_completed and member_agent_run_response.tools is not None and len(member_agent_run_response.tools) > 0:\n+                    elif (\n+                        member_agent_run_response.event == RunEvent.tool_call_completed\n+                        and member_agent_run_response.tools is not None\n+                        and len(member_agent_run_response.tools) > 0\n+                    ):\n                         yield \",\".join([tool.result for tool in member_agent_run_response.tools if tool.result])  # type: ignore\n                 elif issubclass(type(member_agent_run_response.content), BaseModel):\n                     try:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "89fae9d2deb84097f1c5f8089a984bbd61f617f6",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 12,
+    "input_tokens": 72974,
+    "output_tokens": 1627,
+    "cost_usd": 0.0036905799999999997,
+    "seconds": 261.41550062500755
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

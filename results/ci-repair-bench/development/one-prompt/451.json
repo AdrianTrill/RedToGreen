@@ -1,0 +1,23 @@
+{
+  "case": "451",
+  "system": "one-prompt",
+  "outcome": "Black requires a space after the colon in the dict literal.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/prompt_strategies/dpo/chat_template.py b/src/axolotl/prompt_strategies/dpo/chat_template.py\nindex 08710c6..f342702 100644\n--- a/src/axolotl/prompt_strategies/dpo/chat_template.py\n+++ b/src/axolotl/prompt_strategies/dpo/chat_template.py\n@@ -91,4 +91,4 @@ def default(\n \n         return result\n \n-    return transform_fn, {\"remove_columns\":[field_messages]}\n+    return transform_fn, {\"remove_columns\": [field_messages]}\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4d4e2e20a920b81a4fbb2ee8b9d76773638a1d9f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4707,
+    "output_tokens": 136,
+    "cost_usd": 0.000245815,
+    "seconds": 1.6186497090002376
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

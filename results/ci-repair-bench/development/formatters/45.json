@@ -1,0 +1,28 @@
+{
+  "case": "45",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "",
+      "passes_sandbox": false,
+      "broken_rules": [
+        {
+          "rule": "it changes more files than a person can review",
+          "detail": "10039 files, 1000 at most"
+        }
+      ],
+      "pushed": "",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 936.6980687079995
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

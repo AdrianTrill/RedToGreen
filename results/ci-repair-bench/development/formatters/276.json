@@ -1,0 +1,23 @@
+{
+  "case": "276",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/sqlglot/transforms.py b/sqlglot/transforms.py\nindex 464c66e..0769df3 100644\n--- a/sqlglot/transforms.py\n+++ b/sqlglot/transforms.py\n@@ -926,9 +926,9 @@ def eliminate_join_marks(expression: exp.Expression) -> exp.Expression:\n             if not left_join_table:\n                 continue\n \n-            assert not (len(left_join_table) > 1), (\n-                \"Cannot combine JOIN predicates from different tables\"\n-            )\n+            assert not (\n+                len(left_join_table) > 1\n+            ), \"Cannot combine JOIN predicates from different tables\"\n \n             for col in join_cols:\n                 col.set(\"join_mark\", False)\n@@ -958,9 +958,9 @@ def eliminate_join_marks(expression: exp.Expression) -> exp.Expression:\n \n         if query_from.alias_or_name in new_joins:\n             only_old_joins = old_joins.keys() - new_joins.keys()\n-            assert len(only_old_joins) >= 1, (\n-                \"Cannot determine which table to use in the new FROM clause\"\n-            )\n+            assert (\n+                len(only_old_joins) >= 1\n+            ), \"Cannot determine which table to use in the new FROM clause\"\n \n             new_from_name = list(only_old_joins)[0]\n             query.set(\"from\", exp.From(this=old_joins[new_from_name].this))\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "7799353f0d2b461f8cd5454957b9c3b0afc1dd68",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 35.496207583000796
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

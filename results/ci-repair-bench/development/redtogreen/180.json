@@ -1,0 +1,23 @@
+{
+  "case": "180",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/models/cerebras/cerebras.py b/libs/agno/agno/models/cerebras/cerebras.py\nindex 0c230b5..d840267 100644\n--- a/libs/agno/agno/models/cerebras/cerebras.py\n+++ b/libs/agno/agno/models/cerebras/cerebras.py\n@@ -160,7 +160,11 @@ class Cerebras(Model):\n             request_params[\"parallel_tool_calls\"] = False\n \n         # Handle response format for structured outputs\n-        if self.response_format[\"type\"] == \"json_schema\" and \"json_schema\" in self.response_format:\n+        if (\n+            self.response_format is not None\n+            and self.response_format[\"type\"] == \"json_schema\"\n+            and \"json_schema\" in self.response_format\n+        ):\n             # Ensure json_schema has strict=True as required by Cerebras API-- Reference: https://arc.net/l/quote/tkifovqh\n             schema = self.response_format[\"json_schema\"]\n             if isinstance(schema, dict) and \"schema\" in schema:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "89ead466fc334190d6a321b52b8501716734f3de",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 10,
+    "input_tokens": 37872,
+    "output_tokens": 1003,
+    "cost_usd": 0.00195499,
+    "seconds": 276.2243722919957
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,23 @@
+{
+  "case": "574",
+  "system": "one-prompt",
+  "outcome": "The module src/crewai/tools/base_tool.py uses `Optional` in the `EnvVar` model but never imports it, causing a NameError during collection of every test. Add the missing import.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/crewai/tools/base_tool.py b/src/crewai/tools/base_tool.py\nindex 99e66db..7d22e6b 100644\n--- a/src/crewai/tools/base_tool.py\n+++ b/src/crewai/tools/base_tool.py\n@@ -14,6 +14,9 @@ from pydantic import BaseModel as PydanticBaseModel\n \n from crewai.tools.structured_tool import CrewStructuredTool\n \n+from typing import Optional\n+\n+\n class EnvVar(BaseModel):\n     name: str\n     description: str\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "63c59d2424b4f6365f959304ef64aa472bcc530a",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 124532,
+    "output_tokens": 371,
+    "cost_usd": 0.00569669,
+    "seconds": 11.435038165998776
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

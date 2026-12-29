@@ -1,0 +1,23 @@
+{
+  "case": "74",
+  "system": "one-prompt",
+  "outcome": "The `type` constructor argument is never stored on the instance, so `to_dict` references a missing `self.type` attribute. Assign it in `__init__`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/base.py b/libs/agno/agno/app/base.py\nindex d1a0880..1031bc5 100644\n--- a/libs/agno/agno/app/base.py\n+++ b/libs/agno/agno/app/base.py\n@@ -45,6 +45,7 @@ class BaseAPIApp(ABC):\n         self.app_id: Optional[str] = app_id\n         self.name: Optional[str] = name\n         self.description = description\n+        self.type: Optional[str] = type\n         self.set_app_id()\n \n         if self.agent:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "126809778da580b36f924114c87c89c4c375855c",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2288,
+    "output_tokens": 196,
+    "cost_usd": 0.00015195999999999997,
+    "seconds": 1.3633618750000096
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

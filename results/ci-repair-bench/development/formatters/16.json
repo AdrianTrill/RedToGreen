@@ -1,0 +1,23 @@
+{
+  "case": "16",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/beet b/beet\nindex abf55ec..4fc82f6 100755\n--- a/beet\n+++ b/beet\n@@ -17,5 +17,5 @@\n \n import beets.ui\n \n-if __name__ == '__main__':\n+if __name__ == \"__main__\":\n     beets.ui.main()\ndiff --git a/beetsplug/edit.py b/beetsplug/edit.py\nindex 8a07fcc..8f366ed 100644\n--- a/beetsplug/edit.py\n+++ b/beetsplug/edit.py\n@@ -23,7 +23,7 @@ from tempfile import NamedTemporaryFile\n \n import yaml\n \n-from beets import plugins, ui, util, config\n+from beets import config, plugins, ui, util\n from beets.dbcore import types\n from beets.importer import action\n from beets.ui.commands import PromptChoice, _do_query\n@@ -246,7 +246,7 @@ class EditPlugin(plugins.BeetsPlugin):\n                 old_str += f\"# - {key}\\n\"\n             for obj in old_data:\n                 # those values will be enforced later anyway\n-                obj.update({k:v.get() for k,v in set_fields.items()})\n+                obj.update({k: v.get() for k, v in set_fields.items()})\n         else:\n             old_str = \"\"\n \ndiff --git a/docs/conf.py b/docs/conf.py\nindex 8206124..c2f08f5 100644\n--- a/docs/conf.py\n+++ b/docs/conf.py\n@@ -60,9 +60,9 @@ man_pages = [\n ]\n \n # Options for pydata theme\n-html_theme = 'pydata_sphinx_theme'\n+html_theme = \"pydata_sphinx_theme\"\n html_theme_options = {\n-    'collapse_navigation': True,\n+    \"collapse_navigation\": True,\n     \"logo\": {\n         \"text\": \"beets\",\n     },\n@@ -70,5 +70,5 @@ html_theme_options = {\n }\n html_title = \"beets\"\n html_logo = \"_static/beets_logo_nobg.png\"\n-html_static_path = ['_static']\n-html_css_files = ['beets.css']\n+html_static_path = [\"_static\"]\n+html_css_files = [\"beets.css\"]\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "184cd17ff812c46621feabd1d94851d4f42beee4",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 24.692143083999326
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

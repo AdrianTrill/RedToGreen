@@ -1,0 +1,23 @@
+{
+  "case": "64",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/commands_test.py b/tests/commands_test.py\nindex cdbfa21..e7ca8db 100644\n--- a/tests/commands_test.py\n+++ b/tests/commands_test.py\n@@ -112,10 +112,7 @@ def test_plugin_cycle(testbot):\n     ]\n \n     for plugin in plugins:\n-        testbot.assertInCommand(\n-            f\"!repos install {plugin}\",\n-            f\"Installing {plugin}...\"\n-        ),\n+        testbot.assertInCommand(f\"!repos install {plugin}\", f\"Installing {plugin}...\")\n         assert (\n             \"A new plugin repository has been installed correctly from errbotio/err-helloworld\"\n             in testbot.pop_message(timeout=60)\ndiff --git a/tox.ini b/tox.ini\nindex 17efb40..0767922 100644\n--- a/tox.ini\n+++ b/tox.ini\n@@ -12,7 +12,7 @@ commands = pytest -v tests/\n recreate = true\n \n [testenv:codestyle]\n-deps = black\n+deps = black==23.10.1\n commands =\n     black --check errbot/ tests/ tools/\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "61873234f804a9e84941387588979379bb6e1b67",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 14,
+    "input_tokens": 110060,
+    "output_tokens": 2792,
+    "cost_usd": 0.0056507,
+    "seconds": 1658.8161945430038
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

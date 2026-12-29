@@ -1,0 +1,23 @@
+{
+  "case": "574",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/crewai/tools/base_tool.py b/src/crewai/tools/base_tool.py\nindex 99e66db..67f57b1 100644\n--- a/src/crewai/tools/base_tool.py\n+++ b/src/crewai/tools/base_tool.py\n@@ -1,7 +1,7 @@\n import asyncio\n from abc import ABC, abstractmethod\n from inspect import signature\n-from typing import Any, Callable, Type, get_args, get_origin\n+from typing import Any, Callable, List, Optional, Type, get_args, get_origin\n \n from pydantic import (\n     BaseModel,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "96ae8105fa6bd8b1a911639553b2c97a432114cf",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 11,
+    "input_tokens": 140611,
+    "output_tokens": 1572,
+    "cost_usd": 0.006720494999999999,
+    "seconds": 507.1058846259548
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

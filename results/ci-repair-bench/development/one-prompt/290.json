@@ -1,0 +1,15 @@
+{
+  "case": "290",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. Pylint fails because its dependency `dill` is not installed. Add `dill` to the project's requirements so CI installs it before running pylint.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 42802,
+    "output_tokens": 68990,
+    "cost_usd": 0.01917359,
+    "seconds": 340.04667075
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

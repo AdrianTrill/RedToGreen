@@ -1,0 +1,23 @@
+{
+  "case": "64",
+  "system": "one-prompt",
+  "outcome": "Black wants the assertInCommand call collapsed onto a single line (it fits within 88 chars).",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/commands_test.py b/tests/commands_test.py\nindex cdbfa21..8d33df5 100644\n--- a/tests/commands_test.py\n+++ b/tests/commands_test.py\n@@ -112,10 +112,7 @@ def test_plugin_cycle(testbot):\n     ]\n \n     for plugin in plugins:\n-        testbot.assertInCommand(\n-            f\"!repos install {plugin}\",\n-            f\"Installing {plugin}...\"\n-        ),\n+        testbot.assertInCommand(f\"!repos install {plugin}\", f\"Installing {plugin}...\"),\n         assert (\n             \"A new plugin repository has been installed correctly from errbotio/err-helloworld\"\n             in testbot.pop_message(timeout=60)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "c23a4661563aee438ffe41371c88fa91a53538ca",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5741,
+    "output_tokens": 889,
+    "cost_usd": 0.00048059499999999995,
+    "seconds": 6.324269834000006
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

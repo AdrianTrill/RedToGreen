@@ -1,0 +1,23 @@
+{
+  "case": "74",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/base.py b/libs/agno/agno/app/base.py\nindex d1a0880..089e80a 100644\n--- a/libs/agno/agno/app/base.py\n+++ b/libs/agno/agno/app/base.py\n@@ -17,6 +17,8 @@ from agno.utils.log import log_debug, log_info\n \n \n class BaseAPIApp(ABC):\n+    type: Optional[str] = None\n+\n     def __init__(\n         self,\n         agent: Optional[Agent] = None,\n@@ -45,6 +47,8 @@ class BaseAPIApp(ABC):\n         self.app_id: Optional[str] = app_id\n         self.name: Optional[str] = name\n         self.description = description\n+        if type is not None:\n+            self.type = type\n         self.set_app_id()\n \n         if self.agent:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "72eabac2b96239f2f4338c8b791f27bea4cd513c",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 26,
+    "input_tokens": 182778,
+    "output_tokens": 3508,
+    "cost_usd": 0.00910201,
+    "seconds": 347.3444887499936
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

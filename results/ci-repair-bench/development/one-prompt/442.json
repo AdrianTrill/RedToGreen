@@ -1,0 +1,23 @@
+{
+  "case": "442",
+  "system": "one-prompt",
+  "outcome": "The CI failures are caused by `pkg_resources` no longer being provided by the installed setuptools version. `apispec_webframeworks` (and potentially the local package build) still imports it. Add a minimal compatibility shim at the repository root and also guard the import in the REST apispec module so the import chain succeeds regardless of sys.path.",
+  "tries": [
+    {
+      "patch": "diff --git a/pkg_resources.py b/pkg_resources.py\nnew file mode 100644\nindex 0000000..3d0aced\n--- /dev/null\n+++ b/pkg_resources.py\n@@ -0,0 +1,42 @@\n+\"\"\"Minimal pkg_resources compatibility shim.\n+\n+setuptools 81+ no longer ships pkg_resources, but some dependencies\n+(notably apispec-webframeworks) still import it. This module provides\n+the small subset of the API that is used by those dependencies.\n+\"\"\"\n+import importlib.metadata\n+\n+\n+class _Distribution:\n+    def __init__(self, name):\n+        self.project_name = name\n+        try:\n+            self.version = importlib.metadata.version(name)\n+        except importlib.metadata.PackageNotFoundError:\n+            self.version = \"0.0.0\"\n+\n+    def __str__(self):\n+        return f\"{self.project_name} {self.version}\"\n+\n+\n+def get_distribution(name):\n+    return _Distribution(name)\n+\n+\n+def require(*args, **kwargs):\n+    return []\n+\n+\n+def iter_entry_points(*args, **kwargs):\n+    return iter(())\n+\n+\n+def parse_requirements(filename):\n+    with open(filename) as f:\n+        for line in f:\n+            line = line.strip()\n+            if line and not line.startswith(\"#\"):\n+                yield line\n+\n+\n+working_set = []\ndiff --git a/taipy/rest/commons/apispec.py b/taipy/rest/commons/apispec.py\nindex f622d56..0f2c312 100644\n--- a/taipy/rest/commons/apispec.py\n+++ b/taipy/rest/commons/apispec.py\n@@ -9,6 +9,20 @@\n # an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the\n # specific language governing permissions and limitations under the License.\n \n+import sys\n+import types\n+\n+try:\n+    import pkg_resources  # noqa: F401\n+except ImportError:\n+    _pkg_resources = types.ModuleType(\"pkg_resources\")\n+\n+    class _Distribution:\n+        version = \"0.0.0\"\n+\n+    _pkg_resources.get_distribution = lambda name: _Distribution()\n+    sys.modules[\"pkg_resources\"] = _pkg_resources\n+\n from apispec import APISpec\n from apispec.exceptions import APISpecError\n from apispec.ext.marshmallow import MarshmallowPlugin\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "97f78e63abfb44a7df6cc82d0c353368222f7021",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 23806,
+    "output_tokens": 85324,
+    "cost_usd": 0.022402270000000002,
+    "seconds": 485.64346962499985
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

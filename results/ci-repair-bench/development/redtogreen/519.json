@@ -1,0 +1,23 @@
+{
+  "case": "519",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/ci/test_filesystem.py b/tests/ci/test_filesystem.py\nindex 666c7fb..9bb1e54 100644\n--- a/tests/ci/test_filesystem.py\n+++ b/tests/ci/test_filesystem.py\n@@ -428,10 +428,9 @@ class TestFileSystem:\n \t\tfile_obj = fs2.get_file('custom.txt')\n \t\tassert file_obj is not None\n \t\tassert file_obj.content == 'Custom content'\n-\t\tassert (\n-\t\t\tfs2.get_file('extracted_content_0.md').content is not None\n-\t\t\tand fs2.get_file('extracted_content_0.md').content == 'Extracted data'\n-\t\t)\n+\t\textracted_file = fs2.get_file('extracted_content_0.md')\n+\t\tassert extracted_file is not None\n+\t\tassert extracted_file.content == 'Extracted data'\n \n \t\t# Verify files exist on disk\n \t\tassert (fs2.data_dir / 'results.md').exists()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e207bfc9d5635728e665803d3f9ab3675b6455f2",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 6,
+    "input_tokens": 20729,
+    "output_tokens": 748,
+    "cost_usd": 0.001119805,
+    "seconds": 392.98607133298356
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

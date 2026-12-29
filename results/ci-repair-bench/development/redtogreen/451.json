@@ -1,0 +1,23 @@
+{
+  "case": "451",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/prompt_strategies/dpo/chat_template.py b/src/axolotl/prompt_strategies/dpo/chat_template.py\nindex 08710c6..f342702 100644\n--- a/src/axolotl/prompt_strategies/dpo/chat_template.py\n+++ b/src/axolotl/prompt_strategies/dpo/chat_template.py\n@@ -91,4 +91,4 @@ def default(\n \n         return result\n \n-    return transform_fn, {\"remove_columns\":[field_messages]}\n+    return transform_fn, {\"remove_columns\": [field_messages]}\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a55f11a1c7e9fbc1aa8d3079a0077f905783f00f",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 8,
+    "input_tokens": 57324,
+    "output_tokens": 808,
+    "cost_usd": 0.00278158,
+    "seconds": 406.5752525810094
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

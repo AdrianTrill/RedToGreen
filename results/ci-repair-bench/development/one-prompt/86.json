@@ -1,0 +1,23 @@
+{
+  "case": "86",
+  "system": "one-prompt",
+  "outcome": "Mypy error: bare `return` in a function annotated to return `Optional[AccuracyResult]`. Return `None` explicitly.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/eval/accuracy.py b/libs/agno/agno/eval/accuracy.py\nindex dea90b3..f281138 100644\n--- a/libs/agno/agno/eval/accuracy.py\n+++ b/libs/agno/agno/eval/accuracy.py\n@@ -457,7 +457,7 @@ Remember: You must only compare the agent_output to the expected_output. The exp\n         if result is not None:\n             if self._using_custom_response():\n                 print(f\"Evaluator Agent response: {result}\")\n-                return\n+                return None\n \n             self.result.results.append(result)  # type: ignore\n             self.result.compute_stats()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "32f93dccef1352a4b2e94ba4212d772de53fb73e",
+      "conclusion": "passed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4971,
+    "output_tokens": 251,
+    "cost_usd": 0.00028644499999999997,
+    "seconds": 2.686419415999808
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

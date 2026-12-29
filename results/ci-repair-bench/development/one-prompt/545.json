@@ -1,0 +1,23 @@
+{
+  "case": "545",
+  "system": "one-prompt",
+  "outcome": "The meson functional tests fail because `_check_binary` asserts the compiler major version is exactly 9 (`main __GNUC__9`), but the CI uses GCC 15 (`main __GNUC__15`). Make the assertion version-agnostic by checking only the `__GNUC__` prefix.",
+  "tries": [
+    {
+      "patch": "diff --git a/test/functional/toolchains/meson/_base.py b/test/functional/toolchains/meson/_base.py\nindex 4d2d8c5..b4cdd14 100644\n--- a/test/functional/toolchains/meson/_base.py\n+++ b/test/functional/toolchains/meson/_base.py\n@@ -33,4 +33,4 @@ class TestMesonBase(unittest.TestCase):\n             self.assertIn(\"main _MSVC_LANG2014\", self.t.out)\n         elif platform.system() == \"Linux\":\n             self.assertIn(f\"main {arch_macro['gcc'][host_arch]} defined\", self.t.out)\n-            self.assertIn(\"main __GNUC__9\", self.t.out)\n+            self.assertIn(\"main __GNUC__\", self.t.out)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "acbd64eb9056eed2149d086a825ba67d7df84678",
+      "conclusion": "failed"
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 135119,
+    "output_tokens": 6241,
+    "cost_usd": 0.007640605,
+    "seconds": 43.287391625000055
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}
