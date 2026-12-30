@@ -112,7 +112,7 @@ def _review(state: State) -> list[str]:
         return []
     concerns = [f"- {prose(' '.join(text.split()))}" for text in state.review.concerns]
     opinion = (
-        "would merge it. In my tests, it missed 12 of 32 wrong fixes, so please check it yourself."
+        "would merge it. In my tests, it missed 16 of 52 wrong fixes, so please check it yourself."
         if state.review.can_be_merged
         else "has doubts:"
     )

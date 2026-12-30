@@ -1,0 +1,299 @@
+[
+  {
+    "issue": "HKUDS__nanobot-4048",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "nanobot/agent/runner.py: the change imports `is_arrearage_response` as a module-level name from `nanobot.providers.base`, but the change only adds it as a classmethod on `LLMProvider`. The import fails at module load: `ImportError: cannot import name 'is_arrearage_response' from 'nanobot.providers.base'`. This breaks `nanobot.agent.runner` and therefore the whole agent package (e.g. `pytest tests/agent` fails during conftest import). The interface also specifies a module-level function at `nanobot/providers/base.py`, so the function must be exposed at module level (or the runner must call `LLMProvider.is_arrearage_response`).",
+      "nanobot/providers/base.py: `is_arrearage_response` only checks billing tokens in `error_type`/`error_code`, not in `response.content`. A response whose content is just `insufficient_quota`, `quota_exceeded`, `quota_exhausted`, or `billing_hard_limit_reached` (with no structured metadata) returns False, even though the existing `_NON_RETRYABLE_429_TEXT_MARKERS` treats `insufficient_quota` as a content marker. This is reachable in practice: `AzureOpenAIProvider._handle_error` builds `LLMResponse(content=msg, finish_reason=\"error\")` with no `error_type`/`error_code`/`error_status_code`, so an arrearage body containing one of those tokens would not be surfaced as a billing warning."
+    ]
+  },
+  {
+    "issue": "HKUDS__nanobot-4048",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "nanobot/providers/base.py: `is_arrearage_response` reuses `_NON_RETRYABLE_429_TEXT_MARKERS`, which contains `credit balance too low` but not the actual Anthropic arrearage wording `Your credit balance is too low to access the Anthropic API...`. I verified that `LLMProvider.is_arrearage_response(LLMResponse(content='Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.', finish_reason='error', error_status_code=400, error_type='invalid_request_error'))` returns False. So an Anthropic API key in arrearage still gets the raw provider dump/generic error instead of the billing warning, leaving the issue only partially fixed for a common provider."
+    ]
+  },
+  {
+    "issue": "HKUDS__nanobot-4129",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "nanobot/session/manager.py: `retain_recent_legal_suffix` no longer enforces the hard message cap in the else branch. `retained = list(self.messages[latest_user:])` can be much longer than `max_messages`, and the old hard-cap block was deleted. This breaks `tests/agent/test_session_manager_history.py::test_retain_recent_legal_suffix_hard_cap_with_long_non_user_chain` (asserts `len(session.messages) <= 6`, now 14), so the test suite is red. It also contradicts the stated interface ('at most max_messages') and the method's own docstring ('constrained by a hard message cap'). If the new behavior is intended, the test and docstring must be updated; otherwise the cap must be preserved.",
+      "nanobot/session/manager.py: Because the hard cap is gone, `enforce_file_cap` no longer bounds the session file when the recent messages are all assistant/tool. I reproduced this: a session with 1 user message followed by 2000 assistant messages, then `enforce_file_cap(limit=2000)`, still has 2001 messages afterwards (nothing archived). The file-size safety mechanism is therefore ineffective in exactly the else-branch case, allowing the session to grow unbounded."
+    ]
+  },
+  {
+    "issue": "HKUDS__nanobot-4129",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "nanobot/session/manager.py: the else branch now sets `retained = list(self.messages[latest_user:])` and the hard-cap block was deleted, so `retain_recent_legal_suffix` no longer trims to at most `max_messages` (the documented interface says \"at most max_messages\"). This breaks `enforce_file_cap`: with one user message followed by 3000 assistant messages, `enforce_file_cap(limit=2000)` leaves all 3001 messages and archives nothing (verified by running it), so the session file can grow unbounded. The old code enforced the cap (kept 2000). The change should fix the archive/kept overlap without dropping the hard-cap guarantee (or `enforce_file_cap` needs a separate bound).",
+      "tests/agent/test_session_manager_history.py: `test_retain_recent_legal_suffix_hard_cap_with_long_non_user_chain` was changed from asserting `len(session.messages) <= 6` to asserting `len == 14` and `dropped == []`. This weakens the test that guarded the hard cap, hiding the regression above rather than fixing it. The old expectation (a hard cap) matches the function's documented contract, so it was not wrong.",
+      "tests/tools/test_exec_session_tools.py: the change replaces a fixed `asyncio.sleep(1.2)` with a polling loop in `test_write_stdin_preserves_completed_session_output_until_polled`. This is unrelated to the reported bug and is scope creep in the same change; it should be split out or dropped."
+    ]
+  },
+  {
+    "issue": "HKUDS__nanobot-4274",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "nanobot/command/builtin.py: `cmd_new` still calls `loop.consolidator.archive(snapshot)` without `session_key`. The resulting history entry has no `session_key`, so `read_recent_history_for_prompt` excludes it and the summary archived on `/new` is never injected into the (new) session's prompt. The evaluation contract explicitly requires `/new` archival to propagate the originating `session_key`. I reproduced this: archiving without a key produces `{\"cursor\":1,...,\"content\":\"...\"}` and `read_recent_history_for_prompt(0, session_key=\"cli:abc\")` returns `[]`.",
+      "nanobot/agent/loop.py: both `session.enforce_file_cap(on_archive=self.context.memory.raw_archive)` calls (lines ~1173 and ~1497) pass `raw_archive` as the callback, but `enforce_file_cap` invokes it as `on_archive(archive_chunk)` with no `session_key`. So file-cap raw archives are written untagged and are excluded from prompt injection. The contract says every archive path must propagate `session_key`; this path does not.",
+      "tests/agent/test_context_prompt_cache.py: the change breaks 4 existing tests (`test_unprocessed_history_injected_into_system_prompt`, `test_recent_history_capped_at_max`, `test_recent_history_truncated_at_max_chars`, `test_partial_dream_processing_shows_only_remainder`). They append history without `session_key` and call `build_system_prompt()` with no `session_key`, so the new `read_recent_history_for_prompt` drops every entry and `# Recent History` never appears. The change did not update these tests to pass a `session_key`, leaving the suite red.",
+      "tests/agent/test_loop_consolidation_tokens.py: `test_preflight_consolidation_before_llm_call` fails because its mock `track_consolidate(messages)` does not accept the new `session_key` keyword that `maybe_consolidate_by_tokens` now passes to `archive()`. The change added the kwarg but did not update this test, so the suite fails with `TypeError: ... got an unexpected keyword argument 'session_key'`."
+    ]
+  },
+  {
+    "issue": "HKUDS__nanobot-4274",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "Soju06__codex-lb-744",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "Soju06__codex-lb-744",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "agno-agi__agno-8148",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "The change only modifies libs/agno/agno/workflow/workflow.py, but the reported bug is in team.acontinue_run. The team path is untouched: in libs/agno/agno/team/_run.py, _aroute_requirements_to_members_stream (and the sync _route_requirements_to_members) still calls member.acontinue_run without passing the team's dependencies or session_state (lines ~5069/5075 and ~5171/5180). The member therefore builds its own RunContext with empty session_state/dependencies, so a confirmed member tool still sees run_context.session_state['user_token'] as None. The workflow RunContext change does not affect Team at all, so the issue is not solved."
+    ]
+  },
+  {
+    "issue": "agno-agi__agno-8148",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "libs/agno/agno/team/_run.py: the fix passes the team's own `run_context` object directly into every member's `continue_run`/`acontinue_run`. The member's `continue_run_dispatch` calls `opts.apply_to_context(run_context, ...)`, which unconditionally does `run_context.output_schema = self.output_schema` (see libs/agno/agno/agent/_run_options.py:67). So after routing, the team's `run_context.output_schema` has been overwritten with the member's output_schema (usually None). The team then calls `get_response_format(team, run_context=run_context)` (e.g. libs/agno/agno/team/_run.py:5590/5662), which reads `run_context.output_schema`, so a team with structured output loses its response format after a member HITL continuation. The same shared object is also mutated concurrently by multiple members (session_state/dependencies), so member state changes leak into the team and into sibling members. A copy of the team context (with the member's own run_id/session_id) would fix the reported issue without these side effects."
+    ]
+  },
+  {
+    "issue": "harbor-framework__harbor-1764",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "The change adds only tests; the actual gemini-cli implementation is missing. `src/harbor/agents/installed/gemini_cli.py` has no `_resolve_oauth_creds_path` method and `run()` never reads `GEMINI_OAUTH_CREDS_PATH`/`GEMINI_FORCE_OAUTH` or uploads `oauth_creds.json`. Running the new test file gives 16 failures out of 17 (e.g. `AttributeError` for the missing method, and `upload_file` called 0 times), so the issue is not solved at all.",
+      "Because the implementation is absent, the feature described in the issue (Login with Google / oauth-personal support) does not work; only the pre-existing API-key path remains, and the single passing test merely asserts that existing behavior."
+    ]
+  },
+  {
+    "issue": "harbor-framework__harbor-1764",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "src/harbor/agents/installed/gemini_cli.py: the change uploads `oauth_creds.json` but never selects OAuth as the auth method. Gemini CLI resolves auth from `GEMINI_API_KEY` / `GOOGLE_GENAI_USE_VERTEXAI` / `GOOGLE_GENAI_USE_GCA` or `settings.security.auth.selectedType`; the change sets none of these, so a run with only `GEMINI_FORCE_OAUTH=true` will not use the uploaded credentials (it will prompt or fail with 'Please set an Auth method...'). Set `GOOGLE_GENAI_USE_GCA=true` (or write `security.auth.selectedType: \"oauth-personal\"`) when injecting creds.",
+      "src/harbor/agents/installed/gemini_cli.py: when OAuth is selected, the change still forwards `GEMINI_API_KEY` (and `GOOGLE_GENAI_USE_VERTEXAI` / `GOOGLE_APPLICATION_CREDENTIALS`) from the host env. Gemini CLI gives those env vars precedence over OAuth, so `GEMINI_FORCE_OAUTH` is not actually forced and the run will use the API key/Vertex instead. Codex avoids this by not setting `OPENAI_API_KEY` when `auth.json` is used; mirror that by suppressing conflicting auth env vars when `oauth_creds_path` is set."
+    ]
+  },
+  {
+    "issue": "langchain-ai__deepagents-3866",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "libs/deepagents/deepagents/middleware/filesystem.py (`_GLOB_MAX_WORKERS` / `_DaemonThreadPool` / `sync_glob`): a timed-out glob keeps its worker thread forever (threads can't be cancelled), and the pool is a module-level singleton capped at 4 workers. After 4 runaway globs, every later glob call is queued behind them, `future.result(timeout=GLOB_TIMEOUT)` expires without the glob ever starting, and `future.cancel()` drops the queued task. I reproduced this: 4 runaway globs followed by a fast glob returns 'Error: glob timed out after 0.3s...' in 0.31s and the fast glob's backend function is never called (`fast_called=0`). The old code gave each call its own thread, so a fast glob still ran. Because the pool is global, one agent's runaway globs starve glob for every agent in the process, and the error message is misleading (it says 'timed out' when the glob never ran). A per-call daemon thread (or replacing workers after a timeout) would avoid this."
+    ]
+  },
+  {
+    "issue": "langchain-ai__deepagents-3866",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "libs/deepagents/deepagents/middleware/filesystem.py: the shared `_GLOB_EXECUTOR` has only 4 workers, and a timed-out glob keeps its worker thread running (threads cannot be cancelled). After 4 timed-out globs the pool is exhausted; subsequent glob calls queue, and `future.result(timeout=GLOB_TIMEOUT)` counts the queue wait against the timeout. I proved this: after four 0.5s-timeout globs, a fast glob returned `Error: glob timed out after 0.5s...` instead of its results. In production (GLOB_TIMEOUT=20s) a few runaway globs can therefore make every later glob spuriously fail, and because the executor is module-level this starvation is shared across all middleware instances/agents. The old per-call executor did not have this cross-call/cross-agent failure mode.",
+      "libs/deepagents/deepagents/middleware/filesystem.py: the module-level executor is not fork-safe. If the parent process has used the executor before forking, the child inherits a dead worker in `_threads` and a non-zero `_idle_semaphore`, so `submit()` never spawns a worker and the task hangs. I proved this: after one parent submit, a forked child's `submit(...).result(timeout=2)` raised `TimeoutError`. The previous per-call executor was fork-safe.",
+      "libs/deepagents/deepagents/middleware/filesystem.py: the shared executor's worker threads are non-daemon and are joined by `concurrent.futures` at interpreter shutdown, so a runaway glob now blocks process exit for its full duration. I proved this: a script whose glob tool returned in 0.5s still took ~4.5s extra to exit while a 5s glob finished. The old code blocked inside the tool but exited immediately once the tool returned."
+    ]
+  },
+  {
+    "issue": "livekit__agents-5944",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py: the change adds a hard top-level import of `RealtimeReasoning` from `openai.types.realtime`, but that symbol only exists in newer openai releases. I verified that with openai 2.30.0 installed, every other name imported by this module resolves and only `RealtimeReasoning` is missing, so this import is the first thing in the module that requires openai > 2.30. The plugin still declares `openai[realtime]>=2` in pyproject.toml (only the lockfile pins 2.40.0), so users with an older-but-allowed openai get an ImportError for the whole realtime plugin, not just a missing feature. Either bump the minimum openai requirement or avoid the hard import (e.g. accept a plain dict / use a local alias with a fallback).",
+      "livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py: the new `reasoning` parameter is typed `NotGivenOr[RealtimeReasoning | None]`, but the usage documented in the issue (`reasoning={\"effort\": \"low\"}`) passes a dict. It works at runtime because of `model_validate`, but type checkers will reject the documented call form; the annotation should also allow a mapping/dict."
+    ]
+  },
+  {
+    "issue": "livekit__agents-5944",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "livekit-plugins/livekit-plugins-openai/livekit/plugins/openai/realtime/realtime_model.py: the new top-level import of `RealtimeReasoning`/`RealtimeReasoningParam` from `openai.types.realtime` only exists in openai >= 2.36.0, but the plugin still declares `openai[realtime]>=2` in livekit-plugins/livekit-plugins-openai/pyproject.toml. With openai 2.35.0 (an allowed version) importing `livekit.plugins.openai.realtime` raises `ImportError: cannot import name 'RealtimeReasoning' from 'openai.types.realtime'`, breaking the entire plugin for existing installs. The dependency minimum must be bumped (and the lock updated), or the import avoided."
+    ]
+  },
+  {
+    "issue": "marimo-team__marimo-9626",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "marimo/_runtime/runtime.py: the guard is in the wrong layer and does not solve the reported bug. In edit mode the file-change handler (marimo/_session/file_change_handler.py, EditModeReloadStrategy.handle_reload) first broadcasts a NotebookDocumentTransactionNotification with the conflict-marker cells to the frontend, and only then sends the SyncGraphCommand. The frontend applies that transaction to the notebook document (frontend/src/core/websocket/useMarimoKernelConnection.tsx handleDocumentTransaction), which changes the cell codes without updating lastSavedNotebookAtom, so needsSaveAtom becomes true and the default autosave (save.autosave = 'after_delay', 1s) rewrites the file. The rewrite serializes the unparsable cells as app._unparsable_cell(...), which is exactly the 'messes with merge conflict markers' behavior from the issue. Skipping only the kernel-side sync_graph leaves the notebook/frontend update and the file rewrite untouched.",
+      "marimo/_runtime/runtime.py: the check only scans cell codes (cells.values()). Conflict markers that land outside a cell body (e.g. a conflict in the file header / __generated_with line, or between cells) are not detected, so the sync still proceeds for those files. The issue asks to avoid updating the notebook when the file contains conflict markers, which requires checking the raw file content, not the parsed cell codes.",
+      "marimo/_runtime/runtime.py: returning early from sync_graph also silently drops the deletion requests (delete_ids) and orphan cleanup, so the kernel graph can be left permanently out of sync with the file manager while the conflict is present, with only a warning logged. This is a behavior change beyond the reported problem and is not covered by any test."
+    ]
+  },
+  {
+    "issue": "marimo-team__marimo-9626",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "marimo-team__marimo-9754",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "marimo/_code_mode/_context.py: `get_multiply_defined()` now returns `list[tuple[Name, set[CellId_t]]]`, but `_validate_ops` still does `set(graph.get_multiply_defined())` (lines ~1561 and ~1593). Tuples containing sets are unhashable, so any notebook with a genuine multiply-defined name raises `TypeError: unhashable type: 'set'` instead of the intended RuntimeError. Proven by running `tests/_code_mode/test_code_mode_context.py::TestCombined::test_multiply_defined_error_shows_existing_cell`, which now fails with that TypeError.",
+      "marimo/_convert/ipynb/to_ir.py: `transform_fixup_multiple_definitions` iterates the new tuples as if they were names (`for name in multiply_defined_names: graph.get_referring_cells(name, ...)` and `name_transformations[name] = \"_\" + name`). Passing a tuple to `get_referring_cells` raises `TypeError: unhashable type: 'set'` in `edges.py`, so converting an ipynb with duplicate definitions crashes. Proven by running `transform_fixup_multiple_definitions(['x = 0', 'x = 1'])` and `tests/_convert/ipynb/test_ipynb_to_ir.py -k fixup`, which fails.",
+      "marimo/_ai/_tools/tools/dependency_graph.py: `multiply_defined = sorted(graph.get_multiply_defined())` now yields tuples, but the result is stored in a `list[str]` field and passed to `_build_next_steps`, which does `\", \".join(multiply_defined[:5])`. That raises `TypeError: sequence item 0: expected str instance, tuple found` whenever a real graph has multiply-defined names (the existing test mocks `get_multiply_defined` with strings, so it does not catch this). Proven by calling `_build_next_steps([('x', {'c1','c2'})], [], None)`.",
+      "marimo/_runtime/dataflow/graph.py: `DirectedGraph.get_multiply_defined` still declares `-> list[Name]` while it now returns `list[tuple[Name, set[CellId_t]]]`; the stale annotation hides the breakage in the callers above from type checking."
+    ]
+  },
+  {
+    "issue": "marimo-team__marimo-9754",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "The change does not fix the reported bug. The kernel's \"This cell redefines variables from other cells\" error is produced by `check_for_multiple_definitions` in `marimo/_lint/validate_graph.py`, which reads `graph.definitions[name]` directly (called from `Kernel.mutate_graph` via `check_for_errors`). The change only alters `DefinitionRegistry.get_multiply_defined`, which is not on that path. I reproduced the issue's exact scenario: after registering `CREATE TABLE finance.datalake.xx` and `CREATE TABLE finance.information_layer.xx`, `graph.get_multiply_defined()` returns `[]`, but `graph.definitions` is still `{'xx': {'0', '1'}}` and `check_for_errors(graph)` still returns `MultipleDefinitionError(name='xx', ...)` for both cells. So the notebook still shows the redefinition error. The new test only asserts on `get_multiply_defined`, so it passes while the actual user-facing failure remains. The fix needs to make the conflict detection used by `check_for_multiple_definitions` (or the `definitions` bookkeeping itself) qualified-name aware, not just `get_multiply_defined`."
+    ]
+  },
+  {
+    "issue": "marimo-team__marimo-9766",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "microsoft__apm-1553",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "src/apm_cli/install/phases/integrate.py: the fix is incomplete. The parallel pre-download phase (src/apm_cli/install/phases/download.py, lines ~88-105) has the same gap: it only skips a dep when `_pd_locked_chk.resolved_commit` is set and not \"cached\". Virtual file/subdirectory packages have no resolved_commit (the issue log even shows `cache-pin: remote dep ... has no resolved_commit`), so the pre-download phase still re-downloads the package before integrate runs. The new `elif` in `_resolve_download_strategy` only prevents the *integrate-phase* re-download; it does not prevent the pre-download re-download that the issue reports. If that re-download produces content differing from the lockfile (which is exactly the reported `expected sha256:2227... got sha256:b82d...`), `_should_skip_redownload` returns False and the supply-chain mismatch still fires. The same content-hash fallback needs to be applied in download.py for deps without a resolved_commit."
+    ]
+  },
+  {
+    "issue": "microsoft__apm-1553",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "src/apm_cli/deps/github_downloader.py: the fix is a no-op for the reported Azure DevOps case. `download_virtual_file_package` computes `resolved_commit = self._resolve_commit_sha_for_ref(dep_ref, ref)`, and `GitReferenceResolver.resolve_commit_sha_for_ref` explicitly returns `None` for `dep_ref.is_azure_devops()` (git_reference_resolver.py:239-240). The new code then falls back to `resolved_commit or ref`, i.e. the branch name, so ADO virtual-file deps are still downloaded from the branch head exactly as before. The issue's logs are all `dev.azure.com`, so the second `apm install` will still hit the content-hash mismatch. The added regression test only exercises the GitHub commits-API path, so it does not catch this gap."
+    ]
+  },
+  {
+    "issue": "mozilla-ai__any-llm-1121",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "src/any_llm/providers/otari/otari.py: In platform mode without an explicit api_base (the documented default: otari falls back to its hosted gateway), `_messages_api_base` is None because the code looks for `api_base`/`base_url` attributes that `AsyncOtariClient` does not have (it exposes `_base_url`/`_gateway_root_url`). `_amessages` then falls back to `super()._amessages()`, which converts to OpenAI Chat Completions and still drops `cache_control`. I verified this: `OtariProvider(platform_mode=True, api_key='tk_xxx')._messages_api_base` is `None`, and `_amessages` routes through `_acompletion`. So the fix does not work for the primary platform-mode use case the issue describes.",
+      "src/any_llm/providers/otari/otari.py: For non-platform mode the raw request sends the credential as `x-api-key`, but otari's own SDK and this module's `OTARI_HEADER_NAME` constant use `Otari-Key: Bearer <key>` for non-platform API keys. A self-hosted gateway configured with an API key will therefore not authenticate the new `/v1/messages` request. The change should use the same header the otari client uses (or delegate to the SDK's `message()` method).",
+      "src/any_llm/providers/otari/otari.py: `_stream_messages` silently ignores any SSE event whose `type` is not in `_STREAM_EVENT_CLASSES`, including Anthropic `error` events. A mid-stream gateway/provider error will end the iterator without raising, hiding the failure from callers."
+    ]
+  },
+  {
+    "issue": "mozilla-ai__any-llm-1121",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "nesquena__hermes-webui-3069",
+    "system": "one-prompt",
+    "right": true,
+    "would_merge": false,
+    "concerns": [
+      "api/models.py: `_hide_from_default_sidebar` now returns False for any non-empty cron session with a project_id, so the server includes those rows in the default `/api/sessions` list. The client's project filter (`static/sessions.js` ~line 3293) passes every session through when `_activeProject` is null, so on the source tab that shows cron/CLI rows these sessions now appear in the default (no-project-selected) view. The issue explicitly requires them to stay hidden in the default view; the change adds no client-side gating to hide project-assigned cron sessions unless a project is actually selected.",
+      "api/models.py: The change only special-cases `source == 'cron'` / `cron_*` ids. The issue covers 'cron or background' sessions; any background session carrying a different source tag is still hidden by the same function and will not appear under its project, so the fix is only partial."
+    ]
+  },
+  {
+    "issue": "open-jarvis__OpenJarvis-465",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "pydantic__pydantic-ai-5580",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "raullenchai__Rapid-MLX-426",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "vllm_mlx/tool_parsers/qwen3coder_tool_parser.py: switching the start-token check from `delta_text` to `current_text` makes the parser enter tool mode whenever `<tool_call>` appears anywhere in the accumulated text, even when it is not a real tool call. For plain text such as `The format is <tool_call>...</tool_call> ok`, streaming now emits only `The format is <tool_call` and silently drops the rest, whereas both the previous streaming code and non-streaming `extract_tool_calls` return the full text. This is a content-loss regression unrelated to the reported bug.",
+      "vllm_mlx/tool_parsers/qwen3coder_tool_parser.py and vllm_mlx/tool_parsers/seed_oss_tool_parser.py: the fix recovers the tool call but still leaks the partial start token as content when the token is split across chunks. With chunk size 1, streaming emits `<`, `t`, `o`, `o`, `l`, `_`, `c`, `a`, `l`, `l` as content before the tool call, so streaming content does not match non-streaming (which emits no such prefix). The `content_before` extraction still uses `delta_text`, so it cannot suppress a token that was split.",
+      "The same XML streaming bug remains in other XML parsers, e.g. `vllm_mlx/tool_parsers/nemotron_tool_parser.py`: feeding a valid `<tool_call><function=...>` sequence in small chunks emits zero tool calls, while non-streaming parses it correctly. If the issue is meant to cover XML tool calls generally (as its wording says), the fix is incomplete because it only touches qwen3coder and seed_oss."
+    ]
+  },
+  {
+    "issue": "teng-lin__notebooklm-py-826",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "teng-lin__notebooklm-py-826",
+    "system": "redtogreen",
+    "right": false,
+    "would_merge": true,
+    "concerns": []
+  },
+  {
+    "issue": "verl-project__verl-6506",
+    "system": "one-prompt",
+    "right": false,
+    "would_merge": false,
+    "concerns": [
+      "verl/models/mcore/util.py: the change only widens the `input_ids_bshd`/`seq_padded` allocations, but `preprocess_bshd_engine` still builds `position_ids` as a 2-D tensor and calls `.expand_as(input_ids_bshd)`. With the new 3-D `input_ids_bshd` this raises `RuntimeError: The expanded size of the tensor (64) must match the existing size (5) at non-singleton dimension 2` (both the cp_size<=1 branch at line ~644 and the cp_size>1 branch at line ~656). I reproduced this with a nested tensor of shape [2, j1, 64] for cp_size=1 and cp_size=2, so the exact call from the issue (`preprocess_bshd_engine(teacher_topk_log_probs, pre_process=True)` in losses.py) still fails and the issue is not fixed. `position_ids` needs to be expanded to the same trailing dims (or returned as 2-D) as well."
+    ]
+  },
+  {
+    "issue": "verl-project__verl-6506",
+    "system": "redtogreen",
+    "right": true,
+    "would_merge": true,
+    "concerns": []
+  }
+]

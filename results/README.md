@@ -54,6 +54,13 @@ Since the second test, a second AI call reviews every fix before RedToGreen publ
 - **It noticed 20 of the 32 wrong patches.** Of RedToGreen's own 7, it noticed only 2. Those mostly fail because of problems that no sandbox shows.
 - **It doubted 7 of the 110 right ones, and had a good reason every time.** I had criticized six of them above: [169](ci-repair-bench/test/one-prompt/169.json), [182](ci-repair-bench/test/one-prompt/182.json), [277](ci-repair-bench/test/redtogreen/277.json), [46](ci-repair-bench/second-test/one-prompt/46.json), [434](ci-repair-bench/second-test/one-prompt/434.json) and [481](ci-repair-bench/second-test/one-prompt/481.json). The seventh, [131](ci-repair-bench/second-test/one-prompt/131.json), I had missed.
 
+**It is stricter with issues.** I also let it review the 33 patches of benchmark 2, once and with the same instructions. [All reviews](reviews/issues.json) are here.
+
+- **It noticed 16 of the 20 wrong patches**, and 6 of RedToGreen's own 9.
+- **It doubted 6 of the 13 right ones.** I compared these doubts with the projects' own fixes. Five describe real flaws that the own fix avoids. In nanobot-4129, both [RedToGreen](swe-rebench-07-2026/redtogreen/HKUDS__nanobot-4129.json) and [one prompt](swe-rebench-07-2026/one-prompt/HKUDS__nanobot-4129.json) remove the limit for the length of a session. In deepagents-3866, both [RedToGreen](swe-rebench-07-2026/redtogreen/langchain-ai__deepagents-3866.json) and [one prompt](swe-rebench-07-2026/one-prompt/langchain-ai__deepagents-3866.json) let searches that hang block all later ones. In [hermes-webui-3069](swe-rebench-07-2026/one-prompt/nesquena__hermes-webui-3069.json), sessions appear that should stay hidden. Only in [nanobot-4048](swe-rebench-07-2026/redtogreen/HKUDS__nanobot-4048.json), the own fix has the same gap.
+
+In nanobot-4129, RedToGreen even loosened the test for that limit. The hidden tests passed anyway, so the issue counts as solved.
+
 So its doubts are worth reading, but its approval proves little. That's why RedToGreen still never merges anything.
 
 ## Rules for both benchmarks
