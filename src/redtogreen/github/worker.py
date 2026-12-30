@@ -52,6 +52,7 @@ class Worker:
         caps: Caps,
         folder: Path,
         git_url: str = "https://github.com",
+        small_model: bool = False,
     ) -> None:
         self._app = app
         self._store = store
@@ -62,6 +63,7 @@ class Worker:
         self._caps = caps
         self._folder = folder
         self._git_url = git_url
+        self._small_model = small_model
 
     def run_until(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -140,6 +142,7 @@ class Worker:
                 caps=self._caps,
                 repos=folder,
                 publisher=GitHubPublisher(project, repo),
+                small_model=self._small_model,
             )
         finally:
             shutil.rmtree(folder, ignore_errors=True)

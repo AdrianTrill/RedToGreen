@@ -1,0 +1,7 @@
+# The model that RedToGreen uses if .env names no other one. It runs on your own computer.
+FROM qwen3.5:4b
+# A question with its log and files needs more room than Ollama's default.
+PARAMETER num_ctx 16384
+PARAMETER temperature 0
+# The default of 1.5 punishes repetition, but the model has to copy the lines that it replaces.
+PARAMETER presence_penalty 0

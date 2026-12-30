@@ -53,6 +53,7 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
         caps: Caps | None = None,
         problems: list[Problem] | None = None,
         spent: Spent | None = None,
+        small_model: bool = False,
     ) -> State:
         commit = GitRepo.fetch(tmp_path / "find.git", str(demo_repo), branch).commit
         repo = GitRepo.open(tmp_path / f"{commit}.git", str(demo_repo), commit)
@@ -69,6 +70,7 @@ def run(docker_client: DockerClient, demo_repo: Path, tmp_path: Path) -> Run:
             prices=Prices(input=1, output=1),
             caps=caps or Caps(),
             repos=tmp_path,
+            small_model=small_model,
         )
         start = State(commit=commit, problems=problems, spent=spent or Spent())
         return State.model_validate(build_graph().invoke(start, context=services))
@@ -351,6 +353,35 @@ def test_run_ends_properly_if_its_sandbox_is_gone(
 
     assert state.outcome is Outcome.CAPPED
     assert "The sandbox ended" in write_report(state)
+
+
+def test_small_model_fixes_a_bug_with_short_answers(run: Run) -> None:
+    """It gets no tools. Its first edit doesn't repair the failure, so it is asked again."""
+    largest = "max(parcel.weight_kg, volume / CUBIC_CM_PER_KG)"
+
+    def answer(new: str) -> AIMessage:
+        old = f"    return round({largest})"
+        block = f"<<<<<<< SEARCH\n{old}\n=======\n    return {new}\n>>>>>>> REPLACE"
+        return AIMessage(f"Every started kilogram counts.\n\n{PRICING}\n{block}")
+
+    model = ScriptedModel(answers=[answer(f"int({largest})"), answer(f"-int(-{largest} // 1)")])
+
+    state = run("code-bug", model, small_model=True)
+
+    assert model.offered == []
+    assert "it was rejected" in model.asked[1][-1].text
+    assert state.outcome is Outcome.FIXED
+    assert "Every started kilogram counts." in write_report(state)
+    assert "AI review" not in write_report(state)
+
+
+def test_small_model_is_not_even_asked_if_the_project_s_tools_can_repair_it(run: Run) -> None:
+    model = ScriptedModel(answers=[])
+
+    state = run("lint", model, steps=LINT, small_model=True)
+
+    assert state.outcome is Outcome.FIXED
+    assert model.asked == []
 
 
 def test_agent_hears_when_the_time_is_nearly_over(run: Run) -> None:

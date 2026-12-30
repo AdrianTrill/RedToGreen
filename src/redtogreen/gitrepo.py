@@ -5,9 +5,11 @@ the sandbox, so a repository can't use links, hooks or filters to reach the host
 """
 
 import base64
+import io
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
 from collections.abc import Mapping
 from contextlib import suppress
@@ -130,6 +132,16 @@ class GitRepo:
             return self.read(path)
         except (GitError, UnicodeDecodeError):
             return None
+
+    def python_files(self) -> dict[str, str]:
+        """Read all Python files at once. Asking git for each one would take minutes."""
+        files: dict[str, str] = {}
+        with tarfile.open(fileobj=io.BytesIO(self.archive())) as archive:
+            for entry in archive:
+                content = archive.extractfile(entry) if entry.name.endswith(".py") else None
+                if content:
+                    files[entry.name] = content.read().decode(errors="replace")
+        return files
 
     def archive(self, tree: str = "") -> bytes:
         return self._git("archive", "--format=tar", tree or self._original)

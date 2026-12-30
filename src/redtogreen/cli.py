@@ -14,7 +14,7 @@ import uvicorn
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.graph import build_graph
 from redtogreen.flow.hooks import with_hooks
-from redtogreen.flow.model import connect
+from redtogreen.flow.model import connect, missing_small_model
 from redtogreen.flow.report import write_report
 from redtogreen.flow.reproduce import reproduce as reproduce_step
 from redtogreen.flow.services import Services
@@ -71,6 +71,7 @@ def fix(
 ) -> None:
     """Look for a fix, and print the report and the patch. Nothing is sent to GitHub."""
     settings = Settings()
+    _require_model(settings)
     with _checkout(repo, revision) as (checkout, folder):
         services = Services(
             sandboxes=DockerSandboxes(docker.from_env()),
@@ -78,6 +79,7 @@ def fix(
             prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
             caps=settings.caps,
             repos=folder,
+            small_model=settings.uses_small_model,
         )
         start = State(commit=checkout.commit, problems=[_find(checkout, workflow, job, step)])
         state = State.model_validate(build_graph().invoke(start, context=services))
@@ -95,8 +97,10 @@ def serve(
     # Libraries log the address of every request, including that of a private model server.
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("redtogreen").setLevel(logging.INFO)
+    settings = ServerSettings()
+    _require_model(settings)
     typer.echo(f"Listening on http://{host}:{port}")
-    uvicorn.run(create_server(ServerSettings()), host=host, port=port, log_config=None)
+    uvicorn.run(create_server(settings), host=host, port=port, log_config=None)
 
 
 @app.command()
@@ -110,6 +114,14 @@ def create_app(
     created = register(name, webhook_url)
     typer.echo(f"Created {created.name}. Its key is in {created.key_file}, and .env is updated.")
     typer.echo(f"Now choose the repositories it may work on: {created.install_url}")
+
+
+def _require_model(settings: Settings) -> None:
+    """Explain what is missing right away, and not in the middle of the first run."""
+    missing = missing_small_model() if settings.uses_small_model else ""
+    if missing:
+        typer.echo(missing, err=True)
+        raise typer.Exit(1)
 
 
 @contextmanager

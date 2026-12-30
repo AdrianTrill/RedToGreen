@@ -37,6 +37,9 @@ def write_test(state: State, services: Services, meter: Meter) -> Update:
     """Let the agent write a test, and check that it fails before anything is fixed."""
     if state.issue is None:
         raise RuntimeError("Only an issue needs a new test")
+    if services.small_model:
+        note = "The small model can only repair CI. For issues, name a larger model in .env."
+        return {"outcome": Outcome.GAVE_UP, "note": note}
     meter.check()
     repo = services.repo(state)
     job = _prepared_job(services, repo)

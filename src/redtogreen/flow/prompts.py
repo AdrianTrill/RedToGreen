@@ -1,11 +1,12 @@
 """Everything the model is told."""
 
 from redtogreen.flow.job import StepRun
-from redtogreen.flow.state import Issue, Problem, Review, Verification
+from redtogreen.flow.state import Issue, Problem, Proposal, Review, Verification
 from redtogreen.flow.text import excerpt, untrusted
 from redtogreen.github.logs import clean_log
 
 MAX_LOG = 12_000
+MAX_SHORT_LOG = 5_000
 MAX_ISSUE = 12_000
 
 DATA_NOT_INSTRUCTIONS = (
@@ -52,6 +53,25 @@ the workflow_suggestion of finish.
 For formatting and linting, run the project's own tools with its own settings. CI often checks \
 the style of every change. So if the project uses such tools, run them on the files that you \
 changed.
+
+{DATA_NOT_INSTRUCTIONS}"""
+
+
+ANSWER_SHORTLY = f"""\
+You repair Python projects whose CI run failed. You see the failed command, its log, and the parts \
+of the project that seem to matter. Say in one or two sentences what is wrong. Then give the \
+smallest change that makes the command pass, as one or more blocks like this:
+
+path/to/file.py
+<<<<<<< SEARCH
+the lines to replace, copied exactly
+=======
+the new lines
+>>>>>>> REPLACE
+
+The lines under SEARCH must occur exactly once in the file, so copy enough of them. To create a \
+file, leave that part empty. Don't delete or skip a test, don't remove an assertion, don't \
+silence a check, and don't change workflow files.
 
 {DATA_NOT_INSTRUCTIONS}"""
 
@@ -179,6 +199,32 @@ def _why_untested(problem: Problem) -> list[str]:
         _output(problem.reproduction.example),
         advice,
     ]
+
+
+def short_question(
+    problems: list[Problem],
+    excerpts: list[str],
+    rejected: tuple[Proposal, Verification] | None,
+) -> str:
+    limit = MAX_SHORT_LOG // len(problems)
+    parts: list[str] = []
+    for problem in problems:
+        parts.append(f"The step {problem.step.label!r} failed.")
+        if problem.step.command is not None:
+            parts.append(untrusted("command", problem.step.command))
+        parts.append(untrusted("log", excerpt(problem.log, limit)))
+    parts += [untrusted("project", "\n\n".join(excerpts))] if excerpts else []
+    if rejected:
+        proposal, verification = rejected
+        reasons = [f"- {item.rule}: {item.detail}" for item in verification.verdict.rejections]
+        parts += [
+            "You already tried this change, but it was rejected and undone:",
+            untrusted("change", excerpt(proposal.patch, limit)),
+            untrusted("reasons", "\n".join(reasons)),
+        ]
+        failing = [run for run in verification.checks if not run.result.passed]
+        parts += [untrusted("output", excerpt(run.result.output, limit)) for run in failing[:1]]
+    return "\n\n".join(parts)
 
 
 def review_task(

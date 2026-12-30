@@ -4,7 +4,7 @@ from langchain_core.messages import HumanMessage
 from langgraph.types import interrupt
 
 from redtogreen.flow import classify as classification
-from redtogreen.flow import prompts
+from redtogreen.flow import prompts, small
 from redtogreen.flow import verify as verification
 from redtogreen.flow.agent import work_on_fix
 from redtogreen.flow.budget import CapReachedError, Meter
@@ -56,12 +56,13 @@ def reproduce(state: State, services: Services, meter: Meter) -> Update:
 
 
 def classify(state: State, services: Services, meter: Meter) -> Update:
-    problems = [
-        problem.model_copy(
-            update={"diagnosis": classification.classify(services.model, meter, problem)}
-        )
-        for problem in state.problems
-    ]
+    problems: list[Problem] = []
+    for problem in state.problems:
+        if services.small_model:
+            diagnosis = small.diagnose(problem)
+        else:
+            diagnosis = classification.classify(services.model, meter, problem)
+        problems.append(problem.model_copy(update={"diagnosis": diagnosis}))
     if any(problem.can_be_fixed for problem in problems):
         return {"problems": problems}
     reported = any(
@@ -73,6 +74,9 @@ def classify(state: State, services: Services, meter: Meter) -> Update:
 
 def fix(state: State, services: Services, meter: Meter) -> Update:
     meter.check()
+    if services.small_model:
+        found = small.find_fix(state, services, meter)
+        return {"proposal": found, "proposals": state.proposals + 1}
     limits = limits_for(meter)
     repo = services.repo(state)
     sources = with_hooks(repo, repo.original_tree, services.cache)
@@ -144,7 +148,8 @@ def review(state: State, services: Services, meter: Meter) -> Update:
 
     The fix has passed every check already. So if there is no opinion, it is published anyway.
     """
-    if state.accepted and state.verification == state.accepted.verification:
+    unchanged = state.accepted and state.verification == state.accepted.verification
+    if unchanged or services.small_model:
         return {}
     try:
         opinion = look_again(state, services, meter)
@@ -203,10 +208,11 @@ def wait_for_ci(state: State, services: Services, meter: Meter) -> Update:
         return {"note": "CI passed."}
     if result.status == "missing":
         return {"note": "CI didn't run on this pull request."}
-    if state.ci_failures:
+    if state.ci_failures or services.small_model:
+        tried = "still fails after a second attempt" if state.ci_failures else "fails with this fix"
         return {
             "outcome": Outcome.GAVE_UP,
-            "note": "CI still fails after a second attempt, so a person has to take over.",
+            "note": f"CI {tried}, so a person has to take over.",
         }
     answer = HumanMessage(prompts.ci_failed(result.logs))
     return {

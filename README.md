@@ -125,11 +125,14 @@ The App has no permission to change workflow files, so GitHub itself refuses suc
 
 ## Run it yourself
 
-You need [uv](https://docs.astral.sh/uv/), git, Docker 28 or newer, and an open-weight model behind an OpenAI-compatible API.
+You need [uv](https://docs.astral.sh/uv/), git, Docker 28 or newer, and a model. There are two ways to get one:
+
+- **With a key:** any open-weight model behind an OpenAI-compatible API. All results above were measured this way.
+- **Without a key:** a small model that runs on your own computer, for free. Install [Ollama](https://ollama.com), leave the `LLM_` lines in `.env` empty, and run `ollama create redtogreen-small -f small-model/Modelfile` once. This is much weaker: it only repairs CI and can't solve issues, and nobody reviews its fixes. I haven't measured it yet.
 
 ```bash
 uv sync
-cp .env.example .env                        # then fill in your model
+cp .env.example .env                        # then fill in your model, or leave it empty
 docker compose up -d database
 uv run redtogreen create-app "My RedToGreen"  # opens GitHub with everything filled in
 uv run redtogreen serve

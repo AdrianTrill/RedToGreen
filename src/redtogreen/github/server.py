@@ -53,6 +53,7 @@ def create_server(settings: ServerSettings) -> FastAPI:
             prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
             caps=settings.caps,
             folder=settings.work_folder,
+            small_model=settings.uses_small_model,
         )
         stop = threading.Event()
         threads = [

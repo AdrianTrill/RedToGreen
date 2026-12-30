@@ -44,6 +44,8 @@ class Services:
     publisher: Publisher | None = None
     ready_made: bool = False
     """Whether the sandboxes already have everything installed that the project needs."""
+    small_model: bool = False
+    """Whether the model is too small to work as an agent. Then it only answers short questions."""
     refuse: Callable[[str], str] | None = None
     """Names a reason if the agent must not run a command. The benchmarks hide solutions with it."""
 

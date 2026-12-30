@@ -1,8 +1,6 @@
 """The simplest way to use the model: one question with the log and the files it names."""
 
-import io
 import re
-import tarfile
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
 from itertools import chain, zip_longest
@@ -123,12 +121,7 @@ def _with_files(files: Iterable[tuple[str, str]], question: str) -> str:
 def _best_matches(repo: GitRepo, text: str) -> list[tuple[str, str]]:
     """Return the Python files that share the most words with a text. Rare words count more."""
     wanted = set(WORD.findall(text))
-    files: dict[str, str] = {}
-    with tarfile.open(fileobj=io.BytesIO(repo.archive())) as archive:
-        for entry in archive:
-            content = archive.extractfile(entry) if entry.name.endswith(".py") else None
-            if content:
-                files[entry.name] = content.read().decode(errors="replace")
+    files = repo.python_files()
     shared = {path: wanted & set(WORD.findall(content)) for path, content in files.items()}
     spread = Counter(word for words in shared.values() for word in words)
 

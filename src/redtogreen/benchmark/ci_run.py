@@ -20,13 +20,13 @@ from langgraph.types import Command
 from redtogreen.benchmark.attempt import Attempt, System, Try, is_open, prepare, save
 from redtogreen.benchmark.ci_cases import Case
 from redtogreen.benchmark.forks import CiPausedError
-from redtogreen.benchmark.formatters import run_formatters
 from redtogreen.benchmark.judge import Conclusion, Judge
 from redtogreen.benchmark.one_prompt import ask_once
 from redtogreen.benchmark.own_package import package_names, refusal, was_installed
 from redtogreen.checks.patch import check_patch
 from redtogreen.flow import nodes
 from redtogreen.flow.budget import Meter, Spent
+from redtogreen.flow.formatters import run_formatters
 from redtogreen.flow.graph import build_app_graph
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import SAVED_TYPES, CiResult, Problem, PullRequest, State
