@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import create_autospec, patch
 
 import pytest
+from docker import DockerClient
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from githubkit import GitHub
@@ -17,7 +18,7 @@ from redtogreen.benchmark.judge import Conclusion, Judge, start_on_push
 from redtogreen.flow.budget import Prices
 from redtogreen.flow.services import Services
 from redtogreen.flow.state import State
-from redtogreen.sandbox import Sandboxes
+from redtogreen.sandbox import DockerSandboxes, Sandboxes
 from redtogreen.settings import Caps
 from tests.fake_github import serve
 from tests.helpers import case_of
@@ -69,7 +70,8 @@ class TestJudge:
         monkeypatch.setattr("redtogreen.benchmark.ci_run.POLL_SECONDS", 0)
         judge = create_autospec(Judge, instance=True)
         judge.start.side_effect = [GitHubException("connection lost"), "abc"]
-        publisher = ForkPublisher(judge, case_of(demo_repo, "lint", "lint", "ruff check ."))
+        case = case_of(demo_repo, "lint", "lint", "ruff check .")
+        publisher = ForkPublisher(judge, case, System.REDTOGREEN)
 
         publisher.publish(State(commit=""))
 
@@ -98,6 +100,30 @@ class TestJudge:
 
         saved = (tmp_path / "results" / "one-prompt" / "1.json").read_text()
         assert Attempt.model_validate_json(saved).fixed
+
+    @pytest.mark.docker
+    @pytest.mark.usefixtures("local")
+    def test_small_model_has_results_of_its_own(
+        self, docker_client: DockerClient, demo_repo: Path, tmp_path: Path
+    ) -> None:
+        services = Services(
+            sandboxes=DockerSandboxes(docker_client),
+            model=ScriptedModel(answers=[]),
+            prices=Prices(input=0, output=0),
+            caps=Caps(),
+            repos=tmp_path,
+            small_model=True,
+        )
+        judge = create_autospec(Judge, instance=True)
+        judge.start.return_value = "abc"
+        judge.conclusion.return_value = Conclusion.PASSED
+
+        benchmark = CiBenchmark(services, judge, tmp_path / "results", tmp_path / "records")
+        benchmark.run(System.SMALL_MODEL, [case_of(demo_repo, "lint", "lint", "ruff check .")], 1)
+
+        saved = (tmp_path / "results" / "redtogreen-small" / "1.json").read_text()
+        attempt = Attempt.model_validate_json(saved)
+        assert (attempt.system, attempt.fixed) == (System.SMALL_MODEL, True)
 
 
 class TestForks:

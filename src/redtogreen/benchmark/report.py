@@ -9,6 +9,7 @@ from redtogreen.benchmark.stats import mcnemar, wilson_interval
 
 NAMES = {
     System.REDTOGREEN: "RedToGreen",
+    System.SMALL_MODEL: "RedToGreen, small model",
     System.ONE_PROMPT: "One prompt",
     System.FORMATTERS: "Formatters, no AI",
 }

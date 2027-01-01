@@ -25,6 +25,8 @@ MAX_CRASHES = 3
 
 class System(StrEnum):
     REDTOGREEN = "redtogreen"
+    SMALL_MODEL = "redtogreen-small"
+    """RedToGreen as it works without a key."""
     ONE_PROMPT = "one-prompt"
     FORMATTERS = "formatters"
 

@@ -27,7 +27,7 @@ from redtogreen.benchmark.judge import Judge
 from redtogreen.benchmark.report import load_results, write_tables
 from redtogreen.benchmark.select import Selection
 from redtogreen.flow.budget import Prices
-from redtogreen.flow.model import connect
+from redtogreen.flow.model import connect, missing_small_model
 from redtogreen.flow.services import Services
 from redtogreen.github.app import TIMEOUT
 from redtogreen.sandbox import DockerSandboxes
@@ -84,13 +84,18 @@ def run_cases(
 ) -> None:
     """Let a system work on the chosen cases, and have the real CI check every patch."""
     download(DATASET)
-    cases, settings = load_cases(DATASET), Settings()
+    # Without any setting, RedToGreen uses the small model. So .env must not count for it.
+    settings = Settings(_env_file=None) if system is System.SMALL_MODEL else Settings()
+    if settings.uses_small_model and (missing := missing_small_model()):
+        raise typer.BadParameter(missing)
+    cases = load_cases(DATASET)
     services = Services(
         sandboxes=SandboxesWithDatedIndex(DockerSandboxes(docker.from_env())),
         model=connect(settings),
         prices=Prices(input=settings.llm_input_price, output=settings.llm_output_price),
         caps=settings.caps,
         repos=DATA,
+        small_model=settings.uses_small_model,
     )
     records = DATA / "records" / split
     benchmark = CiBenchmark(services, _judge(organization), CI_RESULTS / split, records)

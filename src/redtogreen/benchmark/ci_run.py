@@ -48,14 +48,15 @@ CI_LOG_CHARACTERS = 20_000
 class ForkPublisher:
     """Stands in for the pull request: every fix goes to a fork, where the real CI runs."""
 
-    def __init__(self, judge: Judge, case: Case) -> None:
+    def __init__(self, judge: Judge, case: Case, system: System) -> None:
         self._judge = judge
         self._case = case
+        self._system = system
         self.tries: list[Try] = []
 
     def publish(self, state: State) -> PullRequest:
         patch = state.verification.verdict.patch if state.verification else ""
-        label = f"redtogreen-{len(self.tries) + 1}"
+        label = f"{self._system}-{len(self.tries) + 1}"
         pushed = _patiently(lambda: self._judge.start(self._case, label, self._case.commit, patch))
         tested = not state.untested
         self.tries.append(
@@ -79,11 +80,13 @@ class CiBenchmark:
         """Work on all cases that have no result yet, or that crashed."""
         folder = self._results / system
         folder.mkdir(parents=True, exist_ok=True)
-        run_one = {
-            System.REDTOGREEN: self._redtogreen,
+        systems: dict[System, Callable[[Case, Path], Attempt]] = {
+            System.REDTOGREEN: partial(self._redtogreen, System.REDTOGREEN),
+            System.SMALL_MODEL: partial(self._redtogreen, System.SMALL_MODEL),
             System.ONE_PROMPT: self._one_prompt,
             System.FORMATTERS: self._formatters,
-        }[system]
+        }
+        run_one = systems[system]
 
         def run_in_new_folder(case: Case) -> Attempt:
             self._judge.require_ci(case)
@@ -96,12 +99,12 @@ class CiBenchmark:
                 if is_open(file):
                     pool.submit(save, file, case.id, system, partial(run_in_new_folder, case))
 
-    def _redtogreen(self, case: Case, folder: Path) -> Attempt:
+    def _redtogreen(self, system: System, case: Case, folder: Path) -> Attempt:
         """Run the same graph as the App, with a fork in place of the pull request."""
         packages: set[str] = set()
         downloaded_packages.set(packages)
         repo, problems = prepare(case, folder)
-        publisher = ForkPublisher(self._judge, case)
+        publisher = ForkPublisher(self._judge, case, system)
         names = package_names(repo, case.name)
         services = replace(self._services, repos=folder, publisher=publisher, refuse=refusal(names))
         serializer = JsonPlusSerializer(allowed_msgpack_modules=SAVED_TYPES)
@@ -112,11 +115,12 @@ class CiBenchmark:
             result = self._wait(case, publisher.tries[-1])
             graph.invoke(Command(resume=result), config, context=services)
         state = State.model_validate(graph.get_state(config).values)
-        self._records.mkdir(parents=True, exist_ok=True)
-        (self._records / f"{case.id}.json").write_text(state.model_dump_json())
+        records = self._records / system
+        records.mkdir(parents=True, exist_ok=True)
+        (records / f"{case.id}.json").write_text(state.model_dump_json())
         return Attempt(
             case=case.id,
-            system=System.REDTOGREEN,
+            system=system,
             outcome=f"{state.outcome}: {state.note}".rstrip(": "),
             tries=publisher.tries,
             spent=state.spent,

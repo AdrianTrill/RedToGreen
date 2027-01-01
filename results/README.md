@@ -139,6 +139,25 @@ After the second test, RedToGreen got three new abilities. If its sandbox can't 
 
 **Everything else stays the same**: the rules, the model, the limits and the real check. All three systems run once, with the code of the commit that adds this section.
 
+### The small model
+
+*This section was written and committed before the small model worked on any of these cases.*
+
+Without a key, RedToGreen uses a small model on the user's own computer. It is [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B), which has open weights. I'm training it further, because on its own it may be too weak.
+
+**Training.** DeepSeek-V4.1-Flash answers a few thousand questions, in the form that RedToGreen asks them. An answer is only used if it is proven right: the linter or type checker must pass, or the changed files must match the project's own fix, apart from comments and formatting. The questions come from two public collections, [R2E-Gym](https://huggingface.co/datasets/R2E-Gym/R2E-Gym-Subset) and [CommitPackFT](https://huggingface.co/datasets/bigcode/commitpackft). Every project that appears in one of the benchmarks is left out.
+
+**Which version is used.** A tenth of the questions is held back from the training, and both versions answer them. The trained version only becomes the default if it answers more of them correctly than the original one.
+
+**Which cases.** The 150 of the third test again, within the same rules and limits. Each version works on them once. The code that lets RedToGreen work with a small model was finished before I knew any result of the third test.
+
+**What counts.** Two questions, both with the same threshold of 5% as in the third test:
+
+- Does RedToGreen with the default version fix more cases than the project's own formatters without any AI? If not, the small model isn't worth using.
+- Does the trained version fix more cases than the original one?
+
+I also show how far the small model is behind the large one.
+
 ## Benchmark 2: issues
 
 **Data.** [SWE-rebench, July 2026](https://hub.harborframework.com/datasets/ibragim-badertdinov/swe-rebench-07-2026) has 111 tasks made from real GitHub issues. RedToGreen only supports Python, and only 20 of the tasks are about Python projects, so I use all 20. With so few tasks, the intervals are wide.
