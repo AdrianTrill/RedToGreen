@@ -1,0 +1,27 @@
+{
+  "case": "159",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/knowledge/agent.py b/libs/agno/agno/knowledge/agent.py\nindex 6892c5c..2778af0 100644\n--- a/libs/agno/agno/knowledge/agent.py\n+++ b/libs/agno/agno/knowledge/agent.py\n@@ -1,6 +1,6 @@\n import asyncio\n from pathlib import Path\n-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Set, Tuple\n+from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Set, Tuple, Union\n \n from pydantic import BaseModel, ConfigDict, Field, model_validator\n \n@@ -489,7 +489,7 @@ class AgentKnowledge(BaseModel):\n \n     def prepare_load(\n         self,\n-        file_path: Path,\n+        file_path: Union[Path, str],\n         allowed_formats: Optional[List[str]],\n         metadata: Optional[Dict[str, Any]] = None,\n         recreate: bool = False,\n@@ -497,7 +497,7 @@ class AgentKnowledge(BaseModel):\n     ) -> bool:\n         \"\"\"Validate file path and prepare collection for loading.\n         Args:\n-            file_path (Path): Path to validate\n+            file_path (Union[Path, str]): Path or URL to validate\n             allowed_formats (List[str]): List of allowed file formats\n             metadata (Optional[Dict[str, Any]]): Metadata to track\n             recreate (bool): Whether to recreate the collection\n@@ -506,12 +506,13 @@ class AgentKnowledge(BaseModel):\n         \"\"\"\n         # 1. Validate file path\n         if not is_url:\n-            if not file_path.exists():\n-                logger.error(f\"File not found: {file_path}\")\n+            _file_path = Path(file_path)\n+            if not _file_path.exists():\n+                logger.error(f\"File not found: {_file_path}\")\n                 return False\n \n-            if file_path.suffix not in allowed_formats:  # type: ignore\n-                logger.error(f\"Unsupported file format: {file_path.suffix}\")\n+            if _file_path.suffix not in allowed_formats:  # type: ignore\n+                logger.error(f\"Unsupported file format: {_file_path.suffix}\")\n                 return False\n \n         # 2. Track metadata\n@@ -537,7 +538,7 @@ class AgentKnowledge(BaseModel):\n \n     async def aprepare_load(\n         self,\n-        file_path: Path,\n+        file_path: Union[Path, str],\n         allowed_formats: List[str],\n         metadata: Optional[Dict[str, Any]] = None,\n         recreate: bool = False,\n@@ -545,7 +546,7 @@ class AgentKnowledge(BaseModel):\n     ) -> bool:\n         \"\"\"Validate file path and prepare collection for loading.\n         Args:\n-            file_path (Path): Path to validate\n+            file_path (Union[Path, str]): Path or URL to validate\n             allowed_formats (List[str]): List of allowed file formats\n             metadata (Optional[Dict[str, Any]]): Metadata to track\n             recreate (bool): Whether to recreate the collection\n@@ -554,12 +555,13 @@ class AgentKnowledge(BaseModel):\n         \"\"\"\n         # 1. Validate file path\n         if not is_url:\n-            if not file_path.exists():\n-                logger.error(f\"File not found: {file_path}\")\n+            _file_path = Path(file_path)\n+            if not _file_path.exists():\n+                logger.error(f\"File not found: {_file_path}\")\n                 return False\n \n-            if file_path.suffix not in allowed_formats:\n-                logger.error(f\"Unsupported file format: {file_path.suffix}\")\n+            if _file_path.suffix not in allowed_formats:\n+                logger.error(f\"Unsupported file format: {_file_path.suffix}\")\n                 return False\n \n         # 2. Track metadata\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a29dfbf5e3096243b63895b6b04f36a34dd91392",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 33,
+    "input_tokens": 356462,
+    "output_tokens": 6755,
+    "cost_usd": 0.017729540000000002,
+    "seconds": 1513.0442154579941
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

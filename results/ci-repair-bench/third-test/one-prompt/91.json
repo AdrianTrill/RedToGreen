@@ -1,0 +1,24 @@
+{
+  "case": "91",
+  "system": "one-prompt",
+  "outcome": "Fix the two Ruff lint errors: unused exception variable in functions.py and unused `Optional` import in the test file.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/utils/functions.py b/libs/agno/agno/utils/functions.py\nindex 0abf4a3..e1350b7 100644\n--- a/libs/agno/agno/utils/functions.py\n+++ b/libs/agno/agno/utils/functions.py\n@@ -30,7 +30,7 @@ def get_function_call(\n         try:\n             try:\n                 _arguments = json.loads(arguments)\n-            except Exception as e:\n+            except Exception:\n                 import ast\n                 _arguments = ast.literal_eval(arguments)\n         except Exception as e:\ndiff --git a/libs/agno/tests/unit/utils/test_functions.py b/libs/agno/tests/unit/utils/test_functions.py\nindex 0989a1c..2d712b0 100644\n--- a/libs/agno/tests/unit/utils/test_functions.py\n+++ b/libs/agno/tests/unit/utils/test_functions.py\n@@ -1,6 +1,6 @@\n import json\n import pytest\n-from typing import Dict, Optional\n+from typing import Dict\n \n from agno.tools.function import Function, FunctionCall\n from agno.utils.functions import get_function_call\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8aa064970138502a7da98ba25df8455c78d380f0",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 3422,
+    "output_tokens": 283,
+    "cost_usd": 0.00022474,
+    "seconds": 2.0590196670018486
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

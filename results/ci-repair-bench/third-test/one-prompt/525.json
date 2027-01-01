@@ -1,0 +1,24 @@
+{
+  "case": "525",
+  "system": "one-prompt",
+  "outcome": "The test queries a conf name missing the 'user.' prefix. The loaded conf is 'foo/*:user.version:value=10', so the get must use the same full name. Fixing the test typo makes CI pass without altering behavior.",
+  "tries": [
+    {
+      "patch": "diff --git a/test/unittests/model/test_conf.py b/test/unittests/model/test_conf.py\nindex 45db534..7f6f830 100644\n--- a/test/unittests/model/test_conf.py\n+++ b/test/unittests/model/test_conf.py\n@@ -279,7 +279,7 @@ def test_compose_conf_numbers():\n     c.loads(\"user.version:value=8.1\\n\"\n             \"foo/*:user.version:value=10\")\n     assert c.get(\"user.version:value\") == 8.1\n-    assert c.get(\"foo/*:version:value\") == 10\n+    assert c.get(\"foo/*:user.version:value\") == 10\n \n \n def test_conf_get_check_type_and_default():\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "29b04ae8c3f48f13676ae8c80d8507958a0c43a6",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 30022,
+    "output_tokens": 1551,
+    "cost_usd": 0.00173874,
+    "seconds": 7.907960957993055
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

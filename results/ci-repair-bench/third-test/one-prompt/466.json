@@ -1,0 +1,15 @@
+{
+  "case": "466",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The install step fails because the project pins torch==2.8.0 but xformers==0.0.30, which requires torch==2.7.0, making the dependency resolution impossible. Bumping xformers to 0.0.31 (the release built for torch 2.8.0) resolves the conflict.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 27548,
+    "output_tokens": 74626,
+    "cost_usd": 0.019896160000000003,
+    "seconds": 270.16258124999877
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

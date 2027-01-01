@@ -1,0 +1,15 @@
+{
+  "case": "541",
+  "system": "redtogreen",
+  "outcome": "suggested a workflow change",
+  "tries": [],
+  "spent": {
+    "model_calls": 60,
+    "input_tokens": 3041109,
+    "output_tokens": 30891,
+    "cost_usd": 0.144572655,
+    "seconds": 871.7732789999864
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

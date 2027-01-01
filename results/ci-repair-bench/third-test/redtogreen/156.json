@@ -1,0 +1,27 @@
+{
+  "case": "156",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/knowledge/agent.py b/libs/agno/agno/knowledge/agent.py\nindex fc05521..839f357 100644\n--- a/libs/agno/agno/knowledge/agent.py\n+++ b/libs/agno/agno/knowledge/agent.py\n@@ -189,7 +189,7 @@ class AgentKnowledge(BaseModel):\n             upsert (bool): If True, upserts documents to the vector db. Defaults to False.\n             skip_existing (bool): If True, skips documents which already exist in the vector db when inserting. Defaults to True.\n         \"\"\"\n-        self._aload_init(recreate, upsert)\n+        await self._aload_init(recreate, upsert)\n         if self.vector_db is None:\n             return\n \n@@ -273,7 +273,7 @@ class AgentKnowledge(BaseModel):\n             skip_existing (bool): If True, skips documents which already exist in the vector db when inserting. Defaults to True.\n             filters (Optional[Dict[str, Any]]): Filters to add to each row that can be used to limit results during querying. Defaults to None.\n         \"\"\"\n-        self._aload_init(recreate=False, upsert=upsert)\n+        await self._aload_init(recreate=False, upsert=upsert)\n         if self.vector_db is None:\n             return\n \n@@ -607,7 +607,7 @@ class AgentKnowledge(BaseModel):\n             self._track_metadata_structure(metadata)\n \n         # 3. Prepare vector DB\n-        self._aload_init(recreate, upsert=False)\n+        await self._aload_init(recreate, upsert=False)\n         if self.vector_db is None:\n             return False\n         return True\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "69841e4590bd01d8ae838b77f37cc6f466faff72",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 44,
+    "input_tokens": 655039,
+    "output_tokens": 7847,
+    "cost_usd": 0.031438505000000005,
+    "seconds": 2483.7307622490043
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "389",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/db_scripts/migrate_keys.py b/db_scripts/migrate_keys.py\nindex 5c940e0..573d81a 100644\n--- a/db_scripts/migrate_keys.py\n+++ b/db_scripts/migrate_keys.py\n@@ -3,7 +3,7 @@ import csv\n import json\n import asyncio\n from datetime import datetime\n-from typing import Optional, List, Dict, Any\n+from typing import Any\n \n import os\n \n@@ -172,7 +172,7 @@ async def migrate_verification_tokens():\n                     )\n                     continue\n \n-            print(f\"\\nMigration completed!\")\n+            print(\"\\nMigration completed!\")\n             print(f\"Successfully processed: {processed_count} records\")\n             print(f\"Errors encountered: {error_count} records\")\n \ndiff --git a/enterprise/enterprise_hooks/aporia_ai.py b/enterprise/enterprise_hooks/aporia_ai.py\nindex d2184e9..6deaac5 100644\n--- a/enterprise/enterprise_hooks/aporia_ai.py\n+++ b/enterprise/enterprise_hooks/aporia_ai.py\n@@ -17,7 +17,6 @@ from typing import Any, List, Literal, Optional\n \n from fastapi import HTTPException\n \n-import litellm\n from litellm._logging import verbose_proxy_logger\n from litellm.integrations.custom_guardrail import CustomGuardrail\n from litellm.litellm_core_utils.logging_utils import (\ndiff --git a/enterprise/litellm_enterprise/proxy/auth/custom_sso_handler.py b/enterprise/litellm_enterprise/proxy/auth/custom_sso_handler.py\nindex a368232..cc32e0c 100644\n--- a/enterprise/litellm_enterprise/proxy/auth/custom_sso_handler.py\n+++ b/enterprise/litellm_enterprise/proxy/auth/custom_sso_handler.py\n@@ -10,17 +10,16 @@ has already authenticated the user) and you need to extract user information fro\n custom headers or other request attributes.\n \"\"\"\n \n-from typing import TYPE_CHECKING, Dict, Optional, Union, cast\n+from typing import TYPE_CHECKING, cast\n \n from fastapi import Request\n from fastapi.responses import RedirectResponse\n \n if TYPE_CHECKING:\n-    from fastapi_sso.sso.base import OpenID\n+    pass\n else:\n-    from typing import Any as OpenID\n+    pass\n \n-from litellm.proxy.management_endpoints.types import CustomOpenID\n \n \n class EnterpriseCustomSSOHandler:\ndiff --git a/enterprise/litellm_enterprise/proxy/vector_stores/endpoints.py b/enterprise/litellm_enterprise/proxy/vector_stores/endpoints.py\nindex 43bdfa3..bb4b546 100644\n--- a/enterprise/litellm_enterprise/proxy/vector_stores/endpoints.py\n+++ b/enterprise/litellm_enterprise/proxy/vector_stores/endpoints.py\n@@ -11,7 +11,7 @@ All /vector_store management endpoints\n import copy\n from typing import List, Optional\n \n-from fastapi import APIRouter, Depends, HTTPException, Request, Response\n+from fastapi import APIRouter, Depends, HTTPException\n \n import litellm\n from litellm._logging import verbose_proxy_logger\ndiff --git a/litellm/litellm_core_utils/fallback_utils.py b/litellm/litellm_core_utils/fallback_utils.py\nindex 8d7ffaf..a5b0c85 100644\n--- a/litellm/litellm_core_utils/fallback_utils.py\n+++ b/litellm/litellm_core_utils/fallback_utils.py\n@@ -1,5 +1,4 @@\n import uuid\n-from copy import deepcopy\n from typing import Optional\n \n import litellm\ndiff --git a/test_bulk_update_all_users.py b/test_bulk_update_all_users.py\nindex a281f91..7431d78 100644\n--- a/test_bulk_update_all_users.py\n+++ b/test_bulk_update_all_users.py\n@@ -7,7 +7,6 @@ to update all users in the system at once.\n \"\"\"\n \n import requests\n-import json\n \n # Configuration\n PROXY_BASE_URL = \"http://localhost:4000\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "efb4f617964aff242b9774e227f8f4edaf47d55e",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 139.34072879099767
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

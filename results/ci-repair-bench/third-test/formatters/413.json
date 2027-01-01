@@ -1,0 +1,24 @@
+{
+  "case": "413",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/camel/models/litellm_model.py b/camel/models/litellm_model.py\nindex f4b2adb..7372d79 100644\n--- a/camel/models/litellm_model.py\n+++ b/camel/models/litellm_model.py\n@@ -179,7 +179,7 @@ class LiteLLMModel(BaseModelBackend):\n         request_config = self.model_config_dict.copy()\n         if tools:\n             request_config['tools'] = tools\n-            \n+\n         update_current_observation(\n             input={\n                 \"messages\": messages,\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "52f98bc92226f85edf3a621408192111cd34a417",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 90.33653637500174
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "281",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/github/Issue.py b/github/Issue.py\nindex 97ae8f3..1a82f3d 100644\n--- a/github/Issue.py\n+++ b/github/Issue.py\n@@ -70,8 +70,8 @@ import github.GithubObject\n import github.IssueComment\n import github.IssueEvent\n import github.IssuePullRequest\n-import github.Label\n import github.IssueType\n+import github.Label\n import github.Milestone\n import github.NamedUser\n import github.Organization\n@@ -97,8 +97,8 @@ if TYPE_CHECKING:\n     from github.IssueComment import IssueComment\n     from github.IssueEvent import IssueEvent\n     from github.IssuePullRequest import IssuePullRequest\n-    from github.Label import Label\n     from github.IssueType import IssueType\n+    from github.Label import Label\n     from github.Milestone import Milestone\n     from github.NamedUser import NamedUser\n     from github.PullRequest import PullRequest\n@@ -157,7 +157,6 @@ class Issue(CompletableGithubObject):\n         self._url: Attribute[str] = NotSet\n         self._user: Attribute[NamedUser] = NotSet\n         self._type: Attribute[IssueType] = NotSet\n-        \n \n     def __repr__(self) -> str:\n         return self.get__repr__({\"number\": self._number.value, \"title\": self._title.value})\n@@ -346,12 +345,11 @@ class Issue(CompletableGithubObject):\n     def user(self) -> NamedUser:\n         self._completeIfNotSet(self._user)\n         return self._user.value\n-    \n+\n     @property\n     def type(self) -> IssueType:\n         self._completeIfNotSet(self._type)\n         return self._type.value\n-    \n \n     def as_pull_request(self) -> PullRequest:\n         \"\"\"\ndiff --git a/github/IssueType.py b/github/IssueType.py\nindex 6b8bae9..25d8995 100644\n--- a/github/IssueType.py\n+++ b/github/IssueType.py\n@@ -37,20 +37,22 @@\n \n from __future__ import annotations\n \n+import urllib.parse\n from datetime import datetime\n-\n from typing import Any\n-import urllib.parse\n-from github.GithubObject import Attribute, CompletableGithubObject, NotSet, Opt, is_optional\n+\n+from github.GithubObject import Attribute, CompletableGithubObject, NotSet\n \n \n class IssueType(CompletableGithubObject):\n     \"\"\"\n     This class represents IssueTypes.\n-    \n+\n     The OpenAPI schema can be found at\n     - /components/schemas/issue-type\n+\n     \"\"\"\n+\n     def _initAttributes(self) -> None:\n         self._id: Attribute[int] = NotSet\n         self._node_id: Attribute[str] = NotSet\n@@ -60,54 +62,54 @@ class IssueType(CompletableGithubObject):\n         self._created_at: Attribute[datetime] = NotSet\n         self._updated_at: Attribute[datetime] = NotSet\n         self._is_enabled: Attribute[bool] = NotSet\n-        \n+\n     def __repr__(self) -> str:\n         return self.get__repr__({\"name\": self._name.value})\n-    \n+\n     @property\n     def _identity(self) -> str:\n         return urllib.parse.quote(self.name)\n-    \n+\n     @property\n     def id(self) -> int:\n         self._completeIfNotSet(self._id)\n         return self._id.value\n-    \n+\n     @property\n     def node_id(self) -> str:\n         self._completeIfNotSet(self._node_id)\n         return self._node_id.value\n-    \n+\n     @property\n     def name(self) -> str:\n         self._completeIfNotSet(self._name)\n         return self._name.value\n-    \n+\n     @property\n     def description(self) -> str:\n         self._completeIfNotSet(self._description)\n         return self._description.value\n-        \n+\n     @property\n     def color(self) -> str:\n         self._completeIfNotSet(self._color)\n         return self._color.value\n-    \n+\n     @property\n     def created_at(self) -> datetime:\n         self._completeIfNotSet(self._created_at)\n         return self._created_at.value\n-    \n+\n     @property\n     def updated_at(self) -> datetime:\n         self._completeIfNotSet(self._updated_at)\n         return self._updated_at.value\n-    \n+\n     @property\n     def is_enabled(self) -> bool:\n         self._completeIfNotSet(self._is_enabled)\n         return self._is_enabled.value\n-    \n+\n     def _useAttributes(self, attributes: dict[str, Any]) -> None:\n         if \"id\" in attributes:\n             self._id = self._makeIntAttribute(attributes[\"id\"])\n@@ -125,4 +127,3 @@ class IssueType(CompletableGithubObject):\n             self._updated_at = self._makeDatetimeAttribute(attributes[\"updated_at\"])\n         if \"is_enabled\" in attributes:\n             self._is_enabled = self._makeBoolAttribute(attributes[\"is_enabled\"])\n-            \n\\ No newline at end of file\ndiff --git a/tests/Issue.py b/tests/Issue.py\nindex bb43415..eb464fe 100644\n--- a/tests/Issue.py\n+++ b/tests/Issue.py\n@@ -127,7 +127,7 @@ class Issue(Framework.TestCase):\n                 \"eyes\": 0,\n             },\n         )\n-        \n+\n         # test issue type data\n         self.assertEqual(self.issue.type.id, 534535)\n         self.assertEqual(self.issue.type.node_id, \"IT_kwDOAF3p4s4ACCgH\")\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "0d729d8ca8ca8933af282cd5824c4ae7e20ba34f",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 23,
+    "input_tokens": 518124,
+    "output_tokens": 7954,
+    "cost_usd": 0.025304079999999996,
+    "seconds": 258.36256287500146
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "563",
+  "system": "one-prompt",
+  "outcome": "Fix mypy errors in llm.py: annotate _batch_requests and _current_batch_job, and guard the Optional batch_timeout comparison.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/crewai/llm.py b/src/crewai/llm.py\nindex 1bf016d..3175221 100644\n--- a/src/crewai/llm.py\n+++ b/src/crewai/llm.py\n@@ -380,8 +380,8 @@ class LLM(BaseLLM):\n         self.batch_mode = batch_mode\n         self.batch_size = batch_size or 10\n         self.batch_timeout = batch_timeout\n-        self._batch_requests = []\n-        self._current_batch_job = None\n+        self._batch_requests: List[Dict[str, Any]] = []\n+        self._current_batch_job: Optional[str] = None\n \n         litellm.drop_params = True\n \n@@ -522,7 +522,7 @@ class LLM(BaseLLM):\n         genai.configure(api_key=self.api_key)\n         \n         start_time = time.time()\n-        while time.time() - start_time < self.batch_timeout:\n+        while time.time() - start_time < (self.batch_timeout or 300):\n             batch_job = genai.get_batch_job(job_name)\n             \n             if batch_job.state in [\"JOB_STATE_SUCCEEDED\", \"JOB_STATE_FAILED\", \"JOB_STATE_CANCELLED\"]:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "7409af6707d5cc546be2e4237c0de93b034394a0",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 20881,
+    "output_tokens": 1106,
+    "cost_usd": 0.001216145,
+    "seconds": 5.299914834002266
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

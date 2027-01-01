@@ -1,0 +1,24 @@
+{
+  "case": "49",
+  "system": "one-prompt",
+  "outcome": "Fix ruff I001 by sorting the imports in the import block.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/accelerate/utils/fsdp_utils.py b/src/accelerate/utils/fsdp_utils.py\nindex 35126fc..a638825 100644\n--- a/src/accelerate/utils/fsdp_utils.py\n+++ b/src/accelerate/utils/fsdp_utils.py\n@@ -17,7 +17,7 @@ import torch\n \n from ..logging import get_logger\n from .constants import FSDP_MODEL_NAME, FSDP_PYTORCH_VERSION, OPTIMIZER_NAME\n-from .imports import is_torch_distributed_available, is_peft_available\n+from .imports import is_peft_available, is_torch_distributed_available\n from .other import extract_model_from_parallel\n from .versions import is_torch_version\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4a1f13d6cec0fe867302c58d63bdd447172618d5",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 3406,
+    "output_tokens": 182,
+    "cost_usd": 0.00019876999999999997,
+    "seconds": 1.6934949580027023
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

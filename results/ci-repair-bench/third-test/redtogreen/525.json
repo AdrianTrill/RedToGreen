@@ -1,0 +1,38 @@
+{
+  "case": "525",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/test/unittests/model/test_conf.py b/test/unittests/model/test_conf.py\nindex 45db534..7f6f830 100644\n--- a/test/unittests/model/test_conf.py\n+++ b/test/unittests/model/test_conf.py\n@@ -279,7 +279,7 @@ def test_compose_conf_numbers():\n     c.loads(\"user.version:value=8.1\\n\"\n             \"foo/*:user.version:value=10\")\n     assert c.get(\"user.version:value\") == 8.1\n-    assert c.get(\"foo/*:version:value\") == 10\n+    assert c.get(\"foo/*:user.version:value\") == 10\n \n \n def test_conf_get_check_type_and_default():\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "29b04ae8c3f48f13676ae8c80d8507958a0c43a6",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/conan/internal/model/conf.py b/conan/internal/model/conf.py\nindex 4cb9d7c..46b326c 100644\n--- a/conan/internal/model/conf.py\n+++ b/conan/internal/model/conf.py\n@@ -268,8 +268,12 @@ class _ConfValue:\n             # really know the original value type\n             pass\n         elif o_type != v_type:\n-            raise ConanException(\"It's not possible to compose {} values \"\n-                                 \"and {} ones.\".format(v_type.__name__, o_type.__name__))\n+            # Numeric values (int, float) can be composed, self has priority\n+            if not (isinstance(self._value, numbers.Number) and not isinstance(self._value, bool)\n+                    and isinstance(other._value, numbers.Number)\n+                    and not isinstance(other._value, bool)):\n+                raise ConanException(\"It's not possible to compose {} values \"\n+                                     \"and {} ones.\".format(v_type.__name__, o_type.__name__))\n         # TODO: In case of any other object types?\n \n     def set_relative_base_folder(self, folder):\ndiff --git a/test/unittests/model/test_conf.py b/test/unittests/model/test_conf.py\nindex 45db534..7f6f830 100644\n--- a/test/unittests/model/test_conf.py\n+++ b/test/unittests/model/test_conf.py\n@@ -279,7 +279,7 @@ def test_compose_conf_numbers():\n     c.loads(\"user.version:value=8.1\\n\"\n             \"foo/*:user.version:value=10\")\n     assert c.get(\"user.version:value\") == 8.1\n-    assert c.get(\"foo/*:version:value\") == 10\n+    assert c.get(\"foo/*:user.version:value\") == 10\n \n \n def test_conf_get_check_type_and_default():\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "076f6b889fb30ba3f10748045fdd129130d104f7",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 58,
+    "input_tokens": 1439859,
+    "output_tokens": 88130,
+    "cost_usd": 0.08682615500000002,
+    "seconds": 685.5542311689787
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

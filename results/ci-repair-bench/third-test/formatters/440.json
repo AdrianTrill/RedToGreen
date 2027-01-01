@@ -1,0 +1,24 @@
+{
+  "case": "440",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/gui/utils/test_patch.py b/tests/gui/utils/test_patch.py\nindex cbedfc5..a37a2d9 100644\n--- a/tests/gui/utils/test_patch.py\n+++ b/tests/gui/utils/test_patch.py\n@@ -10,7 +10,6 @@\n # specific language governing permissions and limitations under the License.\n \n \n-import pytest\n \n from taipy.gui.utils.patch import _patch_value\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b5de0d437c49b513c9db7560ea357a76fc911dec",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 12.68693370800247
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

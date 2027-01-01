@@ -1,0 +1,27 @@
+{
+  "case": "295",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/storage/test_in_memory_storage.py b/libs/agno/tests/unit/storage/test_in_memory_storage.py\nindex 38344f1..e4469e3 100644\n--- a/libs/agno/tests/unit/storage/test_in_memory_storage.py\n+++ b/libs/agno/tests/unit/storage/test_in_memory_storage.py\n@@ -192,8 +192,6 @@ def test_get_all_session_ids(agent_storage: InMemoryStorage):\n \n \n def test_get_recent_sessions(agent_storage: InMemoryStorage):\n-    import time\n-\n     # Create test sessions with different timestamps\n     sessions = []\n     for i in range(5):\n@@ -201,34 +199,35 @@ def test_get_recent_sessions(agent_storage: InMemoryStorage):\n             session_id=f\"session-{i}\",\n             agent_id=\"test-agent\",\n             user_id=\"test-user\",\n+            created_at=1000 + i,\n         )\n         agent_storage.upsert(session)\n         sessions.append(session)\n-        time.sleep(0.01)  # Small delay to ensure different timestamps\n \n     # Test get recent sessions with default limit\n     recent_sessions = agent_storage.get_recent_sessions()\n     assert len(recent_sessions) == 2  # Default limit\n \n-    assert recent_sessions[0].session_id == \"session-0\"\n-    assert recent_sessions[1].session_id == \"session-1\"\n+    # Sessions are ordered by created_at descending (most recent first)\n+    assert recent_sessions[0].session_id == \"session-4\"\n+    assert recent_sessions[1].session_id == \"session-3\"\n \n     # Test with custom limit\n     recent_sessions = agent_storage.get_recent_sessions(limit=3)\n     assert len(recent_sessions) == 3\n-    assert recent_sessions[0].session_id == \"session-0\"\n-    assert recent_sessions[1].session_id == \"session-1\"\n+    assert recent_sessions[0].session_id == \"session-4\"\n+    assert recent_sessions[1].session_id == \"session-3\"\n     assert recent_sessions[2].session_id == \"session-2\"\n \n     # Test with user_id filter\n     recent_sessions = agent_storage.get_recent_sessions(user_id=\"test-user\", limit=1)\n     assert len(recent_sessions) == 1\n-    assert recent_sessions[0].session_id == \"session-0\"\n+    assert recent_sessions[0].session_id == \"session-4\"\n \n     # Test with entity_id filter\n     recent_sessions = agent_storage.get_recent_sessions(entity_id=\"test-agent\", limit=1)\n     assert len(recent_sessions) == 1\n-    assert recent_sessions[0].session_id == \"session-0\"\n+    assert recent_sessions[0].session_id == \"session-4\"\n \n \n def test_drop_storage(agent_storage: InMemoryStorage):\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "f9e2f921dd880b043041f4d95f747912ef58b6cc",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 22,
+    "input_tokens": 397037,
+    "output_tokens": 6654,
+    "cost_usd": 0.019530165000000002,
+    "seconds": 681.6165315399994
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "379",
+  "system": "one-prompt",
+  "outcome": "MyPy error: `scopes` is inferred as `list[str]` from the list comprehension, then reassigned `scopes or None` (Optional). Annotate it as Optional[List[str]].",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py b/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py\nindex 18eb936..41bbefb 100644\n--- a/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py\n+++ b/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py\n@@ -815,7 +815,9 @@ class MCPServerManager:\n         resource_metadata_url = params.get(\"resource_metadata\")\n \n         scope_value = params.get(\"scope\")\n-        scopes = [s for s in (scope_value.split() if scope_value else []) if s]\n+        scopes: Optional[List[str]] = [\n+            s for s in (scope_value.split() if scope_value else []) if s\n+        ]\n         scopes = scopes or None\n \n         return resource_metadata_url, scopes\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "3522f56dcfbdbec762dec2d034bfb076d8e13937",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 17004,
+    "output_tokens": 9820,
+    "cost_usd": 0.00322018,
+    "seconds": 27.166284666003776
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

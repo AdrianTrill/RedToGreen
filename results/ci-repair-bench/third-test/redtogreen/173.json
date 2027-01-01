@@ -1,0 +1,27 @@
+{
+  "case": "173",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/tools/test_google_bigquery.py b/libs/agno/tests/unit/tools/test_google_bigquery.py\nindex fb4d9ac..7ed7019 100644\n--- a/libs/agno/tests/unit/tools/test_google_bigquery.py\n+++ b/libs/agno/tests/unit/tools/test_google_bigquery.py\n@@ -4,6 +4,7 @@ import json\n from unittest.mock import MagicMock, patch\n \n import pytest\n+from google.cloud import bigquery\n \n from agno.tools.google_bigquery import GoogleBigQueryTools\n \n@@ -48,7 +49,12 @@ def test_run_sql_query_success(bq_tools_instance, mock_bq_client):\n     assert result_json_str == expected_json_string\n \n     cleaned_query = query.replace(\"\\\\n\", \" \").replace(\"\\n\", \"\").replace(\"\\\\\", \"\")\n-    mock_bq_client.query.assert_called_once_with(cleaned_query)\n+    mock_bq_client.query.assert_called_once()\n+    call_args = mock_bq_client.query.call_args\n+    assert call_args.args[0] == cleaned_query\n+    job_config = call_args.args[1]\n+    assert isinstance(job_config, bigquery.QueryJobConfig)\n+    assert str(job_config.default_dataset) == \"test-project.test-dataset\"\n \n \n def test_list_tables_error(bq_tools_instance, mock_bq_client):\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "71cb4a44280079d6984f27cf508b34a1e00691d5",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 26,
+    "input_tokens": 462187,
+    "output_tokens": 68455,
+    "cost_usd": 0.037912165000000005,
+    "seconds": 1018.3246139180046
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

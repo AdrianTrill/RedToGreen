@@ -1,0 +1,15 @@
+{
+  "case": "413",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The datacommons versions allowed by the current lower bound (1.4.3 and 1.4.4) have both been yanked from PyPI, so dependency resolution fails. Pin to the latest non-yanked release, 1.4.2, to keep the existing dependency usable.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 1920,
+    "output_tokens": 4162,
+    "cost_usd": 0.0011269000000000001,
+    "seconds": 16.925839875009842
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

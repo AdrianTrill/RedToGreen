@@ -1,0 +1,24 @@
+{
+  "case": "497",
+  "system": "one-prompt",
+  "outcome": "Apply the ruff-format changes shown in the CI diff to browser_use/browser/session.py.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/browser/session.py b/browser_use/browser/session.py\nindex ab99564..c1e34c4 100644\n--- a/browser_use/browser/session.py\n+++ b/browser_use/browser/session.py\n@@ -1932,10 +1932,10 @@ class BrowserSession(BaseModel):\n \t\t- Check if it's a label pointing to a file input\n \t\t- Recursively search children for file inputs\n \t\t- Check siblings for file inputs\n-\t\t\n+\n \t\tArgs:\n \t\t\tindex: The index of the candidate element (could be a file input, label, or parent element)\n-\t\t\t\n+\n \t\tReturns:\n \t\t\tThe DOM element for the file input if found, None otherwise\n \t\t\"\"\"\n@@ -1943,12 +1943,12 @@ class BrowserSession(BaseModel):\n \t\t\tselector_map = await self.get_selector_map()\n \t\t\tif index not in selector_map:\n \t\t\t\treturn None\n-\t\t\t\t\n+\n \t\t\tcandidate_element = selector_map[index]\n-\t\t\t\n+\n \t\t\tdef is_file_input(node: DOMElementNode) -> bool:\n \t\t\t\treturn isinstance(node, DOMElementNode) and node.tag_name == 'input' and node.attributes.get('type') == 'file'\n-\t\t\t\n+\n \t\t\tdef find_element_by_id(node: DOMElementNode, element_id: str) -> DOMElementNode | None:\n \t\t\t\tif isinstance(node, DOMElementNode):\n \t\t\t\t\tif node.attributes.get('id') == element_id:\n@@ -1958,22 +1958,24 @@ class BrowserSession(BaseModel):\n \t\t\t\t\t\tif result:\n \t\t\t\t\t\t\treturn result\n \t\t\t\treturn None\n-\t\t\t\n+\n \t\t\tdef get_root(node: DOMElementNode) -> DOMElementNode:\n \t\t\t\troot = node\n \t\t\t\twhile root.parent:\n \t\t\t\t\troot = root.parent\n \t\t\t\treturn root\n-\t\t\t\n+\n \t\t\t# Recursively search for file input in node and its children\n-\t\t\tdef find_file_input_recursive(node: DOMElementNode, max_depth: int = 3, current_depth: int = 0) -> DOMElementNode | None:\n+\t\t\tdef find_file_input_recursive(\n+\t\t\t\tnode: DOMElementNode, max_depth: int = 3, current_depth: int = 0\n+\t\t\t) -> DOMElementNode | None:\n \t\t\t\tif current_depth > max_depth or not isinstance(node, DOMElementNode):\n \t\t\t\t\treturn None\n-\t\t\t\t\n+\n \t\t\t\t# Check current element\n \t\t\t\tif is_file_input(node):\n \t\t\t\t\treturn node\n-\t\t\t\t\n+\n \t\t\t\t# Recursively check children\n \t\t\t\tif node.children and current_depth < max_depth:\n \t\t\t\t\tfor child in node.children:\n@@ -1982,25 +1984,25 @@ class BrowserSession(BaseModel):\n \t\t\t\t\t\t\tif result:\n \t\t\t\t\t\t\t\treturn result\n \t\t\t\treturn None\n-\t\t\t\n+\n \t\t\t# Check if current element is a file input\n \t\t\tif is_file_input(candidate_element):\n \t\t\t\treturn candidate_element\n-\t\t\t\t\n+\n \t\t\t# Check if it's a label pointing to a file input\n \t\t\tif candidate_element.tag_name == 'label' and candidate_element.attributes.get('for'):\n \t\t\t\tinput_id = candidate_element.attributes.get('for')\n \t\t\t\troot_element = get_root(candidate_element)\n-\t\t\t\t\n+\n \t\t\t\ttarget_input = find_element_by_id(root_element, input_id)\n \t\t\t\tif target_input and is_file_input(target_input):\n \t\t\t\t\treturn target_input\n-\t\t\t\t\t\n+\n \t\t\t# Recursively check children\n \t\t\tchild_result = find_file_input_recursive(candidate_element)\n \t\t\tif child_result:\n \t\t\t\treturn child_result\n-\t\t\t\t\n+\n \t\t\t# Check siblings\n \t\t\tif candidate_element.parent:\n \t\t\t\tfor sibling in candidate_element.parent.children:\n@@ -2008,9 +2010,9 @@ class BrowserSession(BaseModel):\n \t\t\t\t\t\tif is_file_input(sibling):\n \t\t\t\t\t\t\treturn sibling\n \t\t\treturn None\n-\t\t\t\n+\n \t\texcept Exception as e:\n-\t\t\tlogger.debug(f\"Error in find_file_upload_element_by_index: {e}\")\n+\t\t\tlogger.debug(f'Error in find_file_upload_element_by_index: {e}')\n \t\t\treturn None\n \n \t@require_initialization\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "554c0bcdb51cfef58dd076788b41228d9a3968e3",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2189,
+    "output_tokens": 1592,
+    "cost_usd": 0.000496505,
+    "seconds": 5.168231624993496
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

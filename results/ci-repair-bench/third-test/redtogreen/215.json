@@ -1,0 +1,27 @@
+{
+  "case": "215",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/Tools/cases_generator/tracer_generator.py b/Tools/cases_generator/tracer_generator.py\nindex 7039079..912056b 100644\n--- a/Tools/cases_generator/tracer_generator.py\n+++ b/Tools/cases_generator/tracer_generator.py\n@@ -89,7 +89,7 @@ class TracerEmitter(Emitter):\n             raise analysis_error(\"stack_pointer needs reloading before dispatch\", tkn)\n         storage.stack.flush(self.out)\n         self.out.start_line()\n-        if \"specializing\" in uop.annotations:\n+        if isinstance(uop, Uop) and \"specializing\" in uop.annotations:\n             self.emit(\"TRACING_SPECIALIZE_DISPATCH_SAME_OPARG\")\n         else:\n             self.emit(tkn)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "2bbafd7e75b347075e3825cff89850aa708449a4",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 33,
+    "input_tokens": 346557,
+    "output_tokens": 7524,
+    "cost_usd": 0.017476065,
+    "seconds": 130.22877554100705
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

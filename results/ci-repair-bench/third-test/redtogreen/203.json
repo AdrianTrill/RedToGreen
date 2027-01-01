@@ -1,0 +1,27 @@
+{
+  "case": "203",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/fastapi/async_router.py b/libs/agno/agno/app/fastapi/async_router.py\nindex 19dddbc..6b9df3e 100644\n--- a/libs/agno/agno/app/fastapi/async_router.py\n+++ b/libs/agno/agno/app/fastapi/async_router.py\n@@ -1,7 +1,7 @@\n import json\n from dataclasses import asdict\n from io import BytesIO\n-from typing import AsyncGenerator, List, Optional, cast\n+from typing import Any, AsyncGenerator, Dict, List, Optional, cast\n from uuid import uuid4\n \n from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile\n@@ -271,6 +271,7 @@ def get_async_router(\n         agent = None\n         team = None\n         workflow = None\n+        workflow_input_dict: Optional[Dict[str, Any]] = None\n \n         # Only one of agent_id, team_id or workflow_id can be provided\n         if agent_id and team_id or agent_id and workflow_id or team_id and workflow_id:\n@@ -298,7 +299,7 @@ def get_async_router(\n             if not workflow_input:\n                 raise HTTPException(status_code=400, detail=\"Workflow input is required\")\n             try:\n-                workflow_input = json.loads(workflow_input)\n+                workflow_input_dict = json.loads(workflow_input)\n             except json.JSONDecodeError:\n                 raise HTTPException(status_code=400, detail=\"Workflow input must be a valid JSON string\")\n \n@@ -352,7 +353,10 @@ def get_async_router(\n                 workflow_instance.user_id = user_id\n                 workflow_instance.session_name = None\n                 return StreamingResponse(\n-                    (json.dumps(asdict(result)) for result in await workflow_instance.arun(**(workflow_input or {}))),\n+                    (\n+                        json.dumps(asdict(result))\n+                        for result in await workflow_instance.arun(**(workflow_input_dict or {}))\n+                    ),\n                     media_type=\"text/event-stream\",\n                 )\n         else:\n@@ -386,6 +390,6 @@ def get_async_router(\n                 workflow_instance = workflow.deep_copy(update={\"workflow_id\": workflow_id})\n                 workflow_instance.user_id = user_id\n                 workflow_instance.session_name = None\n-                return (await workflow_instance.arun(**(workflow_input or {}))).to_dict()\n+                return (await workflow_instance.arun(**(workflow_input_dict or {}))).to_dict()\n \n     return router\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b1ae1d97c199af228ea7fe4e221366b9c45d1201",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 38,
+    "input_tokens": 383745,
+    "output_tokens": 7723,
+    "cost_usd": 0.019199274999999995,
+    "seconds": 862.0697842489999
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

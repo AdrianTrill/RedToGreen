@@ -1,0 +1,24 @@
+{
+  "case": "31",
+  "system": "one-prompt",
+  "outcome": "flake8 E501: two comment lines in import_export/admin.py exceed 88 characters. Wrap them.",
+  "tries": [
+    {
+      "patch": "diff --git a/import_export/admin.py b/import_export/admin.py\nindex a1b288e..f37f14f 100644\n--- a/import_export/admin.py\n+++ b/import_export/admin.py\n@@ -746,14 +746,16 @@ class ExportMixin(BaseExportMixin, ImportExportMixinBase):\n             def get_results(self, request):\n                 \"\"\"\n                 We override this method because we only call ChangeList.get_queryset()\n-                so we don't need anything from this method. The get_results() gets called during\n+                so we don't need anything from this method. The get_results() gets\n+                called during\n                 ChangeList.__init__() and we do want to avoid unnecessary COUNT queries.\n                 \"\"\"\n                 pass\n \n         cl = ExportChangeList(**changelist_kwargs)\n \n-        # get_queryset() is already called during initialization, it is enough to get it's results\n+        # get_queryset() is already called during initialization, it is enough to get\n+        # it's results\n         if hasattr(cl, \"queryset\"):\n             return cl.queryset\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a3739f90fc34e3f2c436aeaccd787f919018e4ce",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 11277,
+    "output_tokens": 12129,
+    "cost_usd": 0.003539715,
+    "seconds": 30.586160834005568
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

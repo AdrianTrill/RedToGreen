@@ -1,0 +1,27 @@
+{
+  "case": "49",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/accelerate/utils/fsdp_utils.py b/src/accelerate/utils/fsdp_utils.py\nindex 35126fc..a638825 100644\n--- a/src/accelerate/utils/fsdp_utils.py\n+++ b/src/accelerate/utils/fsdp_utils.py\n@@ -17,7 +17,7 @@ import torch\n \n from ..logging import get_logger\n from .constants import FSDP_MODEL_NAME, FSDP_PYTORCH_VERSION, OPTIMIZER_NAME\n-from .imports import is_torch_distributed_available, is_peft_available\n+from .imports import is_peft_available, is_torch_distributed_available\n from .other import extract_model_from_parallel\n from .versions import is_torch_version\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4a1f13d6cec0fe867302c58d63bdd447172618d5",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 9,
+    "input_tokens": 41700,
+    "output_tokens": 1543,
+    "cost_usd": 0.00226225,
+    "seconds": 340.1008276240027
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

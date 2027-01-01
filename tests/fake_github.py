@@ -82,8 +82,10 @@ class FakeGitHub:
 
         @app.get(REPO + "/actions/runs/{run}/jobs")
         def list_jobs(run: int) -> dict[str, Any]:
+            pending = {"name": "Clean up", "number": 1, "status": "pending", "conclusion": None}
             jobs = [
                 example(models.Job, id=run * 100 + number, name=name, conclusion="failure")
+                | {"steps": [pending]}
                 for number, name in enumerate(self.failed_jobs.get(run, {}))
             ]
             return {"total_count": len(jobs), "jobs": jobs}

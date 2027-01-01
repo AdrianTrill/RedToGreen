@@ -1,0 +1,24 @@
+{
+  "case": "236",
+  "system": "one-prompt",
+  "outcome": "ruff-format requires spaces around the union operator in the return annotation.",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag/utils.py b/lightrag/utils.py\nindex 5216fac..bea9962 100644\n--- a/lightrag/utils.py\n+++ b/lightrag/utils.py\n@@ -762,7 +762,7 @@ async def handle_cache(\n     prompt,\n     mode=\"default\",\n     cache_type=None,\n-) -> str|None:\n+) -> str | None:\n     \"\"\"Generic cache handling function with flattened cache keys\"\"\"\n     if hashing_kv is None:\n         return None\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8d3dbbd04fe5a47367c9e8f44247af12266b589f",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1084,
+    "output_tokens": 132,
+    "cost_usd": 0.00008178,
+    "seconds": 1.3831639580021147
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

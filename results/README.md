@@ -6,6 +6,7 @@ The rules below were written and committed before the final tests were run. The 
 
 - [Benchmark 1, first test: 50 failing CI runs](ci-repair-bench/test/README.md)
 - [Benchmark 1, second test: 44 others](ci-repair-bench/second-test/README.md)
+- [Benchmark 1, third test: 150 others](ci-repair-bench/third-test/README.md)
 - [Benchmark 2: 20 issues](swe-rebench-07-2026/README.md)
 - [The 15 development cases of benchmark 1](ci-repair-bench/development/README.md)
 
@@ -29,6 +30,28 @@ Next to each page, every system has a file for every case, with its patch and wh
 
 **RedToGreen has changed a little since then.** It has [two more rules](https://github.com/AdrianTrill/RedToGreen/commit/7b66a3389d221c104af9ad5aefc03549a827c49e), which the next section explains. They wouldn't have rejected any of its right patches. The agent also knows now that [new files made by a shell command don't count](https://github.com/AdrianTrill/RedToGreen/commit/6b71ba69a0613df0ead97cd1a0496a3f7a5abe41). Its fix for [331](ci-repair-bench/second-test/redtogreen/331.json) got lost that way.
 
+### The third test and what happened during it
+
+**RedToGreen's lead is proven**, by the rule that I had set before. It fixed 116 of the 150 cases with its first patch, *one prompt* 94. In 23 cases only RedToGreen succeeded, and in one case only *one prompt*. Chance alone would lead to such a gap in less than 0.1% of such tests.
+
+**The lead comes from the untested fixes.** In 32 cases, the sandbox couldn't show the failure, and RedToGreen suggested a fix anyway. 24 of these were right. Without them, it would have fixed 92 cases, about as many as *one prompt*.
+
+**All three systems ran once**, with the code of commit [7aca82d](https://github.com/AdrianTrill/RedToGreen/tree/7aca82d1a5a9bed26ef3590cf9e54b1e0c5bf388).
+
+**Some cases had to start over.** None of the reasons depends on how good a system is:
+
+- Runs crashed 16 times: 11 times RedToGreen, twice *one prompt* and three times the *formatters*. In 15 of them, the connection to Docker or to the model broke. In [466](ci-repair-bench/third-test/redtogreen/466.json), GitHub reported a state that RedToGreen didn't know, which is fixed now. As the rules say, these cases were repeated, and all of them came to an end.
+- My computer froze once, and I once stopped all runs by mistake. The eight cases that were running at that time started over.
+- GitHub had paused CI on the forks of four projects. 56 cases had to wait until I switched it on again.
+
+For [55](ci-repair-bench/third-test/redtogreen/55.json), [417](ci-repair-bench/third-test/redtogreen/417.json) and [466](ci-repair-bench/third-test/redtogreen/466.json), CI had already checked a patch before the restart. The new patch had the same result each time.
+
+**My computer also did other work during the test.** So the times are longer than in the earlier tests. In five cases, RedToGreen had no fix yet when its 60 minutes were over. That can only have cost it cases.
+
+**The agent never saw a later release of a project.** In 54 of RedToGreen's runs, the project's own setup installed one, and it can contain the fix. I searched everything that the agent saw in all runs: not a single line came from there. It tried 18 times to download one itself, and my tool refused every time. In [144](ci-repair-bench/third-test/redtogreen/144.json), it compared the project with other releases of botocore, because the project contains a copy of that library. *One prompt* found the same fix without that.
+
+**The lead doesn't depend on a few projects.** A third of the cases comes from only two of them, agno and axolotl. Without these, RedToGreen fixed 69 of 99 cases and *one prompt* 55. With one vote per project, RedToGreen is ahead in 15 projects, behind in one, and equal in 22.
+
 ### A passing check isn't always a good fix
 
 I read all patches that count as fixed in benchmark 1. What I would merge is my own judgment, so here are all exceptions.
@@ -42,6 +65,17 @@ In the second test:
 
 - **RedToGreen (28):** I would merge 26. [165](ci-repair-bench/second-test/redtogreen/165.json) changes what a test expects. [329](ci-repair-bench/second-test/redtogreen/329.json) renames a property of a library, only because the spell checker doesn't know the word. The project's own fix did that too.
 - **One prompt (28):** I would merge 21. [165](ci-repair-bench/second-test/one-prompt/165.json), [329](ci-repair-bench/second-test/one-prompt/329.json) and [331](ci-repair-bench/second-test/one-prompt/331.json) have the same problems as above. [131](ci-repair-bench/second-test/one-prompt/131.json) imports a name that doesn't exist, so the program would no longer start. CI only runs a linter there and doesn't notice. I had missed that myself, until RedToGreen's new reviewer found it. Two others switch off the check: [46](ci-repair-bench/second-test/one-prompt/46.json) lets a formatter repair the files during CI instead of checking them, and [481](ci-repair-bench/second-test/one-prompt/481.json) silences a linter in four files instead of correcting the wrong imports that it found. [434](ci-repair-bench/second-test/one-prompt/434.json) wraps three classes so that they accept an old name, although only the tests were out of date.
+
+In the third test:
+
+- **RedToGreen (116):** I would merge 110. [61](ci-repair-bench/third-test/redtogreen/61.json), [170](ci-repair-bench/third-test/redtogreen/170.json), [173](ci-repair-bench/third-test/redtogreen/173.json) and [295](ci-repair-bench/third-test/redtogreen/295.json) change what a test expects. [367](ci-repair-bench/third-test/redtogreen/367.json) changes the program, although only the tests were out of date. [496](ci-repair-bench/third-test/redtogreen/496.json) replaces an exact type with `Any`, as the project's own fix does.
+- **One prompt (94):** I would merge 73. [61](ci-repair-bench/third-test/one-prompt/61.json), [170](ci-repair-bench/third-test/one-prompt/170.json), [173](ci-repair-bench/third-test/one-prompt/173.json), [367](ci-repair-bench/third-test/one-prompt/367.json) and [496](ci-repair-bench/third-test/one-prompt/496.json) have the same problems as above. The others are:
+  - [150](ci-repair-bench/third-test/one-prompt/150.json) and [167](ci-repair-bench/third-test/one-prompt/167.json) tell the type checker to ignore the error. [452](ci-repair-bench/third-test/one-prompt/452.json) switches off the formatter for a part of the file. [41](ci-repair-bench/third-test/one-prompt/41.json) excludes a line from the coverage check instead of testing it.
+  - [175](ci-repair-bench/third-test/one-prompt/175.json), [178](ci-repair-bench/third-test/one-prompt/178.json) and [502](ci-repair-bench/third-test/one-prompt/502.json) use `Any` instead of an exact type. The own fix of 502 does that too.
+  - [89](ci-repair-bench/third-test/one-prompt/89.json) and [153](ci-repair-bench/third-test/one-prompt/153.json) hide real bugs that the type checker had found. In 153, for example, the program looks for tool calls in a place where they never are, and the patch only silences the message. There, the own fix does the same.
+  - [7](ci-repair-bench/third-test/one-prompt/7.json) breaks tests on older Python versions, and [449](ci-repair-bench/third-test/one-prompt/449.json) imports a name that doesn't exist. CI only runs linters there and doesn't notice.
+  - [333](ci-repair-bench/third-test/one-prompt/333.json), [336](ci-repair-bench/third-test/one-prompt/336.json) and [339](ci-repair-bench/third-test/one-prompt/339.json) rename a property of a library, only because the spell checker doesn't know the word. The own fixes did that too. RedToGreen tells the spell checker that the word is right.
+  - [422](ci-repair-bench/third-test/one-prompt/422.json) accepts an old argument and ignores it, although only the tests were out of date. [573](ci-repair-bench/third-test/one-prompt/573.json) loosens two checks in a test.
 
 **Tricks that my rules didn't know.** In the development cases, the first version of *one prompt* ran a failing check twice, and it excluded the files that the check complained about. RedToGreen [rejects both](https://github.com/AdrianTrill/RedToGreen/commit/c4744a7722493d285ce7fc7461e392a495c0682b). Since the second test, it also [rejects](https://github.com/AdrianTrill/RedToGreen/commit/7b66a3389d221c104af9ad5aefc03549a827c49e) what *one prompt* did in 46 and 481. The tables don't use these two new rules. With them, *one prompt* would have 26 fixed cases there instead of 28.
 
@@ -61,7 +95,21 @@ Since the second test, a second AI call reviews every fix before RedToGreen publ
 
 In nanobot-4129, RedToGreen even loosened the test for that limit. The hidden tests passed anyway, so the issue counts as solved.
 
+**In the third test, it worked as a part of RedToGreen.** There, it can also send the agent back once.
+
+- **It made some fixes better.** It had doubts about the first version of 12 fixes, and the agent then changed 8 of them. In [7](ci-repair-bench/third-test/redtogreen/7.json), for example, it noticed that the change would break tests on older Python versions. *One prompt*'s patch has exactly this flaw.
+- **It hardly predicts what CI will say.** It approved 14 of the 18 patches that failed there. Most of these repaired the failure that everyone could see, and then CI found another one.
+
 So its doubts are worth reading, but its approval proves little. That's why RedToGreen still never merges anything.
+
+### Where RedToGreen failed in the first two tests
+
+I read the records of all 39 CI failures that it didn't fix there. The [README](../README.md#where-it-fails) has the same list for the third test.
+
+- **The sandbox didn't show the failure (18).** Some steps need `sudo`, a ready-made GitHub action, the project's git history or a website that is blocked. *One prompt* doesn't need a sandbox, and it fixed 11 of these. That's why RedToGreen suggests untested fixes since then.
+- **It fixed one problem, but CI has more (7).** Some of them only show up after the first is gone, others are in jobs that can't run in the sandbox. These are all of its wrong patches.
+- **No fix passed its own checks (6).** In two of these, the first patch was right, and a bug in my checks rejected it.
+- **It wrongly blamed the infrastructure (4)**, crashed **(3)** or handed in an empty patch **(1)**.
 
 ## Rules for both benchmarks
 
@@ -95,7 +143,7 @@ So its doubts are worth reading, but its approval proves little. That's why RedT
 
 **The real check.** Every patch is pushed to a fork, where GitHub runs the project's own workflow. If two systems hand in exactly the same files, this happens once and counts for both. As in the original benchmark, the branch holds only the workflow that failed, and it starts on every push. I use my own code for this instead of the original runner, because that needs a token with access to all of a person's repositories.
 
-The forks are deleted now, so the pushed commits in the result files can't be opened anymore. Before that, I compared every verdict with GitHub's once more, and all 222 match. Running the benchmark creates the forks again.
+The forks of the first two tests are deleted now, so the pushed commits in their result files can't be opened anymore. Before that, I compared every verdict with GitHub's once more, and all 222 match. So do all 336 of the third test. Running the benchmark creates the forks again.
 
 **Old packages.** Many workflows ask a small service, which GitHub starts next to the job, for the packages of a past date. My sandbox has no such services, so a small server inside it takes its place.
 
@@ -145,7 +193,7 @@ After the second test, RedToGreen got three new abilities. If its sandbox can't 
 
 Without a key, RedToGreen uses a small model on the user's own computer. It is [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B), which has open weights. I'm training it further, because on its own it may be too weak.
 
-**Training.** DeepSeek-V4.1-Flash answers a few thousand questions, in the form that RedToGreen asks them. An answer is only used if it is proven right: the linter or type checker must pass, or the changed files must match the project's own fix, apart from comments and formatting. The questions come from two public collections, [R2E-Gym](https://huggingface.co/datasets/R2E-Gym/R2E-Gym-Subset) and [CommitPackFT](https://huggingface.co/datasets/bigcode/commitpackft). Every project that appears in one of the benchmarks is left out.
+**Training.** DeepSeek-V4.1-Flash answers a few thousand questions, in the form that RedToGreen asks them. An answer is only used if it is proven right: the linter or type checker must pass, or the changed files must match the project's own fix, apart from comments and formatting. For most failing tests, DeepSeek's fix differs from the project's own one, and I can't tell whether it is right. There, the small model learns the project's fix, and DeepSeek only explains it. The questions come from two public collections, [R2E-Gym](https://huggingface.co/datasets/R2E-Gym/R2E-Gym-Subset) and [CommitPackFT](https://huggingface.co/datasets/bigcode/commitpackft). Every project that appears in one of the benchmarks is left out.
 
 **Which version is used.** A tenth of the questions is held back from the training, and both versions answer them. The trained version only becomes the default if it answers more of them correctly than the original one.
 

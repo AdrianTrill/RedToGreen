@@ -1,0 +1,24 @@
+{
+  "case": "468",
+  "system": "one-prompt",
+  "outcome": "mypy fails on lora.py because the tuple-unpacking transpose doesn't narrow Optional types, and the dX computation uses up_B/gate_B without None checks. Rewrite the transpose with explicit if-statements and guard the B matrices.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/kernels/lora.py b/src/axolotl/kernels/lora.py\nindex 03fca6d..5d2c9ba 100644\n--- a/src/axolotl/kernels/lora.py\n+++ b/src/axolotl/kernels/lora.py\n@@ -243,18 +243,18 @@ class LoRA_MLP(torch.autograd.Function):\n         gate_weight, up_weight, down_weight = ctx.weights\n \n         # Transpose all LoRA matrices\n-        gate_A, gate_B = (\n-            gate_A.t() if gate_A is not None else None,\n-            gate_B.t() if gate_B is not None else None,\n-        )\n-        up_A, up_B = (\n-            up_A.t() if up_A is not None else None,\n-            up_B.t() if up_B is not None else None,\n-        )\n-        down_A, down_B = (\n-            down_A.t() if down_A is not None else None,\n-            down_B.t() if down_B is not None else None,\n-        )\n+        if gate_A is not None:\n+            gate_A = gate_A.t()\n+        if gate_B is not None:\n+            gate_B = gate_B.t()\n+        if up_A is not None:\n+            up_A = up_A.t()\n+        if up_B is not None:\n+            up_B = up_B.t()\n+        if down_A is not None:\n+            down_A = down_A.t()\n+        if down_B is not None:\n+            down_B = down_B.t()\n \n         # Reshape inputs\n         batch, seq_len, hd = X.shape\n@@ -311,7 +311,7 @@ class LoRA_MLP(torch.autograd.Function):\n             del up_weight\n \n             # Note the .to(dtype) only where mixing LoRA with base weights\n-            if up_A is not None:\n+            if up_A is not None and up_B is not None:\n                 dX += grad_up @ up_B.to(dtype).t() @ (up_scale * up_A.to(dtype).t())\n \n             # Gate projection gradients\n@@ -319,7 +319,7 @@ class LoRA_MLP(torch.autograd.Function):\n             dX += grad_gate @ gate_weight.t()\n             del gate_weight\n \n-            if gate_A is not None:\n+            if gate_A is not None and gate_B is not None:\n                 dX += (\n                     grad_gate\n                     @ gate_B.to(dtype).t()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a7c046cfcfa33bbe77f25e03bbbb728c48f744c5",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 46793,
+    "output_tokens": 1734,
+    "cost_usd": 0.002539185,
+    "seconds": 26.300634084000194
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

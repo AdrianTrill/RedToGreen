@@ -1,0 +1,27 @@
+{
+  "case": "450",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/utils/data/utils.py b/src/axolotl/utils/data/utils.py\nindex 358f23b..ce7af35 100644\n--- a/src/axolotl/utils/data/utils.py\n+++ b/src/axolotl/utils/data/utils.py\n@@ -3,8 +3,8 @@\n import functools\n import hashlib\n import time\n-from typing import Optional\n from enum import Enum\n+from typing import Optional\n \n import huggingface_hub\n import numpy as np\n@@ -119,23 +119,37 @@ def deduplicate_and_log_datasets(\n     \"\"\"\n     # Handle cases where datasets are None\n     if train_dataset is not None:\n-        LOG.info(f\"Starting deduplication for train dataset. Original size: {len(train_dataset)}\")\n+        LOG.info(\n+            f\"Starting deduplication for train dataset. Original size: {len(train_dataset)}\"\n+        )\n         train_dataset = deduplicate_dataset(dataset=train_dataset, num_proc=num_proc)\n-        LOG.info(f\"Deduplication complete for train dataset. New size: {len(train_dataset)}\")\n+        LOG.info(\n+            f\"Deduplication complete for train dataset. New size: {len(train_dataset)}\"\n+        )\n     else:\n         LOG.info(\"Train dataset is None. Skipping deduplication.\")\n \n     if eval_dataset is not None:\n-        LOG.info(f\"Starting deduplication for eval dataset. Original size: {len(eval_dataset)}\")\n-        eval_dataset = deduplicate_dataset(dataset=eval_dataset, other_dataset=train_dataset, num_proc=num_proc)\n-        LOG.info(f\"Deduplication complete for eval dataset. New size: {len(eval_dataset)}\")\n+        LOG.info(\n+            f\"Starting deduplication for eval dataset. Original size: {len(eval_dataset)}\"\n+        )\n+        eval_dataset = deduplicate_dataset(\n+            dataset=eval_dataset, other_dataset=train_dataset, num_proc=num_proc\n+        )\n+        LOG.info(\n+            f\"Deduplication complete for eval dataset. New size: {len(eval_dataset)}\"\n+        )\n     else:\n         LOG.info(\"Eval dataset is None. Skipping deduplication.\")\n \n     if dataset is not None and (eval_dataset is None and train_dataset is None):\n-        LOG.info(f\"Starting deduplication for combined dataset. Original size: {len(dataset)}\")\n+        LOG.info(\n+            f\"Starting deduplication for combined dataset. Original size: {len(dataset)}\"\n+        )\n         dataset = deduplicate_dataset(dataset=dataset, num_proc=num_proc)\n-        LOG.info(f\"Deduplication complete for combined dataset. New size: {len(dataset)}\")\n+        LOG.info(\n+            f\"Deduplication complete for combined dataset. New size: {len(dataset)}\"\n+        )\n \n     return train_dataset, eval_dataset, dataset\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "9c5e62192427e05685dced532020f3c2e8595664",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 16,
+    "input_tokens": 151208,
+    "output_tokens": 2107,
+    "cost_usd": 0.007331109999999998,
+    "seconds": 3502.51945641802
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

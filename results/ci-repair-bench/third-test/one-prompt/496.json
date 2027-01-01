@@ -1,0 +1,24 @@
+{
+  "case": "496",
+  "system": "one-prompt",
+  "outcome": "Fix pyright type errors: (1) `_get_special_param_types` returns values that include a UnionType (`Page`), so annotate as `dict[str, Any]`; (2) build the `create_model` field definitions in a typed `dict[str, Any]` so pyright doesn't try to match the tuple against named params; (3) cast `self.root` to `Any` before delegating attribute access in `ActionModelUnion`; (4) call posthog `capture` with keyword arguments to match its signature.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/controller/registry/service.py b/browser_use/controller/registry/service.py\nindex 5977d6b..a4337e4 100644\n--- a/browser_use/controller/registry/service.py\n+++ b/browser_use/controller/registry/service.py\n@@ -39,7 +39,7 @@ class Registry(Generic[Context]):\n \t\tself.telemetry = ProductTelemetry()\n \t\tself.exclude_actions = exclude_actions if exclude_actions is not None else []\n \n-\tdef _get_special_param_types(self) -> dict[str, type | None]:\n+\tdef _get_special_param_types(self) -> dict[str, Any]:\n \t\t\"\"\"Get the expected types for special parameters from SpecialActionParameters\"\"\"\n \t\t# Manually define the expected types to avoid issues with Optional handling.\n \t\t# we should try to reduce this list to 0 if possible, give as few standardized objects to all the actions\n@@ -509,15 +509,16 @@ class Registry(Generic[Context]):\n \n \t\tfor name, action in available_actions.items():\n \t\t\t# Create an individual model for each action that contains only one field\n+\t\t\tfield_definitions: dict[str, Any] = {\n+\t\t\t\tname: (\n+\t\t\t\t\taction.param_model,\n+\t\t\t\t\tField(description=action.description),\n+\t\t\t\t)\n+\t\t\t}\n \t\t\tindividual_model = create_model(\n \t\t\t\tf'{name.title().replace(\"_\", \"\")}ActionModel',\n \t\t\t\t__base__=ActionModel,\n-\t\t\t\t**{\n-\t\t\t\t\tname: (\n-\t\t\t\t\t\taction.param_model,\n-\t\t\t\t\t\tField(description=action.description),\n-\t\t\t\t\t)\n-\t\t\t\t},\n+\t\t\t\t**field_definitions,\n \t\t\t)\n \t\t\tindividual_action_models.append(individual_model)\n \n@@ -538,19 +539,22 @@ class Registry(Generic[Context]):\n \n \t\t\t\tdef get_index(self) -> int | None:\n \t\t\t\t\t\"\"\"Delegate get_index to the underlying action model\"\"\"\n-\t\t\t\t\tif hasattr(self.root, 'get_index'):\n-\t\t\t\t\t\treturn self.root.get_index()\n+\t\t\t\t\troot: Any = self.root\n+\t\t\t\t\tif hasattr(root, 'get_index'):\n+\t\t\t\t\t\treturn root.get_index()\n \t\t\t\t\treturn None\n \n \t\t\t\tdef set_index(self, index: int):\n \t\t\t\t\t\"\"\"Delegate set_index to the underlying action model\"\"\"\n-\t\t\t\t\tif hasattr(self.root, 'set_index'):\n-\t\t\t\t\t\tself.root.set_index(index)\n+\t\t\t\t\troot: Any = self.root\n+\t\t\t\t\tif hasattr(root, 'set_index'):\n+\t\t\t\t\t\troot.set_index(index)\n \n \t\t\t\tdef model_dump(self, **kwargs):\n \t\t\t\t\t\"\"\"Delegate model_dump to the underlying action model\"\"\"\n-\t\t\t\t\tif hasattr(self.root, 'model_dump'):\n-\t\t\t\t\t\treturn self.root.model_dump(**kwargs)\n+\t\t\t\t\troot: Any = self.root\n+\t\t\t\t\tif hasattr(root, 'model_dump'):\n+\t\t\t\t\t\treturn root.model_dump(**kwargs)\n \t\t\t\t\treturn super().model_dump(**kwargs)\n \n \t\t\t# Set the name for better debugging\ndiff --git a/browser_use/telemetry/service.py b/browser_use/telemetry/service.py\nindex d703e49..5fbab39 100644\n--- a/browser_use/telemetry/service.py\n+++ b/browser_use/telemetry/service.py\n@@ -83,9 +83,9 @@ class ProductTelemetry:\n \n \t\ttry:\n \t\t\tself._posthog_client.capture(\n-\t\t\t\tself.user_id,\n-\t\t\t\tevent.name,\n-\t\t\t\t{**event.properties, **POSTHOG_EVENT_SETTINGS},\n+\t\t\t\tdistinct_id=self.user_id,\n+\t\t\t\tevent=event.name,\n+\t\t\t\tproperties={**event.properties, **POSTHOG_EVENT_SETTINGS},\n \t\t\t)\n \t\texcept Exception as e:\n \t\t\tlogger.error(f'Failed to send telemetry event {event.name}: {e}')\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b4c3b02fb52b93357071e1e45b036493c2230da7",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 8410,
+    "output_tokens": 10032,
+    "cost_usd": 0.0028864499999999996,
+    "seconds": 26.708388999992167
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

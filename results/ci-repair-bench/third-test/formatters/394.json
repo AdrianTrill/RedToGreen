@@ -1,0 +1,24 @@
+{
+  "case": "394",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/test_script.py b/test_script.py\nindex 8458b95..0589164 100644\n--- a/test_script.py\n+++ b/test_script.py\n@@ -1,4 +1,3 @@\n-import os\n import json\n \n gemini_model_cost_map = json.load(open(\"model_prices_and_context_window.json\"))\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "b692e39b3e2c98703b2bb6ac7d2b2d52f53e78cc",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 111.69976279200091
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

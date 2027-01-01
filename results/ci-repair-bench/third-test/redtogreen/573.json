@@ -1,0 +1,27 @@
+{
+  "case": "573",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/crewai/utilities/config.py b/src/crewai/utilities/config.py\nindex 156a3e6..45fc708 100644\n--- a/src/crewai/utilities/config.py\n+++ b/src/crewai/utilities/config.py\n@@ -16,6 +16,9 @@ def process_config(\n     Returns:\n         Dict[str, Any]: The updated values dictionary.\n     \"\"\"\n+    if not isinstance(values, dict):\n+        return values\n+\n     config = values.get(\"config\", {})\n     if not config:\n         return values\ndiff --git a/tests/telemetry/test_telemetry.py b/tests/telemetry/test_telemetry.py\nindex 2775783..1de6de0 100644\n--- a/tests/telemetry/test_telemetry.py\n+++ b/tests/telemetry/test_telemetry.py\n@@ -5,8 +5,44 @@ import pytest\n \n from crewai import Agent, Crew, Task\n from crewai.telemetry import Telemetry\n+from crewai.telemetry.telemetry import SafeOTLPSpanExporter\n \n from opentelemetry import trace\n+from opentelemetry.sdk.trace import TracerProvider\n+from opentelemetry.sdk.trace.export import BatchSpanProcessor\n+\n+\n+@pytest.fixture(scope=\"module\", autouse=True)\n+def isolated_tracer_provider():\n+    \"\"\"Run the telemetry tests with a dedicated tracer provider.\n+\n+    Spans created by other test modules are drained from the shared provider\n+    before the tests run, and the dedicated provider uses a long export delay\n+    so that only an explicit ``force_flush`` exports spans during a test.\n+    \"\"\"\n+    previous_provider = trace.get_tracer_provider()\n+    if hasattr(previous_provider, \"force_flush\"):\n+        previous_provider.force_flush()\n+\n+    trace._TRACER_PROVIDER = None\n+    trace._TRACER_PROVIDER_SET_ONCE._done = False\n+\n+    provider = TracerProvider()\n+    provider.add_span_processor(\n+        BatchSpanProcessor(\n+            SafeOTLPSpanExporter(),\n+            schedule_delay_millis=60_000,\n+        )\n+    )\n+    trace.set_tracer_provider(provider)\n+\n+    yield\n+\n+    provider.shutdown()\n+    trace._TRACER_PROVIDER = None\n+    trace._TRACER_PROVIDER_SET_ONCE._done = False\n+    if isinstance(previous_provider, TracerProvider):\n+        trace.set_tracer_provider(previous_provider)\n \n \n @pytest.fixture(autouse=True)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "8a59b0846f9745f728178ffa88af597e77eab999",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 86,
+    "input_tokens": 3507786,
+    "output_tokens": 45536,
+    "cost_usd": 0.16923437000000002,
+    "seconds": 1637.275015375024
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

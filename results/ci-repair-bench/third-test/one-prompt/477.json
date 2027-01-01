@@ -1,0 +1,24 @@
+{
+  "case": "477",
+  "system": "one-prompt",
+  "outcome": "mypy fails because `TorchIntDType` is defined twice (if/else), so it keeps the empty dummy class and reports `attr-defined` errors for every member access. Define the enum once and guard the torch dtype members with a conditional inside the class body, which mypy handles correctly while preserving the torch < 2.6 import guard.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/utils/schemas/enums.py b/src/axolotl/utils/schemas/enums.py\nindex 509456f..c197b9e 100644\n--- a/src/axolotl/utils/schemas/enums.py\n+++ b/src/axolotl/utils/schemas/enums.py\n@@ -6,17 +6,14 @@ import torch\n from packaging import version\n \n torch_version = str(torch.__version__).split(\"+\", maxsplit=1)[0]\n-if version.parse(torch_version) < version.parse(\"2.6.0\"):\n-    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being\n-    # unavailable in torch < 2.6\n-    class TorchIntDType(Enum):\n-        \"\"\"Dummy class for import guarding\"\"\"\n \n-else:\n \n-    class TorchIntDType(Enum):\n-        \"\"\"Torch integer data types\"\"\"\n+class TorchIntDType(Enum):\n+    \"\"\"Torch integer data types\"\"\"\n \n+    # no-op on torch < 2.6 - config validation should handle erroring out. this guards\n+    # a `torch.int4` import being unavailable in torch < 2.6\n+    if version.parse(torch_version) >= version.parse(\"2.6.0\"):\n         uint1 = torch.uint1  # pylint: disable=invalid-name\n         uint2 = torch.uint2  # pylint: disable=invalid-name\n         uint3 = torch.uint3  # pylint: disable=invalid-name\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dc684382df2ca24a6cce2d4283797bf2f585477e",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 47691,
+    "output_tokens": 5545,
+    "cost_usd": 0.0035323449999999997,
+    "seconds": 28.243883000002825
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

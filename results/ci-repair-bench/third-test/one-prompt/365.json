@@ -1,0 +1,24 @@
+{
+  "case": "365",
+  "system": "one-prompt",
+  "outcome": "isort requires a blank line separating the stdlib import from the first-party import.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_katex_render.py b/tests/test_katex_render.py\nindex 07e155f..0931065 100644\n--- a/tests/test_katex_render.py\n+++ b/tests/test_katex_render.py\n@@ -1,4 +1,5 @@\n import unittest\n+\n from olmocr.bench.katex import compare_rendered_equations, render_equation\n \n class TestRenderedEquationComparison(unittest.TestCase):\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "596a63f6cada101cd1bec525d41a05709cc8b37d",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4343,
+    "output_tokens": 190,
+    "cost_usd": 0.000242935,
+    "seconds": 1.9013387500017416
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

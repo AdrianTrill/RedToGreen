@@ -1,0 +1,15 @@
+{
+  "case": "430",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The todo list tool returns JSON strings, but the tests (and callers) expect dictionaries with status_code/todo_id/todo/todos keys. Rewriting the tool to return dictionaries directly fixes the TypeError failures.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 228426,
+    "output_tokens": 22508,
+    "cost_usd": 0.015906169999999997,
+    "seconds": 71.69698541599791
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

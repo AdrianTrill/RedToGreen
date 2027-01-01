@@ -1,0 +1,27 @@
+{
+  "case": "162",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/playground/async_router.py b/libs/agno/agno/app/playground/async_router.py\nindex 5ec5fcd..24d9e6b 100644\n--- a/libs/agno/agno/app/playground/async_router.py\n+++ b/libs/agno/agno/app/playground/async_router.py\n@@ -7,7 +7,6 @@ from uuid import uuid4\n from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile\n from fastapi.params import Body\n from fastapi.responses import JSONResponse, StreamingResponse\n-from pydantic import BaseModel\n \n from agno.agent.agent import Agent, RunResponse\n from agno.app.playground.operator import (\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4f1c7f2b6c2c56366adf94b7574f1a2f5ce8b8fa",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 13,
+    "input_tokens": 68097,
+    "output_tokens": 1634,
+    "cost_usd": 0.0034728650000000003,
+    "seconds": 1834.9906327910066
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

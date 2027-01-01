@@ -1,0 +1,24 @@
+{
+  "case": "292",
+  "system": "one-prompt",
+  "outcome": "Apply the ruff-format reformatting to the two embedding calls so the pre-commit hook no longer modifies files.",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag/api/lightrag_server.py b/lightrag/api/lightrag_server.py\nindex 60fae05..0ed20a2 100644\n--- a/lightrag/api/lightrag_server.py\n+++ b/lightrag/api/lightrag_server.py\n@@ -644,13 +644,20 @@ def create_app(args):\n                     from lightrag.llm.jina import jina_embed\n \n                     return await jina_embed(\n-                        texts, embedding_dim=embedding_dim, base_url=host, api_key=api_key\n+                        texts,\n+                        embedding_dim=embedding_dim,\n+                        base_url=host,\n+                        api_key=api_key,\n                     )\n                 else:  # openai and compatible\n                     from lightrag.llm.openai import openai_embed\n \n                     return await openai_embed(\n-                        texts, model=model, base_url=host, api_key=api_key, embedding_dim=embedding_dim\n+                        texts,\n+                        model=model,\n+                        base_url=host,\n+                        api_key=api_key,\n+                        embedding_dim=embedding_dim,\n                     )\n             except ImportError as e:\n                 raise Exception(f\"Failed to import {binding} embedding: {e}\")\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "5600570fad1d5190963e5ee76e207db527975c29",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1248,
+    "output_tokens": 301,
+    "cost_usd": 0.00013141,
+    "seconds": 1.8914015420014039
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "166",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/googlecalendar.py b/libs/agno/agno/tools/googlecalendar.py\nindex e0c44b9..6985e76 100644\n--- a/libs/agno/agno/tools/googlecalendar.py\n+++ b/libs/agno/agno/tools/googlecalendar.py\n@@ -6,7 +6,7 @@ from functools import wraps\n from typing import Any, Dict, List, Optional\n \n from agno.tools import Toolkit\n-from agno.utils.log import log_debug, log_error, log_warning\n+from agno.utils.log import log_debug, log_error, logger\n \n try:\n     from google.auth.transport.requests import Request\n@@ -51,6 +51,12 @@ class GoogleCalendarTools(Toolkit):\n         token_path: Optional[str] = None,\n         access_token: Optional[str] = None,\n         port: int = 8080,\n+        list_events: bool = True,\n+        create_event: bool = True,\n+        update_event: bool = True,\n+        delete_event: bool = True,\n+        fetch_all_events: bool = True,\n+        find_available_slots: bool = True,\n         **kwargs,\n     ):\n         \"\"\"\n@@ -61,6 +67,12 @@ class GoogleCalendarTools(Toolkit):\n             token_path (Optional[str]): Path to store/retrieve the token.json file\n             access_token (Optional[str]): Direct OAuth 2.0 access token for token-based authentication\n             port (Optional[int]): Port to use for OAuth authentication. Default is 8080.\n+            list_events (bool): Enable the list_events tool. Default is True.\n+            create_event (bool): Enable the create_event tool. Default is True.\n+            update_event (bool): Enable the update_event tool. Default is True.\n+            delete_event (bool): Enable the delete_event tool. Default is True.\n+            fetch_all_events (bool): Enable the fetch_all_events tool. Default is True.\n+            find_available_slots (bool): Enable the find_available_slots tool. Default is True.\n         \"\"\"\n \n         self.creds: Optional[Credentials] = None\n@@ -80,7 +92,7 @@ class GoogleCalendarTools(Toolkit):\n                 raise ValueError(\"Credentials Path is invalid\")\n \n             if not token_path:\n-                log_warning(\n+                logger.warning(\n                     f\"Google Calendar Tool: Token path is not provided, using {os.getcwd()}/token.json as default path\"\n                 )\n                 token_path = \"token.json\"\n@@ -91,18 +103,21 @@ class GoogleCalendarTools(Toolkit):\n             log_error(\"Google Calendar Tool: Please provide either valid credentials path or access token\")\n             raise ValueError(\"Either credentials path or access token is required\")\n \n-        super().__init__(\n-            name=\"google_calendar_tools\",\n-            tools=[\n-                self.list_events,\n-                self.create_event,\n-                self.update_event,\n-                self.delete_event,\n-                self.fetch_all_events,\n-                self.find_available_slots,\n-            ],\n-            **kwargs,\n-        )\n+        tools: List[Any] = []\n+        if list_events:\n+            tools.append(self.list_events)\n+        if create_event:\n+            tools.append(self.create_event)\n+        if update_event:\n+            tools.append(self.update_event)\n+        if delete_event:\n+            tools.append(self.delete_event)\n+        if fetch_all_events:\n+            tools.append(self.fetch_all_events)\n+        if find_available_slots:\n+            tools.append(self.find_available_slots)\n+\n+        super().__init__(name=\"google_calendar_tools\", tools=tools, **kwargs)\n \n     def _auth(self) -> None:\n         \"\"\"Authenticate with Google Calendar API\"\"\"\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "b66261ae145583731c4545ce86918b092528c17e",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 38,
+    "input_tokens": 863216,
+    "output_tokens": 10435,
+    "cost_usd": 0.04145347,
+    "seconds": 2690.720562040995
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

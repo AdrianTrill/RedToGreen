@@ -1,0 +1,27 @@
+{
+  "case": "6",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/unittests/sources/test_wsl.py b/tests/unittests/sources/test_wsl.py\nindex 9653cfa..03b3a1f 100644\n--- a/tests/unittests/sources/test_wsl.py\n+++ b/tests/unittests/sources/test_wsl.py\n@@ -7,7 +7,7 @@\n import os\n from copy import deepcopy\n from email.mime.multipart import MIMEMultipart\n-from typing import Optional, cast\n+from typing import cast\n \n from cloudinit import helpers, util\n from cloudinit.sources import DataSourceWSL as wsl\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "3e638b52c1d31e66c636bb04599218a277baa0b3",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 13,
+    "input_tokens": 67195,
+    "output_tokens": 1926,
+    "cost_usd": 0.003505275,
+    "seconds": 44.088110666009015
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

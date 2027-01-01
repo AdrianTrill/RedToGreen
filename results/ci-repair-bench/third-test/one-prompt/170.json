@@ -1,0 +1,24 @@
+{
+  "case": "170",
+  "system": "one-prompt",
+  "outcome": "The only failing test is `test_search` in `libs/agno/tests/unit/vectordb/test_pineconedb.py`. `PineconeDb.search` forwards the `filter` argument to `index.query` (as `filter=None` when no filter is supplied), but the test's assertion omits that kwarg, so the mock call comparison fails. Update the expected call to include `filter=None`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/vectordb/test_pineconedb.py b/libs/agno/tests/unit/vectordb/test_pineconedb.py\nindex a6c42e8..2888c6b 100644\n--- a/libs/agno/tests/unit/vectordb/test_pineconedb.py\n+++ b/libs/agno/tests/unit/vectordb/test_pineconedb.py\n@@ -255,7 +255,12 @@ def test_search(mock_pinecone_db, mock_embedder):\n \n     # Check that index.query was called with the right arguments\n     mock_pinecone_db.index.query.assert_called_with(\n-        vector=[0.1] * 1024, top_k=2, namespace=TEST_NAMESPACE, include_values=None, include_metadata=True\n+        vector=[0.1] * 1024,\n+        top_k=2,\n+        namespace=TEST_NAMESPACE,\n+        filter=None,\n+        include_values=None,\n+        include_metadata=True,\n     )\n \n     # Check the results\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b775eeb5e88f36e67e278f4c503fc3aba5976439",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 101354,
+    "output_tokens": 1888,
+    "cost_usd": 0.00503293,
+    "seconds": 40.69774725000025
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

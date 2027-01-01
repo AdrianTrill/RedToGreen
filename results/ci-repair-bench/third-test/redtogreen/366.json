@@ -1,0 +1,38 @@
+{
+  "case": "366",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_pipeline.py b/tests/test_pipeline.py\nindex e0d69d9..600753d 100644\n--- a/tests/test_pipeline.py\n+++ b/tests/test_pipeline.py\n@@ -192,6 +192,7 @@ class MockArgs:\n     max_page_retries: int = 8\n     target_longest_image_dim: int = 1288\n     guided_decoding: bool = False\n+    server: str | None = None\n \n \n class TestRotationCorrection:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "705a48b8b9b3092c34e80f77f92f446305ce7c44",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/olmocr/pipeline.py b/olmocr/pipeline.py\nindex 78ca51b..04a2170 100644\n--- a/olmocr/pipeline.py\n+++ b/olmocr/pipeline.py\n@@ -1076,7 +1076,9 @@ async def main():\n     vllm_group.add_argument(\"--data-parallel-size\", \"-dp\", type=int, default=1, help=\"Data parallel size for vLLM\")\n     vllm_group.add_argument(\"--port\", type=int, default=30024, help=\"Port to use for the VLLM server\")\n     vllm_group.add_argument(\n-        \"--server\", type=str, help=\"URL of external vLLM (or other compatible provider) server (e.g., http://hostname:port). If provided, skips spawning local vLLM instance\"\n+        \"--server\",\n+        type=str,\n+        help=\"URL of external vLLM (or other compatible provider) server (e.g., http://hostname:port). If provided, skips spawning local vLLM instance\",\n     )\n \n     # Beaker/job running stuff\ndiff --git a/tests/test_pipeline.py b/tests/test_pipeline.py\nindex e0d69d9..600753d 100644\n--- a/tests/test_pipeline.py\n+++ b/tests/test_pipeline.py\n@@ -192,6 +192,7 @@ class MockArgs:\n     max_page_retries: int = 8\n     target_longest_image_dim: int = 1288\n     guided_decoding: bool = False\n+    server: str | None = None\n \n \n class TestRotationCorrection:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "8410c6ba1c3d3c4905e923bc1c8085d9eec82ec3",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 36,
+    "input_tokens": 624721,
+    "output_tokens": 6566,
+    "cost_usd": 0.029753945,
+    "seconds": 1817.3963396670006
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

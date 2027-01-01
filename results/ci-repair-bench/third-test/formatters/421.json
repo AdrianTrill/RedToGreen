@@ -1,0 +1,24 @@
+{
+  "case": "421",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/camel/agents/chat_agent.py b/camel/agents/chat_agent.py\nindex 6fd09ec..a1fcf3d 100644\n--- a/camel/agents/chat_agent.py\n+++ b/camel/agents/chat_agent.py\n@@ -1093,7 +1093,7 @@ class ChatAgent(BaseAgent):\n             set_current_agent_session_id(self.agent_id)\n         except ImportError:\n             pass  # Langfuse not available\n-        \n+\n         stream = self.model_backend.model_config_dict.get(\"stream\", False)\n         if stream:\n             # Return wrapped async generator that is awaitable\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "3027838e6f336392270e45862dcc49790b141f80",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 52.187670624999555
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

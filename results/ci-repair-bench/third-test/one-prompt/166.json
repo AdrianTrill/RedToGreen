@@ -1,0 +1,24 @@
+{
+  "case": "166",
+  "system": "one-prompt",
+  "outcome": "Two failures in the Google Calendar tools: the module doesn't expose `logger` (test patches it), and `__init__` forwards tool-flag kwargs to `Toolkit.__init__` which doesn't accept them. Import `logger`, use it for the default-token-path warning, and add explicit tool-flag parameters that conditionally register tools.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/googlecalendar.py b/libs/agno/agno/tools/googlecalendar.py\nindex e0c44b9..d5e4db3 100644\n--- a/libs/agno/agno/tools/googlecalendar.py\n+++ b/libs/agno/agno/tools/googlecalendar.py\n@@ -6,7 +6,7 @@ from functools import wraps\n from typing import Any, Dict, List, Optional\n \n from agno.tools import Toolkit\n-from agno.utils.log import log_debug, log_error, log_warning\n+from agno.utils.log import log_debug, log_error, log_warning, logger\n \n try:\n     from google.auth.transport.requests import Request\n@@ -51,6 +51,12 @@ class GoogleCalendarTools(Toolkit):\n         token_path: Optional[str] = None,\n         access_token: Optional[str] = None,\n         port: int = 8080,\n+        list_events: bool = True,\n+        create_event: bool = True,\n+        update_event: bool = True,\n+        delete_event: bool = True,\n+        fetch_all_events: bool = True,\n+        find_available_slots: bool = True,\n         **kwargs,\n     ):\n         \"\"\"\n@@ -80,7 +86,7 @@ class GoogleCalendarTools(Toolkit):\n                 raise ValueError(\"Credentials Path is invalid\")\n \n             if not token_path:\n-                log_warning(\n+                logger.warning(\n                     f\"Google Calendar Tool: Token path is not provided, using {os.getcwd()}/token.json as default path\"\n                 )\n                 token_path = \"token.json\"\n@@ -91,16 +97,23 @@ class GoogleCalendarTools(Toolkit):\n             log_error(\"Google Calendar Tool: Please provide either valid credentials path or access token\")\n             raise ValueError(\"Either credentials path or access token is required\")\n \n+        tools = []\n+        if list_events:\n+            tools.append(self.list_events)\n+        if create_event:\n+            tools.append(self.create_event)\n+        if update_event:\n+            tools.append(self.update_event)\n+        if delete_event:\n+            tools.append(self.delete_event)\n+        if fetch_all_events:\n+            tools.append(self.fetch_all_events)\n+        if find_available_slots:\n+            tools.append(self.find_available_slots)\n+\n         super().__init__(\n             name=\"google_calendar_tools\",\n-            tools=[\n-                self.list_events,\n-                self.create_event,\n-                self.update_event,\n-                self.delete_event,\n-                self.fetch_all_events,\n-                self.find_available_slots,\n-            ],\n+            tools=tools,\n             **kwargs,\n         )\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "42ee32342bbcf751b956d5708b1e76efd8e3ee83",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 127053,
+    "output_tokens": 1114,
+    "cost_usd": 0.005995885,
+    "seconds": 29.22450916699745
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

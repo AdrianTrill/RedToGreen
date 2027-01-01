@@ -1,0 +1,24 @@
+{
+  "case": "181",
+  "system": "one-prompt",
+  "outcome": "Ruff F841: the `task` variable assigned from `loop.create_task(...)` is never used in both `_run_background` and `_arun_background`. Drop the unused assignment (the task still gets scheduled).",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/v2/workflow.py b/libs/agno/agno/workflow/v2/workflow.py\nindex 7321215..185d578 100644\n--- a/libs/agno/agno/workflow/v2/workflow.py\n+++ b/libs/agno/agno/workflow/v2/workflow.py\n@@ -1235,7 +1235,7 @@ class Workflow:\n         # Create and start asyncio task\n         try:\n             loop = asyncio.get_running_loop()\n-            task = loop.create_task(execute_workflow_background())\n+            loop.create_task(execute_workflow_background())\n         except RuntimeError:\n             # No event loop, use threading fallback\n             import threading\n@@ -1336,7 +1336,7 @@ class Workflow:\n         # Create and start asyncio task\n         try:\n             loop = asyncio.get_running_loop()\n-            task = loop.create_task(execute_workflow_background())\n+            loop.create_task(execute_workflow_background())\n         except RuntimeError:\n             # No event loop, use threading fallback\n             import threading\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "2694f5b809c2201e6fd037e6257129d9eaa9362d",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 31288,
+    "output_tokens": 2532,
+    "cost_usd": 0.00204096,
+    "seconds": 40.40993095799786
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

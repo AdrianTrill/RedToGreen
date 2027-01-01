@@ -1,0 +1,27 @@
+{
+  "case": "464",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/prompt_strategies/test_chat_templates_advanced.py b/tests/prompt_strategies/test_chat_templates_advanced.py\nindex fcf860f..3f953a6 100644\n--- a/tests/prompt_strategies/test_chat_templates_advanced.py\n+++ b/tests/prompt_strategies/test_chat_templates_advanced.py\n@@ -20,6 +20,7 @@ from axolotl.utils.chat_templates import get_chat_template\n from axolotl.utils.logging import get_logger\n \n from tests.hf_offline_utils import enable_hf_offline\n+from tests.prompt_strategies.tool_definitions import MULTIPLES_TOOL\n \n LOG = get_logger(__name__)\n \n@@ -1314,27 +1315,7 @@ class TestChatTemplateToolCalling:\n                             },\n                         },\n                     },\n-                    {\n-                        \"type\": \"function\",\n-                        \"function\": {\n-                            \"name\": \"multiples\",\n-                            \"description\": \"Generates a list of all the multiples of a number that are less than a given limit.\",\n-                            \"parameters\": {\n-                                \"type\": \"object\",\n-                                \"properties\": {\n-                                    \"number\": {\n-                                        \"type\": \"integer\",\n-                                        \"description\": \"The number to find multiples of.\",\n-                                    },\n-                                    \"limit\": {\n-                                        \"type\": \"integer\",\n-                                        \"description\": \"The upper limit for the multiples.\",\n-                                    },\n-                                },\n-                                \"required\": [\"number\", \"limit\"],\n-                            },\n-                        },\n-                    },\n+                    MULTIPLES_TOOL,\n                 ],\n                 \"messages\": [\n                     {\ndiff --git a/tests/prompt_strategies/test_chat_templates_mistral.py b/tests/prompt_strategies/test_chat_templates_mistral.py\nindex fdf770a..a2dbdd5 100644\n--- a/tests/prompt_strategies/test_chat_templates_mistral.py\n+++ b/tests/prompt_strategies/test_chat_templates_mistral.py\n@@ -3,6 +3,8 @@\n import unittest\n from typing import TYPE_CHECKING\n \n+from tests.prompt_strategies.tool_definitions import MULTIPLES_TOOL\n+\n if TYPE_CHECKING:\n     from axolotl.utils.mistral_tokenizer import HFMistralTokenizer\n \n@@ -159,27 +161,7 @@ def test_magistral_chat_template(magistral_tokenizer: \"HFMistralTokenizer\"):\n     res = strategy.tokenize_prompt(\n         {\n             \"tools\": [\n-                {\n-                    \"type\": \"function\",\n-                    \"function\": {\n-                        \"name\": \"multiples\",\n-                        \"description\": \"Generates a list of all the multiples of a number that are less than a given limit.\",\n-                        \"parameters\": {\n-                            \"type\": \"object\",\n-                            \"properties\": {\n-                                \"number\": {\n-                                    \"type\": \"integer\",\n-                                    \"description\": \"The number to find multiples of.\",\n-                                },\n-                                \"limit\": {\n-                                    \"type\": \"integer\",\n-                                    \"description\": \"The upper limit for the multiples.\",\n-                                },\n-                            },\n-                            \"required\": [\"number\", \"limit\"],\n-                        },\n-                    },\n-                },\n+                MULTIPLES_TOOL,\n             ],\n             \"messages\": [\n                 {\ndiff --git a/tests/prompt_strategies/tool_definitions.py b/tests/prompt_strategies/tool_definitions.py\nnew file mode 100644\nindex 0000000..da6fa71\n--- /dev/null\n+++ b/tests/prompt_strategies/tool_definitions.py\n@@ -0,0 +1,25 @@\n+\"\"\"\n+shared tool definitions for chat template tests\n+\"\"\"\n+\n+MULTIPLES_TOOL = {\n+    \"type\": \"function\",\n+    \"function\": {\n+        \"name\": \"multiples\",\n+        \"description\": \"Generates a list of all the multiples of a number that are less than a given limit.\",\n+        \"parameters\": {\n+            \"type\": \"object\",\n+            \"properties\": {\n+                \"number\": {\n+                    \"type\": \"integer\",\n+                    \"description\": \"The number to find multiples of.\",\n+                },\n+                \"limit\": {\n+                    \"type\": \"integer\",\n+                    \"description\": \"The upper limit for the multiples.\",\n+                },\n+            },\n+            \"required\": [\"number\", \"limit\"],\n+        },\n+    },\n+}\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "736fbc1062f34e9abfb6a3a26adaf43b364fdfde",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 45,
+    "input_tokens": 1021713,
+    "output_tokens": 13363,
+    "cost_usd": 0.04931783499999999,
+    "seconds": 695.2614445400031
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

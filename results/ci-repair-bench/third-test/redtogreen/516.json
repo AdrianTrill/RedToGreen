@@ -1,0 +1,27 @@
+{
+  "case": "516",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/browser/storage_state_watchdog.py b/browser_use/browser/storage_state_watchdog.py\nindex 764b62b..c2fa1c4 100644\n--- a/browser_use/browser/storage_state_watchdog.py\n+++ b/browser_use/browser/storage_state_watchdog.py\n@@ -7,7 +7,7 @@ from pathlib import Path\n from typing import Any, ClassVar\n \n from bubus import BaseEvent\n-from playwright.async_api import Cookie, Page\n+from playwright.async_api import Cookie, Page, StorageStateCookie\n from pydantic import Field, PrivateAttr\n \n from browser_use.browser.events import (\n@@ -43,7 +43,7 @@ class StorageStateWatchdog(BaseWatchdog):\n \n \t# Private state\n \t_monitoring_task: asyncio.Task | None = PrivateAttr(default=None)\n-\t_last_cookie_state: list[Cookie] = PrivateAttr(default_factory=list)\n+\t_last_cookie_state: list[StorageStateCookie] = PrivateAttr(default_factory=list)\n \t_save_lock: asyncio.Lock = PrivateAttr(default_factory=asyncio.Lock)\n \n \tasync def on_BrowserStartedEvent(self, event: BrowserStartedEvent) -> None:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "69c4e0e863fb60b6501cc8adc2b9e61242bbfeb1",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 29,
+    "input_tokens": 290172,
+    "output_tokens": 5933,
+    "cost_usd": 0.014540990000000004,
+    "seconds": 1112.4900273759995
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

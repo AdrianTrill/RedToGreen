@@ -1,0 +1,24 @@
+{
+  "case": "14",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/docs/source/conf.py b/docs/source/conf.py\nindex 204ed7c..9a597c5 100644\n--- a/docs/source/conf.py\n+++ b/docs/source/conf.py\n@@ -94,7 +94,6 @@ html_show_sourcelink = False\n # of the sidebar.\n html_logo = '_static/SkyPilot_wide_light.svg'\n \n-\n # The name of an image file (within the static path) to use as favicon of the\n # docs. This file should be a Windows icon file (.ico), 16x16 or 32x32 pixels.\n html_favicon = '_static/favicon.ico'\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "037f31b16ac958a103e9397d34d4962a1d120e77",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 214.09950441700494
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

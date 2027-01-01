@@ -1,0 +1,27 @@
+{
+  "case": "422",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/application/api/answer/routes/base.py b/application/api/answer/routes/base.py\nindex 43e83ed..e6a8b0f 100644\n--- a/application/api/answer/routes/base.py\n+++ b/application/api/answer/routes/base.py\n@@ -162,7 +162,6 @@ class BaseAnswerResource:\n         Args:\n             question: The user's question\n             agent: The agent instance\n-            retriever: The retriever instance\n             conversation_id: Existing conversation ID\n             user_api_key: User's API key if any\n             decoded_token: Decoded JWT token\n@@ -173,7 +172,6 @@ class BaseAnswerResource:\n             agent_id: ID of agent used\n             is_shared_usage: Flag for shared agent usage\n             shared_token: Token for shared agent\n-            retrieved_docs: Pre-fetched documents for sources (optional)\n \n         Yields:\n             Server-sent event strings\ndiff --git a/tests/api/answer/routes/test_base.py b/tests/api/answer/routes/test_base.py\nindex 195a3be..2eb27a3 100644\n--- a/tests/api/answer/routes/test_base.py\n+++ b/tests/api/answer/routes/test_base.py\n@@ -347,16 +347,12 @@ class TestCompleteStreamMethod:\n                 ]\n             )\n \n-            mock_retriever = MagicMock()\n-            mock_retriever.get_params.return_value = {}\n-\n             decoded_token = {\"sub\": \"user123\"}\n \n             stream = list(\n                 resource.complete_stream(\n                     question=\"Test?\",\n                     agent=mock_agent,\n-                    retriever=mock_retriever,\n                     conversation_id=None,\n                     user_api_key=None,\n                     decoded_token=decoded_token,\n@@ -377,16 +373,12 @@ class TestCompleteStreamMethod:\n             mock_agent = MagicMock()\n             mock_agent.gen.side_effect = Exception(\"Test error\")\n \n-            mock_retriever = MagicMock()\n-            mock_retriever.get_params.return_value = {}\n-\n             decoded_token = {\"sub\": \"user123\"}\n \n             stream = list(\n                 resource.complete_stream(\n                     question=\"Test?\",\n                     agent=mock_agent,\n-                    retriever=mock_retriever,\n                     conversation_id=None,\n                     user_api_key=None,\n                     decoded_token=decoded_token,\n@@ -409,9 +401,6 @@ class TestCompleteStreamMethod:\n                 ]\n             )\n \n-            mock_retriever = MagicMock()\n-            mock_retriever.get_params.return_value = {}\n-\n             decoded_token = {\"sub\": \"user123\"}\n \n             with patch.object(\n@@ -423,7 +412,6 @@ class TestCompleteStreamMethod:\n                     resource.complete_stream(\n                         question=\"Test?\",\n                         agent=mock_agent,\n-                        retriever=mock_retriever,\n                         conversation_id=None,\n                         user_api_key=None,\n                         decoded_token=decoded_token,\n@@ -448,16 +436,12 @@ class TestCompleteStreamMethod:\n                 ]\n             )\n \n-            mock_retriever = MagicMock()\n-            mock_retriever.get_params.return_value = {\"retriever\": \"test\"}\n-\n             decoded_token = {\"sub\": \"user123\"}\n \n             list(\n                 resource.complete_stream(\n                     question=\"Test question?\",\n                     agent=mock_agent,\n-                    retriever=mock_retriever,\n                     conversation_id=None,\n                     user_api_key=\"test_key\",\n                     decoded_token=decoded_token,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "883905822208bd6e8764dd69559d71947e723e14",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 39,
+    "input_tokens": 933090,
+    "output_tokens": 7537,
+    "cost_usd": 0.0438733,
+    "seconds": 1091.8247574580018
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

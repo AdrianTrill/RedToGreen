@@ -1,0 +1,24 @@
+{
+  "case": "78",
+  "system": "one-prompt",
+  "outcome": "Mypy can't narrow the type of `item[\"document\"]` (typed as Union[Document, Dict]) to Document. Add an isinstance check to narrow it in both the sync and async iterators.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/knowledge/document.py b/libs/agno/agno/knowledge/document.py\nindex 7eadffe..963886d 100644\n--- a/libs/agno/agno/knowledge/document.py\n+++ b/libs/agno/agno/knowledge/document.py\n@@ -24,6 +24,8 @@ class DocumentKnowledgeBase(AgentKnowledge):\n             if isinstance(item, dict) and \"document\" in item:\n                 # Handle document with metadata\n                 document = item[\"document\"]\n+                if not isinstance(document, Document):\n+                    raise ValueError(f\"Invalid document format: {type(document)}\")\n                 config = item.get(\"metadata\", {})\n                 if config:\n                     log_info(f\"Adding metadata {config} to document: {document.name}\")\n@@ -63,6 +65,8 @@ class DocumentKnowledgeBase(AgentKnowledge):\n             if isinstance(item, dict) and \"document\" in item:\n                 # Handle document with metadata\n                 document = item[\"document\"]\n+                if not isinstance(document, Document):\n+                    raise ValueError(f\"Invalid document format: {type(document)}\")\n                 config = item.get(\"metadata\", {})\n                 if config:\n                     log_info(f\"Adding metadata {config} to document: {document.name}\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "dcfbb21037c37ba4b37d66dd403d39bcc7d8ed88",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 3302,
+    "output_tokens": 1192,
+    "cost_usd": 0.00044659,
+    "seconds": 6.968544125003973
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "7",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/unittests/test_net_activators.py b/tests/unittests/test_net_activators.py\nindex 0b3c11c..3c86f26 100644\n--- a/tests/unittests/test_net_activators.py\n+++ b/tests/unittests/test_net_activators.py\n@@ -325,10 +325,11 @@ class TestActivatorsBringDown:\n         assert m_subp.call_args_list[0] == expected_call_list[0]\n \n \n-class TestNetworkManagerActivatorBringUp:\n-    def fake_isfile_no_nmconn(filename):\n-        return False if filename.endswith(\".nmconnection\") else True\n+def fake_isfile_no_nmconn(filename):\n+    return False if filename.endswith(\".nmconnection\") else True\n+\n \n+class TestNetworkManagerActivatorBringUp:\n     @patch(\"cloudinit.subp.subp\", return_value=(\"\", \"\"))\n     @patch(\n         \"cloudinit.net.network_manager.available_nm_ifcfg_rh\",\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "ff1581889efc1ab8fdfaa04722bc91816acab001",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 58,
+    "input_tokens": 582332,
+    "output_tokens": 11765,
+    "cost_usd": 0.029146190000000006,
+    "seconds": 399.58432454199647
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

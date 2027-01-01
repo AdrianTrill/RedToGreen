@@ -1,0 +1,35 @@
+{
+  "case": "141",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/gui_core/_context.py b/taipy/gui_core/_context.py\nindex 10db58a..ebf8363 100644\n--- a/taipy/gui_core/_context.py\n+++ b/taipy/gui_core/_context.py\n@@ -660,13 +660,19 @@ class _GuiCoreContext(_CoreEventConsumerBase):\n                 or _invoke_action(e, t.cast(str, col), col_type, False, action, val, col_fn)\n             ]\n             # level 3 filtering\n-            filtered_list = [\n-                e\n-                if isinstance(e, DataNode)\n-                else self.filter_entities(d, t.cast(str, col), col_type, False, action, val, col_fn)\n-                for e in filtered_list\n-                for d in (t.cast(list, t.cast(list, e)[2]) if isinstance(e, list) else [e])\n-            ]\n+            level3_list: t.List[t.Any] = []\n+            for e in filtered_list:\n+                if isinstance(e, DataNode):\n+                    level3_list.append(e)\n+                    continue\n+                for d in t.cast(list, t.cast(list, e)[2]) if isinstance(e, list) else [e]:\n+                    if isinstance(d, list):\n+                        level3_list.append(\n+                            self.filter_entities(d, t.cast(str, col), col_type, False, action, val, col_fn)\n+                        )\n+                    elif _invoke_action(d, t.cast(str, col), col_type, False, action, val, col_fn):\n+                        level3_list.append(d)\n+            filtered_list = level3_list\n         # remove empty cycles\n         return [e for e in filtered_list if isinstance(e, DataNode) or (isinstance(e, (tuple, list)) and len(e[2]))]\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "352764783c05d2ff5932fc4d7395df507a09543d",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/taipy/gui_core/_context.py b/taipy/gui_core/_context.py\nindex 10db58a..ebf8363 100644\n--- a/taipy/gui_core/_context.py\n+++ b/taipy/gui_core/_context.py\n@@ -660,13 +660,19 @@ class _GuiCoreContext(_CoreEventConsumerBase):\n                 or _invoke_action(e, t.cast(str, col), col_type, False, action, val, col_fn)\n             ]\n             # level 3 filtering\n-            filtered_list = [\n-                e\n-                if isinstance(e, DataNode)\n-                else self.filter_entities(d, t.cast(str, col), col_type, False, action, val, col_fn)\n-                for e in filtered_list\n-                for d in (t.cast(list, t.cast(list, e)[2]) if isinstance(e, list) else [e])\n-            ]\n+            level3_list: t.List[t.Any] = []\n+            for e in filtered_list:\n+                if isinstance(e, DataNode):\n+                    level3_list.append(e)\n+                    continue\n+                for d in t.cast(list, t.cast(list, e)[2]) if isinstance(e, list) else [e]:\n+                    if isinstance(d, list):\n+                        level3_list.append(\n+                            self.filter_entities(d, t.cast(str, col), col_type, False, action, val, col_fn)\n+                        )\n+                    elif _invoke_action(d, t.cast(str, col), col_type, False, action, val, col_fn):\n+                        level3_list.append(d)\n+            filtered_list = level3_list\n         # remove empty cycles\n         return [e for e in filtered_list if isinstance(e, DataNode) or (isinstance(e, (tuple, list)) and len(e[2]))]\n \ndiff --git a/tools/frontend/bundle_build.py b/tools/frontend/bundle_build.py\nindex a56c3c8..ec74bbf 100644\n--- a/tools/frontend/bundle_build.py\n+++ b/tools/frontend/bundle_build.py\n@@ -42,7 +42,7 @@ def build_gui(root_path: Path):\n     if already_exists:\n         print(f'Found taipy-gui frontend bundle in {root_path  / \"taipy\" / \"gui\" / \"webapp\"}.')  # noqa: T201\n     else:\n-        print(f\"Node Env: ${os.environ['NODE_OPTIONS']}\")\n+        print(f\"Node Env: ${os.environ['NODE_OPTIONS']}\")  # noqa: T201\n         subprocess.run([\"npm\", \"ci\"], cwd=root_path / \"frontend\" / \"taipy-gui\" / \"dom\", check=True, shell=with_shell)\n         subprocess.run([\"npm\", \"ci\"], cwd=root_path / \"frontend\" / \"taipy-gui\", check=True, shell=with_shell)\n         subprocess.run([\"npm\", \"run\", \"build\"], cwd=root_path / \"frontend\" / \"taipy-gui\", check=True, shell=with_shell)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "bee514fa2e3d4a7a2e78a03f897316190b2d61dd",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 100,
+    "input_tokens": 4086090,
+    "output_tokens": 54957,
+    "cost_usd": 0.1976133000000001,
+    "seconds": 703.921079918
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

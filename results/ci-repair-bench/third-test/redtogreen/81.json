@@ -1,0 +1,27 @@
+{
+  "case": "81",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/team/team.py b/libs/agno/agno/team/team.py\nindex 06ad638..fae956e 100644\n--- a/libs/agno/agno/team/team.py\n+++ b/libs/agno/agno/team/team.py\n@@ -584,7 +584,7 @@ class Team:\n \n         self.initialize_team(session_id=session_id)\n \n-        effective_filters = {}\n+        effective_filters: Optional[Dict[str, Any]] = None\n         # Handle knowledge filters\n         if self.knowledge_filters or knowledge_filters:\n             \"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e1b45cc17ef1b35770c379db88d86103d6aea1de",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 38,
+    "input_tokens": 321992,
+    "output_tokens": 5957,
+    "cost_usd": 0.015978889999999996,
+    "seconds": 372.9000992919973
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

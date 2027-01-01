@@ -1,0 +1,27 @@
+{
+  "case": "189",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/workflow.py b/libs/agno/agno/workflow/workflow.py\nindex 3d7109a..3fb6496 100644\n--- a/libs/agno/agno/workflow/workflow.py\n+++ b/libs/agno/agno/workflow/workflow.py\n@@ -5,7 +5,7 @@ import inspect\n from dataclasses import dataclass, field, fields\n from os import getenv\n from types import GeneratorType\n-from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, List, Optional, Union, cast, get_args\n+from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Union, cast, get_args\n from uuid import uuid4\n \n from pydantic import BaseModel\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "08b7eb59359f0dc5f16f84ab5eef34b4ffc4eb05",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 15,
+    "input_tokens": 84511,
+    "output_tokens": 1767,
+    "cost_usd": 0.004244744999999999,
+    "seconds": 472.57743904100244
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "236",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag/utils.py b/lightrag/utils.py\nindex 5216fac..bea9962 100644\n--- a/lightrag/utils.py\n+++ b/lightrag/utils.py\n@@ -762,7 +762,7 @@ async def handle_cache(\n     prompt,\n     mode=\"default\",\n     cache_type=None,\n-) -> str|None:\n+) -> str | None:\n     \"\"\"Generic cache handling function with flattened cache keys\"\"\"\n     if hashing_kv is None:\n         return None\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8d3dbbd04fe5a47367c9e8f44247af12266b589f",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 97.44460245799928
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

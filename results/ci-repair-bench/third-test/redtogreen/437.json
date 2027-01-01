@@ -1,0 +1,15 @@
+{
+  "case": "437",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: The sandbox ended, because it used up its time or broke a limit.",
+  "tries": [],
+  "spent": {
+    "model_calls": 9,
+    "input_tokens": 74845,
+    "output_tokens": 14937,
+    "cost_usd": 0.007102274999999999,
+    "seconds": 3715.8191274599885
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

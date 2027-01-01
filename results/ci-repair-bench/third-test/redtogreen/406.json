@@ -1,0 +1,15 @@
+{
+  "case": "406",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: The conversation got too long for the model.",
+  "tries": [],
+  "spent": {
+    "model_calls": 64,
+    "input_tokens": 3560078,
+    "output_tokens": 252229,
+    "cost_usd": 0.22326075999999997,
+    "seconds": 1344.849499000018
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

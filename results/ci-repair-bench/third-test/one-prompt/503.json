@@ -1,0 +1,24 @@
+{
+  "case": "503",
+  "system": "one-prompt",
+  "outcome": "Apply the ruff/ruff-format fixes shown in the CI diff to browser_use/browser/session.py.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/browser/session.py b/browser_use/browser/session.py\nindex 101b279..35ed96a 100644\n--- a/browser_use/browser/session.py\n+++ b/browser_use/browser/session.py\n@@ -2140,17 +2140,18 @@ class BrowserSession(BaseModel):\n \t\t\t\ttitle = await self._get_page_title(page)\n \t\t\t\ttab_info = TabInfo(page_id=page_id, url=page.url, title=title)\n \t\t\texcept Exception:\n-\n \t\t\t\t# page.title() can hang forever on tabs that are crashed/disappeared/about:blank\n \t\t\t\t# but we should preserve the real URL and not mislead the LLM about tab availability\n-\t\t\t\tself.logger.debug(f'⚠️ Failed to get tab info for tab #{page_id}: {_log_pretty_url(page.url)} (using fallback title)')\n-\t\t\t\t\n+\t\t\t\tself.logger.debug(\n+\t\t\t\t\tf'⚠️ Failed to get tab info for tab #{page_id}: {_log_pretty_url(page.url)} (using fallback title)'\n+\t\t\t\t)\n+\n \t\t\t\t# Only mark as unusable if it's actually about:blank, otherwise preserve the real URL\n \t\t\t\tif page.url == 'about:blank':\n \t\t\t\t\ttab_info = TabInfo(page_id=page_id, url='about:blank', title='ignore this tab and do not use it')\n \t\t\t\telse:\n \t\t\t\t\t# Preserve the real URL and use a descriptive fallback title\n-\t\t\t\t\tfallback_title = f'(title unavailable)'\n+\t\t\t\t\tfallback_title = '(title unavailable)'\n \t\t\t\t\ttab_info = TabInfo(page_id=page_id, url=page.url, title=fallback_title)\n \n \t\t\ttabs_info.append(tab_info)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "763158dd77020896e1c139c44837a42f42e36f22",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1759,
+    "output_tokens": 612,
+    "cost_usd": 0.000232155,
+    "seconds": 2.784305667009903
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

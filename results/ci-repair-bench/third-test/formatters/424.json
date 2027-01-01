@@ -1,0 +1,24 @@
+{
+  "case": "424",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/application/api/connector/routes.py b/application/api/connector/routes.py\nindex 5c753f2..4930705 100644\n--- a/application/api/connector/routes.py\n+++ b/application/api/connector/routes.py\n@@ -334,7 +334,7 @@ class ConnectorsCallback(Resource):\n \n         except Exception as e:\n             current_app.logger.error(f\"Error handling connector callback: {e}\")\n-            return redirect(f\"/api/connectors/callback-status?status=error&message=Authentication+failed.+Please+try+again+and+make+sure+to+grant+all+requested+permissions.\")\n+            return redirect(\"/api/connectors/callback-status?status=error&message=Authentication+failed.+Please+try+again+and+make+sure+to+grant+all+requested+permissions.\")\n \n \n @connectors_ns.route(\"/api/connectors/refresh\")\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "af6b4fd72d8de73b131e57ed102724b1a3773893",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 6.18554604199926
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

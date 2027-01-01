@@ -1,0 +1,24 @@
+{
+  "case": "381",
+  "system": "one-prompt",
+  "outcome": "The GitHub Copilot completion test fails because `get_provider_chat_config` references a non-existent `LlmProviders.DIGITALOCEAN` member before handling the `github_copilot` provider. Add a `GITHUB_COPILOT` branch returning `GithubCopilotConfig`, and guard the `DIGITALOCEAN` check so it doesn't raise `AttributeError`.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/utils.py b/litellm/utils.py\nindex eb407c2..3f14f3e 100644\n--- a/litellm/utils.py\n+++ b/litellm/utils.py\n@@ -6844,7 +6844,10 @@ class ProviderConfigManager:\n             return litellm.LiteLLMProxyChatConfig()\n         elif litellm.LlmProviders.OPENAI == provider:\n             return litellm.OpenAIGPTConfig()\n-        elif litellm.LlmProviders.DIGITALOCEAN == provider:\n+        elif litellm.LlmProviders.GITHUB_COPILOT == provider:\n+            from litellm.llms.github_copilot.chat.transformation import GithubCopilotConfig\n+            return GithubCopilotConfig()\n+        elif getattr(litellm.LlmProviders, \"DIGITALOCEAN\", None) == provider:\n             return litellm.DigitalOceanConfig()\n         elif litellm.LlmProviders.NSCALE == provider:\n             return litellm.NscaleConfig()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "6a91d573250e76c1fc720336f96110ceb63f2cfe",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 117072,
+    "output_tokens": 5616,
+    "cost_usd": 0.006672239999999999,
+    "seconds": 26.689606957996148
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

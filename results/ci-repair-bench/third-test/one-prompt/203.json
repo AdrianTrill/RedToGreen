@@ -1,0 +1,24 @@
+{
+  "case": "203",
+  "system": "one-prompt",
+  "outcome": "Mypy infers workflow_input as Union[str, dict] after reassigning json.loads result. Use a separate dict-typed variable for the parsed input.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/fastapi/async_router.py b/libs/agno/agno/app/fastapi/async_router.py\nindex 19dddbc..a59d113 100644\n--- a/libs/agno/agno/app/fastapi/async_router.py\n+++ b/libs/agno/agno/app/fastapi/async_router.py\n@@ -271,6 +271,7 @@ def get_async_router(\n         agent = None\n         team = None\n         workflow = None\n+        workflow_input_dict: dict = {}\n \n         # Only one of agent_id, team_id or workflow_id can be provided\n         if agent_id and team_id or agent_id and workflow_id or team_id and workflow_id:\n@@ -298,7 +299,7 @@ def get_async_router(\n             if not workflow_input:\n                 raise HTTPException(status_code=400, detail=\"Workflow input is required\")\n             try:\n-                workflow_input = json.loads(workflow_input)\n+                workflow_input_dict = json.loads(workflow_input)\n             except json.JSONDecodeError:\n                 raise HTTPException(status_code=400, detail=\"Workflow input must be a valid JSON string\")\n \n@@ -352,7 +353,7 @@ def get_async_router(\n                 workflow_instance.user_id = user_id\n                 workflow_instance.session_name = None\n                 return StreamingResponse(\n-                    (json.dumps(asdict(result)) for result in await workflow_instance.arun(**(workflow_input or {}))),\n+                    (json.dumps(asdict(result)) for result in await workflow_instance.arun(**workflow_input_dict)),\n                     media_type=\"text/event-stream\",\n                 )\n         else:\n@@ -386,6 +387,6 @@ def get_async_router(\n                 workflow_instance = workflow.deep_copy(update={\"workflow_id\": workflow_id})\n                 workflow_instance.user_id = user_id\n                 workflow_instance.session_name = None\n-                return (await workflow_instance.arun(**(workflow_input or {}))).to_dict()\n+                return (await workflow_instance.arun(**workflow_input_dict)).to_dict()\n \n     return router\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "6ded5844c70a6921f10fc7fad2682ef054920982",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4168,
+    "output_tokens": 818,
+    "cost_usd": 0.00039206,
+    "seconds": 17.320379750002758
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

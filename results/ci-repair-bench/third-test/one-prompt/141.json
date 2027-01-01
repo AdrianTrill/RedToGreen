@@ -1,0 +1,24 @@
+{
+  "case": "141",
+  "system": "one-prompt",
+  "outcome": "mypy reports that `filter_entities` is called with `d` whose inferred type is `DataNode | Any | None`, but the method expects a `list`. Cast `d` to `list` at the call site.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/gui_core/_context.py b/taipy/gui_core/_context.py\nindex 10db58a..794cc30 100644\n--- a/taipy/gui_core/_context.py\n+++ b/taipy/gui_core/_context.py\n@@ -663,7 +663,7 @@ class _GuiCoreContext(_CoreEventConsumerBase):\n             filtered_list = [\n                 e\n                 if isinstance(e, DataNode)\n-                else self.filter_entities(d, t.cast(str, col), col_type, False, action, val, col_fn)\n+                else self.filter_entities(t.cast(list, d), t.cast(str, col), col_type, False, action, val, col_fn)\n                 for e in filtered_list\n                 for d in (t.cast(list, t.cast(list, e)[2]) if isinstance(e, list) else [e])\n             ]\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "fadebec2149447e8d77e32f524ed8a9109a295c2",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 29292,
+    "output_tokens": 583,
+    "cost_usd": 0.0014638899999999998,
+    "seconds": 3.895358458001283
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

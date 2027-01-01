@@ -1,0 +1,24 @@
+{
+  "case": "153",
+  "system": "one-prompt",
+  "outcome": "Mypy fails because `chunk.tools` is accessed on a union of event types where most members don't define `tools`. Use `getattr` to safely access the attribute.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/agui/utils.py b/libs/agno/agno/app/agui/utils.py\nindex 0f4435a..c186827 100644\n--- a/libs/agno/agno/app/agui/utils.py\n+++ b/libs/agno/agno/app/agui/utils.py\n@@ -145,8 +145,9 @@ def _create_events_from_chunk(\n \n     # Handle starting a new tool call\n     elif chunk.event == RunEvent.tool_call_started:\n-        if chunk.tools is not None and len(chunk.tools) != 0:\n-            tool_call = chunk.tools[0]\n+        tools = getattr(chunk, \"tools\", None)\n+        if tools is not None and len(tools) != 0:\n+            tool_call = tools[0]\n             start_event = ToolCallStartEvent(\n                 type=EventType.TOOL_CALL_START,\n                 tool_call_id=tool_call.tool_call_id,  # type: ignore\n@@ -164,8 +165,9 @@ def _create_events_from_chunk(\n \n     # Handle tool call completion\n     elif chunk.event == RunEvent.tool_call_completed:\n-        if chunk.tools is not None and len(chunk.tools) != 0:\n-            tool_call = chunk.tools[0]\n+        tools = getattr(chunk, \"tools\", None)\n+        if tools is not None and len(tools) != 0:\n+            tool_call = tools[0]\n             if tool_call.tool_call_id not in event_buffer.ended_tool_call_ids:\n                 end_event = ToolCallEndEvent(\n                     type=EventType.TOOL_CALL_END,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "67d485b1ea8e463f86bca950974f564cbd850259",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 13018,
+    "output_tokens": 511,
+    "cost_usd": 0.0007135599999999999,
+    "seconds": 3.209436832999927
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

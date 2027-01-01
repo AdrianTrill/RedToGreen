@@ -1,0 +1,24 @@
+{
+  "case": "164",
+  "system": "one-prompt",
+  "outcome": "Fix two mypy errors: (1) the `search_previous_sessions_history` __init__ parameter is typed `Optional[bool]` but assigned to a `bool` attribute; make it `bool`. (2) `get_previous_sessions_messages_function` expects an `int` but is passed `Optional[int]`; fall back to the default of 3 when None.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 6ac9e07..7d7b826 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -291,7 +291,7 @@ class Agent:\n         session_id: Optional[str] = None,\n         session_name: Optional[str] = None,\n         session_state: Optional[Dict[str, Any]] = None,\n-        search_previous_sessions_history: Optional[bool] = False,\n+        search_previous_sessions_history: bool = False,\n         number_of_sessions: Optional[int] = None,\n         context: Optional[Dict[str, Any]] = None,\n         add_context: bool = False,\n@@ -2080,7 +2080,7 @@ class Agent:\n         if self.search_previous_sessions_history:\n             agent_tools.append(\n                 self.get_previous_sessions_messages_function(\n-                    number_of_sessions=self.number_of_sessions,\n+                    number_of_sessions=self.number_of_sessions or 3,\n                 )\n             )\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "2fc49f2c423dbca20c5ae5f91b5d8d14f44b04ce",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 56053,
+    "output_tokens": 7776,
+    "cost_usd": 0.004466385,
+    "seconds": 30.830863166993367
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

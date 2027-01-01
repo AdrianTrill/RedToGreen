@@ -1,0 +1,24 @@
+{
+  "case": "488",
+  "system": "one-prompt",
+  "outcome": "The pytest run dies (runner shutdown / OOM) on tests/test_chunked_xentropy.py::test_chunked_forward. Its fixture builds a Linear(512, 1024*256) and a logits tensor of shape (1, 2048, 262144) (~2GB), which exhausts CI memory. Reducing the fixture dimensions keeps the chunked-vs-full cross-entropy comparison intact while avoiding the OOM.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_chunked_xentropy.py b/tests/test_chunked_xentropy.py\nindex 3e439f0..100271d 100644\n--- a/tests/test_chunked_xentropy.py\n+++ b/tests/test_chunked_xentropy.py\n@@ -11,9 +11,9 @@ from axolotl.monkeypatch.loss.chunked import get_causal_lm_loss\n \n @pytest.fixture\n def chunked_fixtures():\n-    model_dim = 512\n-    vocab_size = 1024 * 256\n-    seq_len = 2048\n+    model_dim = 128\n+    vocab_size = 1024 * 16\n+    seq_len = 512\n     batch_size = 1\n \n     lm_head = nn.Linear(model_dim, vocab_size)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "3ee24f7222d7dcda7ca45359baf4d4cd48be84c9",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 102302,
+    "output_tokens": 2541,
+    "cost_usd": 0.00523884,
+    "seconds": 18.376277542000025
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

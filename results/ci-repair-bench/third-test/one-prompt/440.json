@@ -1,0 +1,24 @@
+{
+  "case": "440",
+  "system": "one-prompt",
+  "outcome": "Remove unused pytest import flagged by ruff F401.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/gui/utils/test_patch.py b/tests/gui/utils/test_patch.py\nindex cbedfc5..34f7e6b 100644\n--- a/tests/gui/utils/test_patch.py\n+++ b/tests/gui/utils/test_patch.py\n@@ -10,8 +10,6 @@\n # specific language governing permissions and limitations under the License.\n \n \n-import pytest\n-\n from taipy.gui.utils.patch import _patch_value\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "c84e81cefe6924d5bfa01c765e08f10b269e34b7",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1405,
+    "output_tokens": 121,
+    "cost_usd": 0.000093475,
+    "seconds": 1.698103082999296
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

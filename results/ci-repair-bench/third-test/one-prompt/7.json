@@ -1,0 +1,24 @@
+{
+  "case": "7",
+  "system": "one-prompt",
+  "outcome": "pylint complains that fake_isfile_no_nmconn is a method without self. Make it a staticmethod.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/unittests/test_net_activators.py b/tests/unittests/test_net_activators.py\nindex 0b3c11c..08f155d 100644\n--- a/tests/unittests/test_net_activators.py\n+++ b/tests/unittests/test_net_activators.py\n@@ -326,6 +326,7 @@ class TestActivatorsBringDown:\n \n \n class TestNetworkManagerActivatorBringUp:\n+    @staticmethod\n     def fake_isfile_no_nmconn(filename):\n         return False if filename.endswith(\".nmconnection\") else True\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "5ba6ff63a64dae759308a6a1da985bbcb3f257fd",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 10623,
+    "output_tokens": 171,
+    "cost_usd": 0.000520785,
+    "seconds": 3.0700490000017453
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

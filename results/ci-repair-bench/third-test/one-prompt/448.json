@@ -1,0 +1,29 @@
+{
+  "case": "448",
+  "system": "one-prompt",
+  "outcome": "Fix the pre-commit failures: restore the missing `_format_field_type` method definition in the docs generator (which caused flake8 F821, pylint unreachable/undefined-variable, and mypy name-defined errors), add the missing type annotations and reduce nesting/broad-exception pylint issues in that script, and disable the `too-many-lines` pylint check for the validation module.",
+  "tries": [
+    {
+      "patch": "diff --git a/docs/scripts/generate_config_docs.py b/docs/scripts/generate_config_docs.py\nindex 1e97abb..077db92 100644\n--- a/docs/scripts/generate_config_docs.py\n+++ b/docs/scripts/generate_config_docs.py\n@@ -56,6 +56,8 @@ class QuartoGenerator:\n                     return ast.unparse(node.annotation)\n \n         return \"unknown\"\n+\n+    def _format_field_type(self, field_info: dict[str, Any]) -> str:\n         \"\"\"Format field type information in a readable way.\"\"\"\n         # Handle fallback case where we only have basic info\n         if field_info.get(\"type\") == \"unknown\":\n@@ -110,10 +112,10 @@ class QuartoGenerator:\n                 }\n             ]\n \n-        groups = []\n-        current_group_fields = []\n-        current_group_title = None\n-        current_group_comment = None\n+        groups: list[dict] = []\n+        current_group_fields: list[str] = []\n+        current_group_title: str | None = None\n+        current_group_comment: str | None = None\n \n         # Find the class definition\n         class_node = None\n@@ -134,7 +136,7 @@ class QuartoGenerator:\n         source_lines = source.split(\"\\n\")\n \n         # Find assignments that correspond to model fields\n-        field_assignments = []\n+        field_assignments: list[dict] = []\n         for node in class_node.body:\n             if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):\n                 field_name = node.target.id\n@@ -201,18 +203,18 @@ class QuartoGenerator:\n                 # Check lines before this field for comments\n                 start_check = max(0, current_line - 5)\n                 for line_idx in range(start_check, current_line - 1):\n-                    if line_idx < len(source_lines):\n-                        line = source_lines[line_idx].strip()\n-                        if line.startswith(\"#\") and not line.startswith(\"# \"):\n-                            # This might be a section comment\n-                            comment_text = line.lstrip(\"#\").strip()\n-                            if len(\n-                                comment_text\n-                            ) > 0 and not comment_text.lower().startswith(\n-                                (\"todo\", \"fixme\", \"note\")\n-                            ):\n-                                current_group_title = comment_text.title()\n-                                current_group_comment = comment_text\n+                    if line_idx >= len(source_lines):\n+                        continue\n+                    line = source_lines[line_idx].strip()\n+                    if not line.startswith(\"#\") or line.startswith(\"# \"):\n+                        continue\n+                    # This might be a section comment\n+                    comment_text = line.lstrip(\"#\").strip()\n+                    if len(comment_text) > 0 and not comment_text.lower().startswith(\n+                        (\"todo\", \"fixme\", \"note\")\n+                    ):\n+                        current_group_title = comment_text.title()\n+                        current_group_comment = comment_text\n \n             current_group_fields.append(field_name)\n \n@@ -290,7 +292,7 @@ class QuartoGenerator:\n             schema = model_class.model_json_schema()\n             properties = schema.get(\"properties\", {})\n             required = schema.get(\"required\", [])\n-        except Exception as e:\n+        except Exception as e:  # pylint: disable=broad-exception-caught\n             print(\n                 f\"Warning: Could not generate JSON schema ({e}). Using model fields instead.\"\n             )\n@@ -302,9 +304,11 @@ class QuartoGenerator:\n                 description = \"\"\n                 if (\n                     hasattr(field_info, \"json_schema_extra\")\n-                    and field_info.json_schema_extra\n+                    and isinstance(field_info.json_schema_extra, dict)\n                 ):\n-                    description = field_info.json_schema_extra.get(\"description\", \"\")\n+                    description = str(\n+                        field_info.json_schema_extra.get(\"description\", \"\")\n+                    )\n                 elif hasattr(field_info, \"description\") and field_info.description:\n                     description = field_info.description\n \ndiff --git a/src/axolotl/utils/schemas/validation.py b/src/axolotl/utils/schemas/validation.py\nindex 3b6edac..092aa5b 100644\n--- a/src/axolotl/utils/schemas/validation.py\n+++ b/src/axolotl/utils/schemas/validation.py\n@@ -1,5 +1,7 @@\n \"\"\"Module with validation methods for config pydantic model.\"\"\"\n \n+# pylint: disable=too-many-lines\n+\n import logging\n \n from pydantic import (\n",
+      "passes_sandbox": false,
+      "broken_rules": [
+        {
+          "rule": "it hides a failure instead of fixing it",
+          "detail": "src/axolotl/utils/schemas/validation.py: # pylint: disable=too-many-lines"
+        }
+      ],
+      "pushed": "",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 50720,
+    "output_tokens": 18235,
+    "cost_usd": 0.00684115,
+    "seconds": 34.52966854099941
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

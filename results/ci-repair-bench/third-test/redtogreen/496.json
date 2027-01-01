@@ -1,0 +1,27 @@
+{
+  "case": "496",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/controller/registry/service.py b/browser_use/controller/registry/service.py\nindex 5977d6b..1e5de59 100644\n--- a/browser_use/controller/registry/service.py\n+++ b/browser_use/controller/registry/service.py\n@@ -39,7 +39,7 @@ class Registry(Generic[Context]):\n \t\tself.telemetry = ProductTelemetry()\n \t\tself.exclude_actions = exclude_actions if exclude_actions is not None else []\n \n-\tdef _get_special_param_types(self) -> dict[str, type | None]:\n+\tdef _get_special_param_types(self) -> dict[str, Any]:\n \t\t\"\"\"Get the expected types for special parameters from SpecialActionParameters\"\"\"\n \t\t# Manually define the expected types to avoid issues with Optional handling.\n \t\t# we should try to reduce this list to 0 if possible, give as few standardized objects to all the actions\n@@ -509,15 +509,16 @@ class Registry(Generic[Context]):\n \n \t\tfor name, action in available_actions.items():\n \t\t\t# Create an individual model for each action that contains only one field\n+\t\t\taction_fields: dict[str, Any] = {\n+\t\t\t\tname: (\n+\t\t\t\t\taction.param_model,\n+\t\t\t\t\tField(description=action.description),\n+\t\t\t\t)\n+\t\t\t}\n \t\t\tindividual_model = create_model(\n \t\t\t\tf'{name.title().replace(\"_\", \"\")}ActionModel',\n \t\t\t\t__base__=ActionModel,\n-\t\t\t\t**{\n-\t\t\t\t\tname: (\n-\t\t\t\t\t\taction.param_model,\n-\t\t\t\t\t\tField(description=action.description),\n-\t\t\t\t\t)\n-\t\t\t\t},\n+\t\t\t\t**action_fields,\n \t\t\t)\n \t\t\tindividual_action_models.append(individual_model)\n \n@@ -531,7 +532,7 @@ class Registry(Generic[Context]):\n \t\t\tresult_model = individual_action_models[0]\n \t\telse:\n \t\t\t# Create a Union type using RootModel that properly delegates ActionModel methods\n-\t\t\tunion_type = Union[tuple(individual_action_models)]\n+\t\t\tunion_type: Any = Union[tuple(individual_action_models)]\n \n \t\t\tclass ActionModelUnion(RootModel[union_type]):  # type: ignore\n \t\t\t\t\"\"\"Union of all available action models that maintains ActionModel interface\"\"\"\ndiff --git a/browser_use/telemetry/service.py b/browser_use/telemetry/service.py\nindex d703e49..8709715 100644\n--- a/browser_use/telemetry/service.py\n+++ b/browser_use/telemetry/service.py\n@@ -83,9 +83,9 @@ class ProductTelemetry:\n \n \t\ttry:\n \t\t\tself._posthog_client.capture(\n-\t\t\t\tself.user_id,\n-\t\t\t\tevent.name,\n-\t\t\t\t{**event.properties, **POSTHOG_EVENT_SETTINGS},\n+\t\t\t\tevent=event.name,\n+\t\t\t\tdistinct_id=self.user_id,\n+\t\t\t\tproperties={**event.properties, **POSTHOG_EVENT_SETTINGS},\n \t\t\t)\n \t\texcept Exception as e:\n \t\t\tlogger.error(f'Failed to send telemetry event {event.name}: {e}')\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ce5f4b76b864bb003318a0ab2324ece80f4c1ca7",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 89,
+    "input_tokens": 1633845,
+    "output_tokens": 22997,
+    "cost_usd": 0.079272275,
+    "seconds": 1271.4006743739592
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

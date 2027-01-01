@@ -1,0 +1,38 @@
+{
+  "case": "135",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/core/data/_file_datanode_mixin.py b/taipy/core/data/_file_datanode_mixin.py\nindex bc7db18..144d39f 100644\n--- a/taipy/core/data/_file_datanode_mixin.py\n+++ b/taipy/core/data/_file_datanode_mixin.py\n@@ -47,8 +47,9 @@ class _FileDataNodeMixin:\n     __logger = _TaipyLogger._get_logger()\n \n     def __init__(self, properties: Dict) -> None:\n-        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n-        self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, self._path is None)\n+        path: Optional[str] = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n+        self._path: str = path or \"\"\n+        self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, path is None)\n         self._last_edit_date: Optional[datetime] = None\n \n         if self._path and \".data\" in self._path:\ndiff --git a/taipy/core/data/excel.py b/taipy/core/data/excel.py\nindex 471e790..14508e6 100644\n--- a/taipy/core/data/excel.py\n+++ b/taipy/core/data/excel.py\n@@ -179,6 +179,8 @@ class ExcelDataNode(DataNode, _FileDataNodeMixin, _TabularDataNodeMixin):\n             user_provided_sheet_names = properties.get(self.__SHEET_NAME_PROPERTY) or []\n             if not isinstance(user_provided_sheet_names, (list, set, tuple)):\n                 user_provided_sheet_names = [user_provided_sheet_names]\n+            else:\n+                user_provided_sheet_names = list(user_provided_sheet_names)\n \n             provided_sheet_names = user_provided_sheet_names or sheet_names\n \ndiff --git a/taipy/gui/page.py b/taipy/gui/page.py\nindex 67a2faa..2699d51 100644\n--- a/taipy/gui/page.py\n+++ b/taipy/gui/page.py\n@@ -146,7 +146,7 @@ class Page:\n             return self._renderer.render(gui)\n         return \"<h1>No renderer found for page</h1>\"\n \n-    def set_style(self, style: t.Dict[str, t.Dict[str, t.Any]]) -> Page:\n+    def set_style(self, style: t.Optional[t.Dict[str, t.Dict[str, t.Any]]]) -> Page:\n         \"\"\"Set the style for this page.\n \n         The *style* parameter must contain a series of CSS rules that apply to the generated\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "6aa720934e432d5d6082353ddb27617a6c0182eb",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/taipy/core/data/_file_datanode_mixin.py b/taipy/core/data/_file_datanode_mixin.py\nindex bc7db18..144d39f 100644\n--- a/taipy/core/data/_file_datanode_mixin.py\n+++ b/taipy/core/data/_file_datanode_mixin.py\n@@ -47,8 +47,9 @@ class _FileDataNodeMixin:\n     __logger = _TaipyLogger._get_logger()\n \n     def __init__(self, properties: Dict) -> None:\n-        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n-        self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, self._path is None)\n+        path: Optional[str] = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n+        self._path: str = path or \"\"\n+        self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, path is None)\n         self._last_edit_date: Optional[datetime] = None\n \n         if self._path and \".data\" in self._path:\ndiff --git a/taipy/core/data/excel.py b/taipy/core/data/excel.py\nindex 471e790..14508e6 100644\n--- a/taipy/core/data/excel.py\n+++ b/taipy/core/data/excel.py\n@@ -179,6 +179,8 @@ class ExcelDataNode(DataNode, _FileDataNodeMixin, _TabularDataNodeMixin):\n             user_provided_sheet_names = properties.get(self.__SHEET_NAME_PROPERTY) or []\n             if not isinstance(user_provided_sheet_names, (list, set, tuple)):\n                 user_provided_sheet_names = [user_provided_sheet_names]\n+            else:\n+                user_provided_sheet_names = list(user_provided_sheet_names)\n \n             provided_sheet_names = user_provided_sheet_names or sheet_names\n \ndiff --git a/taipy/gui/page.py b/taipy/gui/page.py\nindex 67a2faa..2699d51 100644\n--- a/taipy/gui/page.py\n+++ b/taipy/gui/page.py\n@@ -146,7 +146,7 @@ class Page:\n             return self._renderer.render(gui)\n         return \"<h1>No renderer found for page</h1>\"\n \n-    def set_style(self, style: t.Dict[str, t.Dict[str, t.Any]]) -> Page:\n+    def set_style(self, style: t.Optional[t.Dict[str, t.Dict[str, t.Any]]]) -> Page:\n         \"\"\"Set the style for this page.\n \n         The *style* parameter must contain a series of CSS rules that apply to the generated\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "6aa720934e432d5d6082353ddb27617a6c0182eb",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 96,
+    "input_tokens": 2845374,
+    "output_tokens": 34134,
+    "cost_usd": 0.13657533000000002,
+    "seconds": 556.4207082080065
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

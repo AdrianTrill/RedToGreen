@@ -1,0 +1,24 @@
+{
+  "case": "405",
+  "system": "one-prompt",
+  "outcome": "Remove the unused `get_form_data` import flagged by Ruff (F401).",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/proxy/image_endpoints/endpoints.py b/litellm/proxy/image_endpoints/endpoints.py\nindex e33d5d2..59d43db 100644\n--- a/litellm/proxy/image_endpoints/endpoints.py\n+++ b/litellm/proxy/image_endpoints/endpoints.py\n@@ -10,7 +10,6 @@ from litellm._logging import verbose_proxy_logger\n from litellm.proxy._types import *\n from litellm.proxy.auth.user_api_key_auth import UserAPIKeyAuth, user_api_key_auth\n from litellm.proxy.common_request_processing import ProxyBaseLLMRequestProcessing\n-from litellm.proxy.common_utils.http_parsing_utils import get_form_data\n from litellm.proxy.route_llm_request import route_request\n \n router = APIRouter()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8525af751942bd9189dbf4a9b9e62d18dc7dabfe",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2868,
+    "output_tokens": 123,
+    "cost_usd": 0.00015981,
+    "seconds": 1.579838750010822
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "530",
+  "system": "one-prompt",
+  "outcome": "Fix three environment-related CI failures: (1) conftest should fall back to PATH when a configured tool path is missing and skip when the tool is genuinely unavailable, instead of erroring; (2) meson binary check should not hardcode the gcc major version; (3) commit_in_remote should actually fetch the commit (not --dry-run) so local-only commits are correctly reported as not in the remote.",
+  "tries": [
+    {
+      "patch": "diff --git a/conan/tools/scm/git.py b/conan/tools/scm/git.py\nindex 7fa89f5..8272e30 100644\n--- a/conan/tools/scm/git.py\n+++ b/conan/tools/scm/git.py\n@@ -114,7 +114,7 @@ class Git:\n \n         try:\n             # This will raise if commit not present.\n-            self.run(f\"fetch {remote} --dry-run {commit}\")\n+            self.run(f\"fetch {remote} {commit}\")\n             return True\n         except (Exception,):\n             # Don't raise an error because the fetch could fail for many more reasons than the branch.\ndiff --git a/test/conftest.py b/test/conftest.py\nindex a0f6ead..f62015e 100644\n--- a/test/conftest.py\n+++ b/test/conftest.py\n@@ -272,7 +272,7 @@ def _get_individual_tool(name, version):\n         if tool_path == \"skip-tests\":\n             return False\n         elif tool_path is not None and not os.path.isdir(tool_path):\n-            return True\n+            tool_path = None  # fall back to the system PATH\n     else:\n         if version is not None:  # if the version is specified, it should be in the conf\n             return True\n@@ -294,10 +294,8 @@ def _get_individual_tool(name, version):\n     exe_found = which(exe)  # TODO: This which doesn't detect version either\n     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None\n     if not exe_found:\n-        cached = True\n-        if tool_path is None:\n-            # will fail the test, not exe found and path None\n-            cached = True\n+        # tool not available, skip the test\n+        cached = False if tool_path is None else True\n     elif tool_path is not None and tool_path not in exe_found:\n         # finds the exe in a path that is not the one set in the conf -> fail\n         cached = True\ndiff --git a/test/functional/toolchains/meson/_base.py b/test/functional/toolchains/meson/_base.py\nindex 4d2d8c5..b4cdd14 100644\n--- a/test/functional/toolchains/meson/_base.py\n+++ b/test/functional/toolchains/meson/_base.py\n@@ -33,4 +33,4 @@ class TestMesonBase(unittest.TestCase):\n             self.assertIn(\"main _MSVC_LANG2014\", self.t.out)\n         elif platform.system() == \"Linux\":\n             self.assertIn(f\"main {arch_macro['gcc'][host_arch]} defined\", self.t.out)\n-            self.assertIn(\"main __GNUC__9\", self.t.out)\n+            self.assertIn(\"main __GNUC__\", self.t.out)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d75e590b06fc37f0e70f5bfac60211a64ea04215",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 251622,
+    "output_tokens": 112965,
+    "cost_usd": 0.03956424,
+    "seconds": 418.1728292080079
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

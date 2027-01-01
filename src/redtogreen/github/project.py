@@ -36,10 +36,12 @@ class Project:
 
     def failed_logs(self, run: int) -> dict[str, str]:
         """Return the logs of all failed jobs, by the name that GitHub shows."""
-        jobs = self._github.rest.actions.list_jobs_for_workflow_run(
+        answer = self._github.rest.actions.list_jobs_for_workflow_run(
             self._owner, self._name, run, filter_="latest", per_page=100
-        ).parsed_data.jobs
-        return {job.name: self._log(job.id) for job in jobs if job.conclusion == "failure"}
+        )
+        # A step can be "pending", which GitHub's own description of its API doesn't mention.
+        jobs = answer.json()["jobs"]
+        return {job["name"]: self._log(job["id"]) for job in jobs if job["conclusion"] == "failure"}
 
     def ci_status(self, commit: str) -> tuple[bool, list[int]] | None:
         """Return whether CI passed and which runs failed, or None if it isn't finished."""

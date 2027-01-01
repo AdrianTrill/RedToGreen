@@ -1,0 +1,24 @@
+{
+  "case": "502",
+  "system": "one-prompt",
+  "outcome": "Pyright fails because `Page` is a Union type (UnionType), which is not assignable to `type | None` in the return annotation of `_get_special_param_types`. Widen the return type to `dict[str, Any]`.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/controller/registry/service.py b/browser_use/controller/registry/service.py\nindex 6680312..a4d65b1 100644\n--- a/browser_use/controller/registry/service.py\n+++ b/browser_use/controller/registry/service.py\n@@ -39,7 +39,7 @@ class Registry(Generic[Context]):\n \t\tself.telemetry = ProductTelemetry()\n \t\tself.exclude_actions = exclude_actions if exclude_actions is not None else []\n \n-\tdef _get_special_param_types(self) -> dict[str, type | None]:\n+\tdef _get_special_param_types(self) -> dict[str, Any]:\n \t\t\"\"\"Get the expected types for special parameters from SpecialActionParameters\"\"\"\n \t\t# Manually define the expected types to avoid issues with Optional handling.\n \t\t# we should try to reduce this list to 0 if possible, give as few standardized objects to all the actions\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "9e60a9b6dfef6e3f44c333521b8ec4738b3449cf",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 6614,
+    "output_tokens": 273,
+    "cost_usd": 0.00036588,
+    "seconds": 2.0637849170016125
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

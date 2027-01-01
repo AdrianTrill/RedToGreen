@@ -1,0 +1,38 @@
+{
+  "case": "543",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/conan/tools/google/bazeldeps.py b/conan/tools/google/bazeldeps.py\nindex 2798b62..dbae244 100644\n--- a/conan/tools/google/bazeldeps.py\n+++ b/conan/tools/google/bazeldeps.py\n@@ -10,6 +10,28 @@ from conan.internal.model.pkg_type import PackageType\n from conan.internal.util.files import save\n \n \n+def _relativize_path(path, pattern):\n+    \"\"\"\n+    Returns a relative path with regard to the given pattern.\n+\n+    :param path: absolute or relative path\n+    :param pattern: pattern to match the path against\n+    :return: Unix-like path relative if matches to the given pattern.\n+             Otherwise, it returns the original path.\n+    \"\"\"\n+    if not path or not pattern:\n+        return path\n+    path_ = path.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n+    pattern_ = pattern.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n+    match = re.match(pattern_, path_)\n+    if match:\n+        matching = match[0]\n+        if path_.startswith(matching):\n+            path_ = path_.replace(matching, \"\").strip(\"/\")\n+            return path_.strip(\"./\") or \"./\"\n+    return path\n+\n+\n class _BazelDepBuildGenerator:\n     \"\"\"\n     This class creates the BUILD.bazel for each dependency where it's declared all the\n@@ -210,17 +232,7 @@ class _BazelDepBuildGenerator:\n         :return: Unix-like path relative if matches to the given pattern.\n                  Otherwise, it returns the original path.\n         \"\"\"\n-        if not path:\n-            return path\n-        path_ = path.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n-        pattern_ = self._package_folder.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n-        match = re.match(pattern_, path_)\n-        if match:\n-            matching = match[0]\n-            if path_.startswith(matching):\n-                path_ = path_.replace(matching, \"\").strip(\"/\")\n-                return path_.strip(\"./\") or \"./\"\n-        return path\n+        return _relativize_path(path, self._package_folder)\n \n     def _get_component_requirement_names(self, cpp_info):\n         \"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8b9da6233b658e2a13f7b2042770927eff459e7a",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/conan/tools/google/bazeldeps.py b/conan/tools/google/bazeldeps.py\nindex 2798b62..dbae244 100644\n--- a/conan/tools/google/bazeldeps.py\n+++ b/conan/tools/google/bazeldeps.py\n@@ -10,6 +10,28 @@ from conan.internal.model.pkg_type import PackageType\n from conan.internal.util.files import save\n \n \n+def _relativize_path(path, pattern):\n+    \"\"\"\n+    Returns a relative path with regard to the given pattern.\n+\n+    :param path: absolute or relative path\n+    :param pattern: pattern to match the path against\n+    :return: Unix-like path relative if matches to the given pattern.\n+             Otherwise, it returns the original path.\n+    \"\"\"\n+    if not path or not pattern:\n+        return path\n+    path_ = path.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n+    pattern_ = pattern.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n+    match = re.match(pattern_, path_)\n+    if match:\n+        matching = match[0]\n+        if path_.startswith(matching):\n+            path_ = path_.replace(matching, \"\").strip(\"/\")\n+            return path_.strip(\"./\") or \"./\"\n+    return path\n+\n+\n class _BazelDepBuildGenerator:\n     \"\"\"\n     This class creates the BUILD.bazel for each dependency where it's declared all the\n@@ -210,17 +232,7 @@ class _BazelDepBuildGenerator:\n         :return: Unix-like path relative if matches to the given pattern.\n                  Otherwise, it returns the original path.\n         \"\"\"\n-        if not path:\n-            return path\n-        path_ = path.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n-        pattern_ = self._package_folder.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n-        match = re.match(pattern_, path_)\n-        if match:\n-            matching = match[0]\n-            if path_.startswith(matching):\n-                path_ = path_.replace(matching, \"\").strip(\"/\")\n-                return path_.strip(\"./\") or \"./\"\n-        return path\n+        return _relativize_path(path, self._package_folder)\n \n     def _get_component_requirement_names(self, cpp_info):\n         \"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8b9da6233b658e2a13f7b2042770927eff459e7a",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 62,
+    "input_tokens": 1511594,
+    "output_tokens": 24140,
+    "cost_usd": 0.07405673000000002,
+    "seconds": 1096.2826030010328
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

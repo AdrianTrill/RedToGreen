@@ -1,0 +1,24 @@
+{
+  "case": "81",
+  "system": "one-prompt",
+  "outcome": "Mypy fails because `effective_filters` is inferred as `dict[Any, Any]` from `{}` but later assigned an `Optional[Dict[str, Any]]`. Annotate it as `Optional[Dict[str, Any]]`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/team/team.py b/libs/agno/agno/team/team.py\nindex 06ad638..fae956e 100644\n--- a/libs/agno/agno/team/team.py\n+++ b/libs/agno/agno/team/team.py\n@@ -584,7 +584,7 @@ class Team:\n \n         self.initialize_team(session_id=session_id)\n \n-        effective_filters = {}\n+        effective_filters: Optional[Dict[str, Any]] = None\n         # Handle knowledge filters\n         if self.knowledge_filters or knowledge_filters:\n             \"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e1b45cc17ef1b35770c379db88d86103d6aea1de",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 65494,
+    "output_tokens": 296,
+    "cost_usd": 0.00302123,
+    "seconds": 15.350125417000527
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

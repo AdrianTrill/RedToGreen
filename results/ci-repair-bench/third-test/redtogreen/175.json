@@ -1,0 +1,27 @@
+{
+  "case": "175",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 5bd9688..aff82a5 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -5205,7 +5205,7 @@ class Agent:\n             log_warning(f\"Error searching knowledge base: {e}\")\n             raise e\n \n-    def convert_documents_to_string(self, docs: List[Dict[str, Any]]) -> str:\n+    def convert_documents_to_string(self, docs: Sequence[Union[Dict[str, Any], str]]) -> str:\n         if docs is None or len(docs) == 0:\n             return \"\"\n \ndiff --git a/libs/agno/agno/team/team.py b/libs/agno/agno/team/team.py\nindex 2b27bbe..15e7a9a 100644\n--- a/libs/agno/agno/team/team.py\n+++ b/libs/agno/agno/team/team.py\n@@ -4810,7 +4810,6 @@ class Team:\n     ):\n         # Get references from the knowledge base to use in the user message\n         references = None\n-        self.run_response = cast(RunResponse, self.run_response)\n         if self.add_references and message:\n             message_str: str\n             if isinstance(message, str):\n@@ -4831,11 +4830,12 @@ class Team:\n                         query=message_str, references=docs_from_knowledge, time=round(retrieval_timer.elapsed, 4)\n                     )\n                     # Add the references to the run_response\n-                    if self.run_response.extra_data is None:\n-                        self.run_response.extra_data = RunResponseExtraData()\n-                    if self.run_response.extra_data.references is None:\n-                        self.run_response.extra_data.references = []\n-                    self.run_response.extra_data.references.append(references)\n+                    if self.run_response is not None:\n+                        if self.run_response.extra_data is None:\n+                            self.run_response.extra_data = RunResponseExtraData()\n+                        if self.run_response.extra_data.references is None:\n+                            self.run_response.extra_data.references = []\n+                        self.run_response.extra_data.references.append(references)\n                 retrieval_timer.stop()\n                 log_debug(f\"Time to get references: {retrieval_timer.elapsed:.4f}s\")\n             except Exception as e:\n@@ -6841,7 +6841,7 @@ class Team:\n             log_warning(f\"Error searching knowledge base: {e}\")\n             raise e\n \n-    def _convert_documents_to_string(self, docs: List[Dict[str, Any]]) -> str:\n+    def _convert_documents_to_string(self, docs: Sequence[Union[Dict[str, Any], str]]) -> str:\n         if docs is None or len(docs) == 0:\n             return \"\"\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "c70cf6ee211367e09f25232e7a622789eaa5759e",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 79,
+    "input_tokens": 948163,
+    "output_tokens": 23042,
+    "cost_usd": 0.048427835000000016,
+    "seconds": 1146.5933387080022
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "520",
+  "system": "one-prompt",
+  "outcome": "Apply the import-sorting fix that ruff made: move the browser_use imports into the third-party import group, after the first-party imports.",
+  "tries": [
+    {
+      "patch": "diff --git a/parallel_orchestrator/base_agent.py b/parallel_orchestrator/base_agent.py\nindex 793f923..8ebeada 100644\n--- a/parallel_orchestrator/base_agent.py\n+++ b/parallel_orchestrator/base_agent.py\n@@ -2,11 +2,12 @@ import asyncio\n import logging\n \n import aiofiles\n-from browser_use.llm import ChatGoogle\n-from browser_use.llm.messages import UserMessage\n from shared_memory import SharedMemory\n from worker_agent import WorkerAgent\n \n+from browser_use.llm import ChatGoogle\n+from browser_use.llm.messages import UserMessage\n+\n # Set up logging\n logging.basicConfig(level=logging.INFO)\n logger = logging.getLogger(__name__)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "5ca31fc9a7a50ade4dd8211ef5180c17bf559590",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1518,
+    "output_tokens": 232,
+    "cost_usd": 0.00012631,
+    "seconds": 1.7061660420004046
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

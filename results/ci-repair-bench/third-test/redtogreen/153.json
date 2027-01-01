@@ -1,0 +1,27 @@
+{
+  "case": "153",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/agui/utils.py b/libs/agno/agno/app/agui/utils.py\nindex 0f4435a..cd61c90 100644\n--- a/libs/agno/agno/app/agui/utils.py\n+++ b/libs/agno/agno/app/agui/utils.py\n@@ -22,7 +22,11 @@ from ag_ui.core import (\n from ag_ui.core.types import Message as AGUIMessage\n \n from agno.run.response import RunEvent, RunResponse, RunResponseEvent\n+from agno.run.response import ToolCallCompletedEvent as AgentToolCallCompletedEvent\n+from agno.run.response import ToolCallStartedEvent as AgentToolCallStartedEvent\n from agno.run.team import TeamRunEvent, TeamRunResponse, TeamRunResponseEvent\n+from agno.run.team import ToolCallCompletedEvent as TeamToolCallCompletedEvent\n+from agno.run.team import ToolCallStartedEvent as TeamToolCallStartedEvent\n \n \n @dataclass\n@@ -145,8 +149,8 @@ def _create_events_from_chunk(\n \n     # Handle starting a new tool call\n     elif chunk.event == RunEvent.tool_call_started:\n-        if chunk.tools is not None and len(chunk.tools) != 0:\n-            tool_call = chunk.tools[0]\n+        if isinstance(chunk, (AgentToolCallStartedEvent, TeamToolCallStartedEvent)) and chunk.tool is not None:\n+            tool_call = chunk.tool\n             start_event = ToolCallStartEvent(\n                 type=EventType.TOOL_CALL_START,\n                 tool_call_id=tool_call.tool_call_id,  # type: ignore\n@@ -164,8 +168,8 @@ def _create_events_from_chunk(\n \n     # Handle tool call completion\n     elif chunk.event == RunEvent.tool_call_completed:\n-        if chunk.tools is not None and len(chunk.tools) != 0:\n-            tool_call = chunk.tools[0]\n+        if isinstance(chunk, (AgentToolCallCompletedEvent, TeamToolCallCompletedEvent)) and chunk.tool is not None:\n+            tool_call = chunk.tool\n             if tool_call.tool_call_id not in event_buffer.ended_tool_call_ids:\n                 end_event = ToolCallEndEvent(\n                     type=EventType.TOOL_CALL_END,\ndiff --git a/libs/agno/tests/unit/app/test_agui_app.py b/libs/agno/tests/unit/app/test_agui_app.py\nindex 84067b8..0b87362 100644\n--- a/libs/agno/tests/unit/app/test_agui_app.py\n+++ b/libs/agno/tests/unit/app/test_agui_app.py\n@@ -1,10 +1,9 @@\n-from unittest.mock import MagicMock\n-\n import pytest\n from ag_ui.core import EventType\n \n from agno.app.agui.utils import EventBuffer, async_stream_agno_response_as_agui_events\n-from agno.run.response import RunResponse\n+from agno.models.response import ToolExecution\n+from agno.run.response import RunResponse, ToolCallCompletedEvent, ToolCallStartedEvent\n \n \n def test_event_buffer_initial_state():\n@@ -196,15 +195,8 @@ async def test_stream_with_tool_call_blocking():\n         yield text_response\n \n         # Start a tool call\n-        tool_start_response = RunResponse()\n-        tool_start_response.event = RunEvent.tool_call_started\n-        tool_start_response.content = \"\"\n-        tool_start_response.messages = []\n-        tool_call = MagicMock()\n-        tool_call.tool_call_id = \"tool_1\"\n-        tool_call.tool_name = \"search\"\n-        tool_call.tool_args = {\"query\": \"test\"}\n-        tool_start_response.tools = [tool_call]\n+        tool_call = ToolExecution(tool_call_id=\"tool_1\", tool_name=\"search\", tool_args={\"query\": \"test\"})\n+        tool_start_response = ToolCallStartedEvent(tool=tool_call)\n         yield tool_start_response\n \n         buffered_text_response = RunResponse()\n@@ -212,11 +204,7 @@ async def test_stream_with_tool_call_blocking():\n         buffered_text_response.content = \"Searching...\"\n         buffered_text_response.messages = []\n         yield buffered_text_response\n-        tool_end_response = RunResponse()\n-        tool_end_response.event = RunEvent.tool_call_completed\n-        tool_end_response.content = \"\"\n-        tool_end_response.messages = []\n-        tool_end_response.tools = [tool_call]\n+        tool_end_response = ToolCallCompletedEvent(tool=tool_call)\n         yield tool_end_response\n         completed_response = RunResponse()\n         completed_response.event = RunEvent.run_completed\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e270eb7543e530935bb05458ea16964d2b78eee4",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 80,
+    "input_tokens": 2007327,
+    "output_tokens": 14953,
+    "cost_usd": 0.094067965,
+    "seconds": 2328.63896029
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

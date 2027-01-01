@@ -1,0 +1,27 @@
+{
+  "case": "52",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/starlette/routing.py b/starlette/routing.py\nindex 90387f7..707cbbf 100644\n--- a/starlette/routing.py\n+++ b/starlette/routing.py\n@@ -422,10 +422,7 @@ class Mount(BaseRoute):\n             root_path = scope.get(\"route_root_path\", scope.get(\"root_path\", \"\"))\n             route_path = scope.get(\"route_path\", re.sub(r\"^\" + root_path, \"\", path))\n             mount_match = self.path_regex.match(route_path)\n-            path_match = self.routes == [] or any(\n-                [route.matches(scope)[0] == Match.FULL for route in self.routes]\n-            )\n-            if mount_match and path_match:\n+            if mount_match:\n                 matched_params = mount_match.groupdict()\n                 for key, value in matched_params.items():\n                     matched_params[key] = self.param_convertors[key].convert(value)\n@@ -440,7 +437,12 @@ class Mount(BaseRoute):\n                     \"route_path\": remaining_path,\n                     \"endpoint\": self.app,\n                 }\n-                return Match.FULL, child_scope\n+                path_match = self.routes == [] or any(\n+                    route.matches({**scope, **child_scope})[0] == Match.FULL\n+                    for route in self.routes\n+                )\n+                if path_match:\n+                    return Match.FULL, child_scope\n         return Match.NONE, {}\n \n     def url_path_for(self, name: str, /, **path_params: typing.Any) -> URLPath:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "160a705dbe1e0ec57ee26d72258509c20f7112c1",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 51,
+    "input_tokens": 1330104,
+    "output_tokens": 30279,
+    "cost_usd": 0.06742443,
+    "seconds": 930.0452316249866
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

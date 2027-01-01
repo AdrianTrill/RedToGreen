@@ -1,0 +1,27 @@
+{
+  "case": "144",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/functional/botocore/test_s3.py b/tests/functional/botocore/test_s3.py\nindex a73abf7..4f2e78a 100644\n--- a/tests/functional/botocore/test_s3.py\n+++ b/tests/functional/botocore/test_s3.py\n@@ -2207,7 +2207,7 @@ def test_retries_reuse_request_checksum(\n     }\n     s3 = _create_s3_client(\n         retries={\n-            'max_attempts': 1,\n+            'max_attempts': 2,\n         }\n     )\n     with pytest.raises(ConnectionError):\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "ff21a24e4358e5a174768e13a526a0d58cc15998",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 94,
+    "input_tokens": 3873708,
+    "output_tokens": 28342,
+    "cost_usd": 0.18140235999999996,
+    "seconds": 2075.243894498999
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "238",
+  "system": "one-prompt",
+  "outcome": "Remove trailing whitespace on the two blank lines in RetrievalTesting.tsx so the trailing-whitespace pre-commit hook passes.",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag_webui/src/features/RetrievalTesting.tsx b/lightrag_webui/src/features/RetrievalTesting.tsx\nindex 2ee823b..c9781a4 100644\n--- a/lightrag_webui/src/features/RetrievalTesting.tsx\n+++ b/lightrag_webui/src/features/RetrievalTesting.tsx\n@@ -188,7 +188,7 @@ export default function RetrievalTesting() {\n           if (thinkEndIndex !== -1) {\n             // Thinking has finished for this chunk\n             assistantMessage.isThinking = false\n-            \n+\n             // Only calculate time and extract thinking content once\n             if (!thinkingProcessed.current) {\n               if (thinkingStartTime.current && !assistantMessage.thinkingTime) {\n@@ -200,7 +200,7 @@ export default function RetrievalTesting() {\n                 .trim()\n               thinkingProcessed.current = true\n             }\n-            \n+\n             // Always update display content as content after </think> may grow\n             assistantMessage.displayContent = assistantMessage.content.substring(thinkEndIndex + thinkEndTag.length).trim()\n           } else {\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a8b846bb5d3221da5c44afc46e35d0dbc16246ca",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1239,
+    "output_tokens": 348,
+    "cost_usd": 0.000142755,
+    "seconds": 2.087211291989661
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

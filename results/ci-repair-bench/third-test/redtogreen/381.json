@@ -1,0 +1,38 @@
+{
+  "case": "381",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/utils.py b/litellm/utils.py\nindex eb407c2..f3fe38b 100644\n--- a/litellm/utils.py\n+++ b/litellm/utils.py\n@@ -6844,8 +6844,8 @@ class ProviderConfigManager:\n             return litellm.LiteLLMProxyChatConfig()\n         elif litellm.LlmProviders.OPENAI == provider:\n             return litellm.OpenAIGPTConfig()\n-        elif litellm.LlmProviders.DIGITALOCEAN == provider:\n-            return litellm.DigitalOceanConfig()\n+        elif litellm.LlmProviders.GRADIENT_AI == provider:\n+            return litellm.GradientAIConfig()\n         elif litellm.LlmProviders.NSCALE == provider:\n             return litellm.NscaleConfig()\n         return None\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "3989d08e664aca1f941a096fe4db44db3463244e",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/litellm/utils.py b/litellm/utils.py\nindex eb407c2..f3fe38b 100644\n--- a/litellm/utils.py\n+++ b/litellm/utils.py\n@@ -6844,8 +6844,8 @@ class ProviderConfigManager:\n             return litellm.LiteLLMProxyChatConfig()\n         elif litellm.LlmProviders.OPENAI == provider:\n             return litellm.OpenAIGPTConfig()\n-        elif litellm.LlmProviders.DIGITALOCEAN == provider:\n-            return litellm.DigitalOceanConfig()\n+        elif litellm.LlmProviders.GRADIENT_AI == provider:\n+            return litellm.GradientAIConfig()\n         elif litellm.LlmProviders.NSCALE == provider:\n             return litellm.NscaleConfig()\n         return None\ndiff --git a/tests/test_litellm/test_main.py b/tests/test_litellm/test_main.py\nindex 02f51dc..94e2193 100644\n--- a/tests/test_litellm/test_main.py\n+++ b/tests/test_litellm/test_main.py\n@@ -26,6 +26,33 @@ def add_api_keys_to_env(monkeypatch):\n     monkeypatch.setenv(\"AWS_REGION\", \"us-east-1\")\n \n \n+@pytest.fixture\n+def mock_image_url_fetch(monkeypatch):\n+    \"\"\"Avoid real network calls when converting image URLs to base64.\"\"\"\n+    from litellm.litellm_core_utils.prompt_templates import factory\n+\n+    image_data = \"data:image/jpeg;base64,/9j/4AAQSkZJRg...\"\n+\n+    monkeypatch.setattr(factory, \"convert_url_to_base64\", lambda url: image_data)\n+\n+    def _get_image_details(image_url):\n+        return \"/9j/4AAQSkZJRg...\", \"image/jpeg\"\n+\n+    async def _get_image_details_async(image_url):\n+        return \"/9j/4AAQSkZJRg...\", \"image/jpeg\"\n+\n+    monkeypatch.setattr(\n+        factory.BedrockImageProcessor,\n+        \"get_image_details\",\n+        staticmethod(_get_image_details),\n+    )\n+    monkeypatch.setattr(\n+        factory.BedrockImageProcessor,\n+        \"get_image_details_async\",\n+        staticmethod(_get_image_details_async),\n+    )\n+\n+\n @pytest.fixture\n def openai_api_response():\n     mock_response_data = {\n@@ -142,7 +169,7 @@ def test_completion_missing_role(openai_api_response):\n )\n @pytest.mark.parametrize(\"sync_mode\", [True, False])\n @pytest.mark.asyncio\n-async def test_url_with_format_param(model, sync_mode, monkeypatch):\n+async def test_url_with_format_param(model, sync_mode, mock_image_url_fetch):\n     from litellm import acompletion, completion\n     from litellm.llms.custom_httpx.http_handler import AsyncHTTPHandler, HTTPHandler\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1fc15d2d1f5fa674cd72a79a1b16e1f4ab8aa419",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 82,
+    "input_tokens": 3259300,
+    "output_tokens": 26744,
+    "cost_usd": 0.15335450000000003,
+    "seconds": 3393.7239312919846
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

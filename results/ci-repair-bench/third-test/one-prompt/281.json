@@ -1,0 +1,24 @@
+{
+  "case": "281",
+  "system": "one-prompt",
+  "outcome": "Apply the formatting fixes that pre-commit reported: import ordering, trailing whitespace, docstring formatting, and final newline.",
+  "tries": [
+    {
+      "patch": "diff --git a/github/Issue.py b/github/Issue.py\nindex 97ae8f3..1a82f3d 100644\n--- a/github/Issue.py\n+++ b/github/Issue.py\n@@ -70,8 +70,8 @@ import github.GithubObject\n import github.IssueComment\n import github.IssueEvent\n import github.IssuePullRequest\n-import github.Label\n import github.IssueType\n+import github.Label\n import github.Milestone\n import github.NamedUser\n import github.Organization\n@@ -97,8 +97,8 @@ if TYPE_CHECKING:\n     from github.IssueComment import IssueComment\n     from github.IssueEvent import IssueEvent\n     from github.IssuePullRequest import IssuePullRequest\n-    from github.Label import Label\n     from github.IssueType import IssueType\n+    from github.Label import Label\n     from github.Milestone import Milestone\n     from github.NamedUser import NamedUser\n     from github.PullRequest import PullRequest\n@@ -157,7 +157,6 @@ class Issue(CompletableGithubObject):\n         self._url: Attribute[str] = NotSet\n         self._user: Attribute[NamedUser] = NotSet\n         self._type: Attribute[IssueType] = NotSet\n-        \n \n     def __repr__(self) -> str:\n         return self.get__repr__({\"number\": self._number.value, \"title\": self._title.value})\n@@ -346,12 +345,11 @@ class Issue(CompletableGithubObject):\n     def user(self) -> NamedUser:\n         self._completeIfNotSet(self._user)\n         return self._user.value\n-    \n+\n     @property\n     def type(self) -> IssueType:\n         self._completeIfNotSet(self._type)\n         return self._type.value\n-    \n \n     def as_pull_request(self) -> PullRequest:\n         \"\"\"\ndiff --git a/tests/Issue.py b/tests/Issue.py\nindex bb43415..eb464fe 100644\n--- a/tests/Issue.py\n+++ b/tests/Issue.py\n@@ -127,7 +127,7 @@ class Issue(Framework.TestCase):\n                 \"eyes\": 0,\n             },\n         )\n-        \n+\n         # test issue type data\n         self.assertEqual(self.issue.type.id, 534535)\n         self.assertEqual(self.issue.type.node_id, \"IT_kwDOAF3p4s4ACCgH\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "f4ef8a4f7db770360ceb0b300d921998d324d49c",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 16900,
+    "output_tokens": 2643,
+    "cost_usd": 0.00142125,
+    "seconds": 8.473209292002139
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

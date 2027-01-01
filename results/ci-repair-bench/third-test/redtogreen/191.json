@@ -1,0 +1,27 @@
+{
+  "case": "191",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/tools/models/test_morph.py b/libs/agno/tests/unit/tools/models/test_morph.py\nindex 50ed6ed..229c40f 100644\n--- a/libs/agno/tests/unit/tools/models/test_morph.py\n+++ b/libs/agno/tests/unit/tools/models/test_morph.py\n@@ -197,7 +197,7 @@ def test_edit_file_empty_original_code(mock_morph_tools, mock_successful_respons\n     mock_morph_tools._morph_client.chat.completions.create.return_value = mock_successful_response\n \n     with patch(\"os.path.exists\", return_value=True):\n-        with patch(\"builtins.open\", mock_open(read_data=original_content)) as mock_file:\n+        with patch(\"builtins.open\", mock_open(read_data=original_content)):\n             result = mock_morph_tools.edit_file(\n                 target_file=target_file, instructions=\"I am adding a new function\", code_edit=\"def new_function(): pass\"\n             )\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "88ac6890db793009a4016202ac1db5f8c826e929",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 17,
+    "input_tokens": 86140,
+    "output_tokens": 1910,
+    "cost_usd": 0.0043538,
+    "seconds": 3099.3147195839992
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

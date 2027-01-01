@@ -1,0 +1,24 @@
+{
+  "case": "437",
+  "system": "one-prompt",
+  "outcome": "The CI fails because `apispec_webframeworks` imports `pkg_resources`, which is missing in the virtualenvs (setuptools 84 removed it / Python 3.12 venvs don't include setuptools). This breaks importing `taipy` (via `taipy.rest`), causing both the pytest failures and the pipenv lock/build failure when the local package is built. Add a minimal `pkg_resources` fallback before importing `apispec_webframeworks` so the import succeeds.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/rest/commons/apispec.py b/taipy/rest/commons/apispec.py\nindex f622d56..6862a82 100644\n--- a/taipy/rest/commons/apispec.py\n+++ b/taipy/rest/commons/apispec.py\n@@ -9,6 +9,20 @@\n # an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the\n # specific language governing permissions and limitations under the License.\n \n+import sys\n+import types\n+\n+try:\n+    import pkg_resources  # noqa: F401\n+except ImportError:\n+    _pkg_resources = types.ModuleType(\"pkg_resources\")\n+\n+    class _Distribution:\n+        version = \"0.0.0\"\n+\n+    _pkg_resources.get_distribution = lambda name: _Distribution()  # type: ignore[attr-defined]\n+    sys.modules[\"pkg_resources\"] = _pkg_resources\n+\n from apispec import APISpec\n from apispec.exceptions import APISpecError\n from apispec.ext.marshmallow import MarshmallowPlugin\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "0165f96ba8700a5e5a16617076a71c271d2ca357",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 23766,
+    "output_tokens": 86918,
+    "cost_usd": 0.02279897,
+    "seconds": 802.2484077909976
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

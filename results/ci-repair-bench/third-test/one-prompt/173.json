@@ -1,0 +1,24 @@
+{
+  "case": "173",
+  "system": "one-prompt",
+  "outcome": "The failing test asserts that `client.query` is called with only the cleaned SQL string, but the implementation now also passes a `QueryJobConfig` as a second positional argument. Update the assertion to verify the cleaned query argument while allowing the job config.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/tools/test_google_bigquery.py b/libs/agno/tests/unit/tools/test_google_bigquery.py\nindex fb4d9ac..ab03ecc 100644\n--- a/libs/agno/tests/unit/tools/test_google_bigquery.py\n+++ b/libs/agno/tests/unit/tools/test_google_bigquery.py\n@@ -48,7 +48,8 @@ def test_run_sql_query_success(bq_tools_instance, mock_bq_client):\n     assert result_json_str == expected_json_string\n \n     cleaned_query = query.replace(\"\\\\n\", \" \").replace(\"\\n\", \"\").replace(\"\\\\\", \"\")\n-    mock_bq_client.query.assert_called_once_with(cleaned_query)\n+    mock_bq_client.query.assert_called_once()\n+    assert mock_bq_client.query.call_args[0][0] == cleaned_query\n \n \n def test_list_tables_error(bq_tools_instance, mock_bq_client):\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "40e8d8e892dcc01b561b818bf1bbdd6c94106d47",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 130360,
+    "output_tokens": 3553,
+    "cost_usd": 0.0067544499999999995,
+    "seconds": 11.389655250000942
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

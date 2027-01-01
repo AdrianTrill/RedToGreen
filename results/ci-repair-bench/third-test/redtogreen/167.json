@@ -1,0 +1,27 @@
+{
+  "case": "167",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/utils/prompts.py b/libs/agno/agno/utils/prompts.py\nindex a59a8b1..4413e90 100644\n--- a/libs/agno/agno/utils/prompts.py\n+++ b/libs/agno/agno/utils/prompts.py\n@@ -6,7 +6,7 @@ from pydantic import BaseModel\n from agno.utils.log import log_warning\n \n \n-def get_json_output_prompt(response_model: Union[str, list, BaseModel]) -> str:\n+def get_json_output_prompt(response_model: Union[str, list, BaseModel, Type[BaseModel]]) -> str:\n     \"\"\"Return the JSON output prompt for the Agent.\n \n     This is added to the system prompt when the response_model is set and structured_outputs is False.\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "bef0d8e72358b8cd0ccabc15fb9638b4e34bf2af",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 26,
+    "input_tokens": 144968,
+    "output_tokens": 4680,
+    "cost_usd": 0.007693559999999999,
+    "seconds": 685.1584003760217
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

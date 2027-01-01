@@ -1,0 +1,27 @@
+{
+  "case": "292",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/lightrag/api/lightrag_server.py b/lightrag/api/lightrag_server.py\nindex 60fae05..0ed20a2 100644\n--- a/lightrag/api/lightrag_server.py\n+++ b/lightrag/api/lightrag_server.py\n@@ -644,13 +644,20 @@ def create_app(args):\n                     from lightrag.llm.jina import jina_embed\n \n                     return await jina_embed(\n-                        texts, embedding_dim=embedding_dim, base_url=host, api_key=api_key\n+                        texts,\n+                        embedding_dim=embedding_dim,\n+                        base_url=host,\n+                        api_key=api_key,\n                     )\n                 else:  # openai and compatible\n                     from lightrag.llm.openai import openai_embed\n \n                     return await openai_embed(\n-                        texts, model=model, base_url=host, api_key=api_key, embedding_dim=embedding_dim\n+                        texts,\n+                        model=model,\n+                        base_url=host,\n+                        api_key=api_key,\n+                        embedding_dim=embedding_dim,\n                     )\n             except ImportError as e:\n                 raise Exception(f\"Failed to import {binding} embedding: {e}\")\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "5600570fad1d5190963e5ee76e207db527975c29",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 14,
+    "input_tokens": 116251,
+    "output_tokens": 2220,
+    "cost_usd": 0.0057862949999999995,
+    "seconds": 98.62131783401128
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

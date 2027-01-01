@@ -1,0 +1,15 @@
+{
+  "case": "38",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The sync Client defaults `persistent_cookies` to False, so cookies set by responses are not persisted to `client.cookies`. The tests expect the default to be True (with an explicit opt-out via `persistent_cookies=False`).",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 166188,
+    "output_tokens": 29807,
+    "cost_usd": 0.01493021,
+    "seconds": 106.87548533300287
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

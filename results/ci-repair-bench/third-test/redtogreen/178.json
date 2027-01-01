@@ -1,0 +1,27 @@
+{
+  "case": "178",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/mcp.py b/libs/agno/agno/tools/mcp.py\nindex 5c7ad8b..26da1a1 100644\n--- a/libs/agno/agno/tools/mcp.py\n+++ b/libs/agno/agno/tools/mcp.py\n@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass\n from datetime import timedelta\n from os import environ\n from types import TracebackType\n-from typing import Any, Dict, List, Literal, Optional, Union\n+from typing import Any, AsyncContextManager, Dict, List, Literal, Optional, Union\n \n from agno.tools import Toolkit\n from agno.tools.function import Function\n@@ -146,8 +146,8 @@ class MCPTools(Toolkit):\n             self.server_params = StdioServerParameters(command=cmd, args=arguments, env=env)\n \n         self._client = client\n-        self._context = None\n-        self._session_context = None\n+        self._context: Optional[AsyncContextManager[Any]] = None\n+        self._session_context: Optional[ClientSession] = None\n         self._initialized = False\n \n     async def __aenter__(self) -> \"MCPTools\":\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f40fdfdc53c831287443fdaaa0ca68bc6439a648",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 47,
+    "input_tokens": 582675,
+    "output_tokens": 12745,
+    "cost_usd": 0.029406625,
+    "seconds": 1597.6121407910032
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

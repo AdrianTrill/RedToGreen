@@ -1,0 +1,24 @@
+{
+  "case": "374",
+  "system": "one-prompt",
+  "outcome": "The `all` extra references the dependency name `cerebras_cloud_sdk` instead of the extra name `cerebras`, which is inconsistent with the other entries (which use extra names). This changed the pyproject content hash, making the committed poetry.lock stale and causing `poetry install` to fail. Reverting to the extra name restores consistency with the lock file.",
+  "tries": [
+    {
+      "patch": "diff --git a/pyproject.toml b/pyproject.toml\nindex 62aea71..b7fd7d0 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -40,7 +40,7 @@ mistral = [\"mistralai\"]\n ollama = []\n openai = [\"openai\"]\n watsonx = [\"ibm-watsonx-ai\"]\n-all = [\"anthropic\", \"aws\", \"cerebras_cloud_sdk\", \"google\", \"groq\", \"mistral\", \"openai\", \"cohere\", \"watsonx\"]  # To install all providers\n+all = [\"anthropic\", \"aws\", \"cerebras\", \"google\", \"groq\", \"mistral\", \"openai\", \"cohere\", \"watsonx\"]  # To install all providers\n \n [tool.poetry.group.dev.dependencies]\n pre-commit = \"^3.7.1\"\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "aa416b5c3c19f472d93f9097399ff76ad1aa7329",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 6934,
+    "output_tokens": 9227,
+    "cost_usd": 0.00261878,
+    "seconds": 36.20174583399785
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

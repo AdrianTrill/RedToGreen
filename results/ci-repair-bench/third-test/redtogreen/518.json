@@ -1,0 +1,27 @@
+{
+  "case": "518",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/eval/browsers.py b/eval/browsers.py\nindex c6f3400..097018b 100644\n--- a/eval/browsers.py\n+++ b/eval/browsers.py\n@@ -297,11 +297,11 @@ async def _retry_browser_creation(browser_func, max_retries: int = 3, *args, **k\n \t\texcept Exception as e:\n \t\t\tif attempt == max_retries - 1:  # Last attempt\n \t\t\t\traise RuntimeError(f'Failed to create browser session after {max_retries} attempts: {type(e).__name__}: {e}')\n-\t\t\t\n-\t\t\twait_time = 2 ** attempt  # Exponential backoff: 1s, 2s, 4s\n+\n+\t\t\twait_time = 2**attempt  # Exponential backoff: 1s, 2s, 4s\n \t\t\tlogger.warning(f'Browser creation attempt {attempt + 1} failed: {type(e).__name__}: {e}. Retrying in {wait_time}s...')\n \t\t\tawait asyncio.sleep(wait_time)\n-\t\n+\n \traise RuntimeError(f'Failed to create browser session after {max_retries} attempts')\n \n \n@@ -329,32 +329,36 @@ async def setup_browser_session(\n \n \tif browser == 'anchor-browser':\n \t\tif not ANCHOR_BROWSER_API_KEY:\n-\t\t\traise ValueError(f'Browser setup: Anchor Browser requested but ANCHOR_BROWSER_API_KEY not set for task {task.task_id}')\n-\t\t\n+\t\t\traise ValueError(\n+\t\t\t\tf'Browser setup: Anchor Browser requested but ANCHOR_BROWSER_API_KEY not set for task {task.task_id}'\n+\t\t\t)\n+\n \t\tlogger.debug(f'Browser setup: Creating Anchor Browser session for task {task.task_id}')\n \t\tcdp_url = await _retry_browser_creation(create_anchor_browser_session, 3, headless)\n \telif browser == 'brightdata':\n \t\tif not BRIGHTDATA_CDP_URL:\n \t\t\traise ValueError(f'Browser setup: Brightdata requested but BRIGHTDATA_CDP_URL not set for task {task.task_id}')\n-\t\t\n+\n \t\tlogger.debug(f'Browser setup: Using Brightdata CDP URL for task {task.task_id}')\n \t\tcdp_url = BRIGHTDATA_CDP_URL\n \telif browser == 'browserbase':\n \t\tif not BROWSERBASE_API_KEY or not BROWSERBASE_PROJECT_ID:\n-\t\t\traise ValueError(f'Browser setup: Browserbase requested but BROWSERBASE_API_KEY or BROWSERBASE_PROJECT_ID not set for task {task.task_id}')\n-\t\t\n+\t\t\traise ValueError(\n+\t\t\t\tf'Browser setup: Browserbase requested but BROWSERBASE_API_KEY or BROWSERBASE_PROJECT_ID not set for task {task.task_id}'\n+\t\t\t)\n+\n \t\tlogger.debug(f'Browser setup: Creating Browserbase session for task {task.task_id}')\n \t\tcdp_url = await _retry_browser_creation(create_browserbase_session, 3)\n \telif browser == 'hyperbrowser':\n \t\tif not HYPERBROWSER_API_KEY:\n \t\t\traise ValueError(f'Browser setup: Hyperbrowser requested but HYPERBROWSER_API_KEY not set for task {task.task_id}')\n-\t\t\n+\n \t\tlogger.debug(f'Browser setup: Creating Hyperbrowser session for task {task.task_id}')\n \t\tcdp_url = await _retry_browser_creation(create_hyperbrowser_session, 3)\n \telif browser == 'unikraft':\n \t\tif not UKC_TOKEN or not UKC_METRO:\n \t\t\traise ValueError(f'Browser setup: Unikraft requested but UKC_TOKEN or UKC_METRO not set for task {task.task_id}')\n-\t\t\n+\n \t\tlogger.debug(f'Browser setup: Creating Unikraft session for task {task.task_id}')\n \t\tcdp_url = await _retry_browser_creation(create_unikraft_session, 3, headless)\n \telif browser == 'browser-use':\n@@ -416,7 +420,7 @@ async def setup_browser_session(\n \t\t# All remote browsers should have provided a CDP URL or raised an exception\n \t\tif not cdp_url:\n \t\t\traise RuntimeError(f'Browser setup: No CDP URL obtained for {browser} browser for task {task.task_id}')\n-\t\t\n+\n \t\tlogger.debug(f'Browser setup: Using {browser} CDP Browser for task {task.task_id}')\n \t\tbrowser_session = BrowserSession(browser_profile=profile, cdp_url=cdp_url)\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e344540d6841399a73468397f26aee73166c716c",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 16,
+    "input_tokens": 150078,
+    "output_tokens": 2617,
+    "cost_usd": 0.00740776,
+    "seconds": 395.4279995839461
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

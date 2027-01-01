@@ -1,0 +1,24 @@
+{
+  "case": "67",
+  "system": "one-prompt",
+  "outcome": "Ruff lint fails on src/cowrie/output/oraclecloud.py: unused imports (NoOptionError, oci.auth), duplicate `import oci`, single-quote string, and `print` (T201). Fix imports, use double quotes, and replace print with log.msg.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/cowrie/output/oraclecloud.py b/src/cowrie/output/oraclecloud.py\nindex d2dfc3e..ac3184d 100644\n--- a/src/cowrie/output/oraclecloud.py\n+++ b/src/cowrie/output/oraclecloud.py\n@@ -1,13 +1,12 @@\n from __future__ import annotations\n+import datetime\n import json\n-from configparser import NoOptionError\n-\n-import oci\n import secrets\n import string\n+\n import oci\n-from oci import auth\n-import datetime\n+\n+from twisted.python import log\n \n import cowrie.core.output\n from cowrie.core.config import CowrieConfig\n@@ -21,7 +20,7 @@ class Output(cowrie.core.output.Output):\n \n     def generate_random_log_id(self):\n         charset = string.ascii_letters + string.digits\n-        random_log_id = ''.join(secrets.choice(charset) for _ in range(32))\n+        random_log_id = \"\".join(secrets.choice(charset) for _ in range(32))\n         return f\"cowrielog-{random_log_id}\"\n \n \n@@ -50,12 +49,12 @@ class Output(cowrie.core.output.Output):\n                             type=\"cowrie\")]),\n                 timestamp_opc_agent_processing=current_time.strftime(\"%Y-%m-%dT%H:%M:%S.%fZ\"))\n         except oci.exceptions.ServiceError as ex:\n-            print(\n-                f\"Oracle Cloud plugin Error: {ex.message}\\n\" +\n+            log.msg(\n+                f\"Oracle Cloud plugin Error: {ex.message}\\n\"\n                 f\"Oracle Cloud plugin Status Code: {ex.status}\\n\"\n             )\n         except Exception as ex:\n-            print(f\"Oracle Cloud plugin Error: {ex}\")\n+            log.msg(f\"Oracle Cloud plugin Error: {ex}\")\n             raise\n             \n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "2f2257bc38625440f9254c14bd5015c0a7f1dcbe",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 125048,
+    "output_tokens": 888,
+    "cost_usd": 0.00584916,
+    "seconds": 12.968792208004743
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

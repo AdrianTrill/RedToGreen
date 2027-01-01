@@ -1,0 +1,27 @@
+{
+  "case": "181",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/v2/workflow.py b/libs/agno/agno/workflow/v2/workflow.py\nindex 7321215..a50c748 100644\n--- a/libs/agno/agno/workflow/v2/workflow.py\n+++ b/libs/agno/agno/workflow/v2/workflow.py\n@@ -12,6 +12,7 @@ from typing import (\n     List,\n     Literal,\n     Optional,\n+    Set,\n     Union,\n     overload,\n )\n@@ -159,6 +160,8 @@ class Workflow:\n         self.events_to_skip = events_to_skip or []\n         self.stream = stream\n         self.stream_intermediate_steps = stream_intermediate_steps\n+        # Strong references to background asyncio tasks, so they are not garbage collected while running\n+        self._background_tasks: Set[Any] = set()\n \n     @property\n     def run_parameters(self) -> Dict[str, Any]:\n@@ -1236,6 +1239,9 @@ class Workflow:\n         try:\n             loop = asyncio.get_running_loop()\n             task = loop.create_task(execute_workflow_background())\n+            # Keep a strong reference to the task so it is not garbage collected while running\n+            self._background_tasks.add(task)\n+            task.add_done_callback(self._background_tasks.discard)\n         except RuntimeError:\n             # No event loop, use threading fallback\n             import threading\n@@ -1337,6 +1343,9 @@ class Workflow:\n         try:\n             loop = asyncio.get_running_loop()\n             task = loop.create_task(execute_workflow_background())\n+            # Keep a strong reference to the task so it is not garbage collected while running\n+            self._background_tasks.add(task)\n+            task.add_done_callback(self._background_tasks.discard)\n         except RuntimeError:\n             # No event loop, use threading fallback\n             import threading\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "d1333d56e79d8d9a80a8a82ae32c9041e06fa8ef",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 48,
+    "input_tokens": 1361149,
+    "output_tokens": 12838,
+    "cost_usd": 0.064461205,
+    "seconds": 2100.8500315830024
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "477",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/utils/schemas/enums.py b/src/axolotl/utils/schemas/enums.py\nindex 509456f..d604e86 100644\n--- a/src/axolotl/utils/schemas/enums.py\n+++ b/src/axolotl/utils/schemas/enums.py\n@@ -6,17 +6,14 @@ import torch\n from packaging import version\n \n torch_version = str(torch.__version__).split(\"+\", maxsplit=1)[0]\n-if version.parse(torch_version) < version.parse(\"2.6.0\"):\n-    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being\n-    # unavailable in torch < 2.6\n-    class TorchIntDType(Enum):\n-        \"\"\"Dummy class for import guarding\"\"\"\n \n-else:\n \n-    class TorchIntDType(Enum):\n-        \"\"\"Torch integer data types\"\"\"\n+class TorchIntDType(Enum):\n+    \"\"\"Torch integer data types\"\"\"\n \n+    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being\n+    # unavailable in torch < 2.6\n+    if version.parse(torch_version) >= version.parse(\"2.6.0\"):\n         uint1 = torch.uint1  # pylint: disable=invalid-name\n         uint2 = torch.uint2  # pylint: disable=invalid-name\n         uint3 = torch.uint3  # pylint: disable=invalid-name\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "f6a0e263fffb3e7927e0a17d0146cbee86c6b9c4",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 43,
+    "input_tokens": 635506,
+    "output_tokens": 13815,
+    "cost_usd": 0.03205152000000001,
+    "seconds": 1008.2364783759949
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,38 @@
+{
+  "case": "440",
+  "system": "redtogreen",
+  "outcome": "gave up: CI still fails after a second attempt, so a person has to take over.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/gui/utils/test_patch.py b/tests/gui/utils/test_patch.py\nindex cbedfc5..34f7e6b 100644\n--- a/tests/gui/utils/test_patch.py\n+++ b/tests/gui/utils/test_patch.py\n@@ -10,8 +10,6 @@\n # specific language governing permissions and limitations under the License.\n \n \n-import pytest\n-\n from taipy.gui.utils.patch import _patch_value\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "67922afaaa01c8f4fde6ac02106acf21330cd1d5",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/tests/gui/utils/test_patch.py b/tests/gui/utils/test_patch.py\nindex cbedfc5..34f7e6b 100644\n--- a/tests/gui/utils/test_patch.py\n+++ b/tests/gui/utils/test_patch.py\n@@ -10,8 +10,6 @@\n # specific language governing permissions and limitations under the License.\n \n \n-import pytest\n-\n from taipy.gui.utils.patch import _patch_value\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "67922afaaa01c8f4fde6ac02106acf21330cd1d5",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 49,
+    "input_tokens": 723896,
+    "output_tokens": 17780,
+    "cost_usd": 0.03702032,
+    "seconds": 900.9056602920027
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

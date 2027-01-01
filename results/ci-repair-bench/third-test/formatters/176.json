@@ -1,0 +1,24 @@
+{
+  "case": "176",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/embedder/huggingface.py b/libs/agno/agno/embedder/huggingface.py\nindex 28391fc..4aca7aa 100644\n--- a/libs/agno/agno/embedder/huggingface.py\n+++ b/libs/agno/agno/embedder/huggingface.py\n@@ -1,4 +1,3 @@\n-import json\n from dataclasses import dataclass\n from os import getenv\n from typing import Any, Dict, List, Optional, Tuple\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "39c9a7aa36957b276e80c8b4ffa1bc8cba41135b",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 39.83832183300001
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

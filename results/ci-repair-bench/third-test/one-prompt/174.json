@@ -1,0 +1,24 @@
+{
+  "case": "174",
+  "system": "one-prompt",
+  "outcome": "Mypy flags assigning None to a str-typed field. Make base_url Optional[str].",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/models/langdb/langdb.py b/libs/agno/agno/models/langdb/langdb.py\nindex dd30e65..f3fb3b5 100644\n--- a/libs/agno/agno/models/langdb/langdb.py\n+++ b/libs/agno/agno/models/langdb/langdb.py\n@@ -27,7 +27,7 @@ class LangDB(OpenAILike):\n \n     base_host_url: str = getenv(\"LANGDB_API_BASE_URL\", \"https://api.us-east-1.langdb.ai\")\n \n-    base_url: str = None\n+    base_url: Optional[str] = None\n     label: Optional[str] = None\n     default_headers: Optional[dict] = None\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e178c43a3afb5033c16879be3e8fd0391434939c",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1195,
+    "output_tokens": 162,
+    "cost_usd": 0.000094275,
+    "seconds": 1.4330514590001258
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

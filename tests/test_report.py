@@ -116,7 +116,7 @@ def test_approval_by_the_reviewer_does_not_sound_like_a_guarantee() -> None:
         Outcome.FIXED, review=Review(concerns=["a.py: too\nslow"], can_be_merged=False)
     )
 
-    assert "would merge it. In my tests, it missed" in write_report(approved)
+    assert "would merge it. In my largest test, it also approved" in write_report(approved)
     assert "has doubts:\n\n- a.py: too slow" in write_report(doubted)
     assert "AI review" not in write_report(_state(Outcome.GAVE_UP, review=approved.review))
 

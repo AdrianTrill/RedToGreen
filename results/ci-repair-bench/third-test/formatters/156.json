@@ -1,0 +1,15 @@
+{
+  "case": "156",
+  "system": "formatters",
+  "outcome": "changed nothing",
+  "tries": [],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 156.8693537920044
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "570",
+  "system": "one-prompt",
+  "outcome": "Ruff's I001 flags the import block in manual_test_csv_update.py as unsorted. Reorder the standard-library imports (straight imports alphabetically, then `from` imports) to satisfy isort.",
+  "tries": [
+    {
+      "patch": "diff --git a/manual_test_csv_update.py b/manual_test_csv_update.py\nindex 801cc16..a86bd4e 100644\n--- a/manual_test_csv_update.py\n+++ b/manual_test_csv_update.py\n@@ -5,10 +5,10 @@ and verifies that the updated content is detected and loaded.\n \"\"\"\n \n import os\n+import sys\n+import tempfile\n import time\n from pathlib import Path\n-import tempfile\n-import sys\n \n from crewai.knowledge.knowledge import Knowledge\n from crewai.knowledge.source.csv_knowledge_source import CSVKnowledgeSource\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "9f90daaed0d023b9561a2327625c66e42338529d",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 124685,
+    "output_tokens": 389,
+    "cost_usd": 0.005708075,
+    "seconds": 10.797380290998262
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

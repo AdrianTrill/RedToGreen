@@ -1,0 +1,27 @@
+{
+  "case": "449",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/e2e/multigpu/test_fsdp2.py b/tests/e2e/multigpu/test_fsdp2.py\nindex 097b5ae..7fc2606 100644\n--- a/tests/e2e/multigpu/test_fsdp2.py\n+++ b/tests/e2e/multigpu/test_fsdp2.py\n@@ -11,6 +11,8 @@ from transformers.testing_utils import get_torch_dist_unique_port\n \n from axolotl.utils.dict import DictDefault\n \n+from tests.e2e.utils import require_torch_2_6_0\n+\n AXOLOTL_ROOT = Path(__file__).parent.parent.parent.parent\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1afbd57df802ce26cf7c3a31e7d0f4394fe51d74",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 22,
+    "input_tokens": 267235,
+    "output_tokens": 3634,
+    "cost_usd": 0.012934075,
+    "seconds": 1309.188194207003
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "389",
+  "system": "one-prompt",
+  "outcome": "Remove the unused `deepcopy` import flagged by Ruff (F401).",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/litellm_core_utils/fallback_utils.py b/litellm/litellm_core_utils/fallback_utils.py\nindex 8d7ffaf..a5b0c85 100644\n--- a/litellm/litellm_core_utils/fallback_utils.py\n+++ b/litellm/litellm_core_utils/fallback_utils.py\n@@ -1,5 +1,4 @@\n import uuid\n-from copy import deepcopy\n from typing import Optional\n \n import litellm\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "54a10fff96b701219fe98ad97b77aa455ab26136",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1423,
+    "output_tokens": 128,
+    "cost_usd": 0.000096035,
+    "seconds": 1.4849702500068815
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

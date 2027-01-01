@@ -1,0 +1,27 @@
+{
+  "case": "85",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 76bbe00..3bf62f0 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -1113,7 +1113,7 @@ class Agent:\n                     if self.stream and self.stream is True:\n                         log_debug(\"Setting stream=False as response_model is set\")\n                         self.stream = False\n-                    run_response: RunResponse = next(\n+                    run_response = next(\n                         self._run(\n                             message=message,\n                             stream=False,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "048655620b9f3088db2dfeb71fc381c0324b8877",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 25,
+    "input_tokens": 163926,
+    "output_tokens": 3667,
+    "cost_usd": 0.008293420000000001,
+    "seconds": 469.35895966800126
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

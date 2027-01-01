@@ -1,0 +1,24 @@
+{
+  "case": "392",
+  "system": "one-prompt",
+  "outcome": "`litellm/__init__.py` imports `get_valid_models` from `litellm.types.utils`, but that function is not defined there (it lives in `litellm/utils.py`). This causes the ImportError that breaks conftest loading. Move the import to the `.utils` import block.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/__init__.py b/litellm/__init__.py\nindex 0c7e649..66f5b22 100644\n--- a/litellm/__init__.py\n+++ b/litellm/__init__.py\n@@ -16,7 +16,6 @@ from litellm.types.utils import (\n     all_litellm_params,\n     all_litellm_params as _litellm_completion_params,\n     CredentialItem,\n-    get_valid_models,\n )  # maintain backwards compatibility for root param\n from litellm._logging import (\n     set_verbose,\n@@ -868,6 +867,7 @@ from .utils import (\n     TextCompletionResponse,\n     get_provider_fields,\n     ModelResponseListIterator,\n+    get_valid_models,\n )\n \n ALL_LITELLM_RESPONSE_TYPES = [\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "766bebae88480b7708fac24d4e5d121c2b1d4481",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 33275,
+    "output_tokens": 1123,
+    "cost_usd": 0.001778125,
+    "seconds": 6.7371076669951435
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

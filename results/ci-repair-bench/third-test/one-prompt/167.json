@@ -1,0 +1,24 @@
+{
+  "case": "167",
+  "system": "one-prompt",
+  "outcome": "Mypy fails because `get_json_output_prompt` is called with `self.response_model` (a `type[BaseModel]`) in `get_messages_for_parser_model`, which is not covered by a `# type: ignore` like the other two call sites. Add the ignore comment to that line.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 8617f69..cf9c9fb 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -4807,7 +4807,7 @@ class Agent:\n         )\n \n         if response_format == {\"type\": \"json_object\"} and self.response_model is not None:  # type: ignore\n-            system_content += f\"{get_json_output_prompt(self.response_model)}\"\n+            system_content += f\"{get_json_output_prompt(self.response_model)}\"  # type: ignore\n \n         return [\n             Message(role=\"system\", content=system_content),\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "2b0f9e725d12e98fd686eecb93711153fe770363",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 71418,
+    "output_tokens": 758,
+    "cost_usd": 0.00340331,
+    "seconds": 27.410598332993686
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

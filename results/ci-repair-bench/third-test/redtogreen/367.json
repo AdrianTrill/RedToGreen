@@ -1,0 +1,27 @@
+{
+  "case": "367",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/olmocr/pipeline.py b/olmocr/pipeline.py\nindex 1c5febb..eb3da4d 100644\n--- a/olmocr/pipeline.py\n+++ b/olmocr/pipeline.py\n@@ -280,7 +280,10 @@ async def process_page(args, worker_id: int, pdf_orig_path: str, pdf_local_path:\n                 api_key = args.api_key\n             else:\n                 api_key = None\n-            status_code, response_body = await apost(COMPLETION_URL, json_data=query, api_key=api_key)\n+            if api_key:\n+                status_code, response_body = await apost(COMPLETION_URL, json_data=query, api_key=api_key)\n+            else:\n+                status_code, response_body = await apost(COMPLETION_URL, json_data=query)\n \n             if status_code == 400:\n                 raise ValueError(f\"Got BadRequestError from server: {response_body}, skipping this response\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d6f80496902c343541be1b1459f1b22c92980263",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 41,
+    "input_tokens": 1371552,
+    "output_tokens": 11724,
+    "cost_usd": 0.06465084,
+    "seconds": 2846.8419788349856
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

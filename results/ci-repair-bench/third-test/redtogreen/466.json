@@ -1,0 +1,27 @@
+{
+  "case": "466",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: The conversation got too long for the model.",
+  "tries": [
+    {
+      "patch": "diff --git a/setup.py b/setup.py\nindex de6f19e..6b6fd37 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -64,7 +64,20 @@ def parse_requirements(extras_require_map):\n             else:\n                 raise ValueError(\"Invalid version format\")\n \n-            if (major, minor) >= (2, 7):\n+            if (major, minor) >= (2, 9):\n+                _install_requires.pop(_install_requires.index(xformers_version))\n+                if patch == 0:\n+                    _install_requires.append(\"xformers==0.0.33\")\n+                else:\n+                    _install_requires.append(\"xformers==0.0.33.post2\")\n+                # vllm requires transformers>=4.56.0, incompatible with pinned transformers\n+                extras_require_map.pop(\"vllm\")\n+            elif (major, minor) >= (2, 8):\n+                _install_requires.pop(_install_requires.index(xformers_version))\n+                _install_requires.append(\"xformers==0.0.32.post2\")\n+                # vllm requires transformers>=4.55.2, incompatible with pinned transformers\n+                extras_require_map.pop(\"vllm\")\n+            elif (major, minor) >= (2, 7):\n                 _install_requires.pop(_install_requires.index(xformers_version))\n                 if patch == 0:\n                     _install_requires.append(\"xformers==0.0.30\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "82b961b487cb34f056158d84181da83bfbe495a7",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 98,
+    "input_tokens": 3608424,
+    "output_tokens": 250786,
+    "cost_usd": 0.22507557999999997,
+    "seconds": 1899.9869750009748
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

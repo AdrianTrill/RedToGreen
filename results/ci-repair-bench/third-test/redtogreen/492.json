@@ -1,0 +1,27 @@
+{
+  "case": "492",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/loaders/model.py b/src/axolotl/loaders/model.py\nindex 2379d21..5eae412 100644\n--- a/src/axolotl/loaders/model.py\n+++ b/src/axolotl/loaders/model.py\n@@ -13,7 +13,7 @@ import peft\n import torch\n import transformers\n import transformers.modeling_utils\n-from accelerate import init_empty_weights, PartialState\n+from accelerate import PartialState, init_empty_weights\n from accelerate.utils.dataclasses import ParallelismConfig\n from peft import (\n     PeftConfig,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "59336fcc3f881c61ff0f58326f920170df80fac3",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 12,
+    "input_tokens": 140413,
+    "output_tokens": 1682,
+    "cost_usd": 0.006739084999999999,
+    "seconds": 1125.2238005829986
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "397",
+  "system": "one-prompt",
+  "outcome": "The `create_vertex_url` method overrides `VertexBase.create_vertex_url` (a staticmethod with a different signature), causing a MyPy override error. Rename the batch-specific helper to avoid the incompatible override and update its call sites.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/vertex_ai/batches/handler.py b/litellm/llms/vertex_ai/batches/handler.py\nindex dc3f938..7932881 100644\n--- a/litellm/llms/vertex_ai/batches/handler.py\n+++ b/litellm/llms/vertex_ai/batches/handler.py\n@@ -43,7 +43,7 @@ class VertexAIBatchPrediction(VertexLLM):\n             custom_llm_provider=\"vertex_ai\",\n         )\n \n-        default_api_base = self.create_vertex_url(\n+        default_api_base = self.create_vertex_batch_url(\n             vertex_location=vertex_location or \"us-central1\",\n             vertex_project=vertex_project or project_id,\n         )\n@@ -117,7 +117,7 @@ class VertexAIBatchPrediction(VertexLLM):\n         )\n         return vertex_batch_response\n \n-    def create_vertex_url(\n+    def create_vertex_batch_url(\n         self,\n         vertex_location: str,\n         vertex_project: str,\n@@ -145,7 +145,7 @@ class VertexAIBatchPrediction(VertexLLM):\n             custom_llm_provider=\"vertex_ai\",\n         )\n \n-        default_api_base = self.create_vertex_url(\n+        default_api_base = self.create_vertex_batch_url(\n             vertex_location=vertex_location or \"us-central1\",\n             vertex_project=vertex_project or project_id,\n         )\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "d447a63203ddd2820d14648663538ec034611572",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2679,
+    "output_tokens": 559,
+    "cost_usd": 0.000260305,
+    "seconds": 2.398300417000428
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

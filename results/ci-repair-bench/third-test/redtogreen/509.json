@@ -1,0 +1,27 @@
+{
+  "case": "509",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/browser/profile.py b/browser_use/browser/profile.py\nindex 6fbafb6..464967b 100644\n--- a/browser_use/browser/profile.py\n+++ b/browser_use/browser/profile.py\n@@ -26,12 +26,21 @@ if sys.version_info < (3, 12):\n \tfrom typing_extensions import TypedDict\n \n \t# convert new-style typing.TypedDict used by playwright to old-style typing_extensions.TypedDict used by pydantic\n-\tClientCertificate = TypedDict('ClientCertificate', ClientCertificate.__annotations__, total=ClientCertificate.__total__)\n-\tGeolocation = TypedDict('Geolocation', Geolocation.__annotations__, total=Geolocation.__total__)\n-\tProxySettings = TypedDict('ProxySettings', ProxySettings.__annotations__, total=ProxySettings.__total__)\n-\tViewportSize = TypedDict('ViewportSize', ViewportSize.__annotations__, total=ViewportSize.__total__)\n-\tHttpCredentials = TypedDict('HttpCredentials', HttpCredentials.__annotations__, total=HttpCredentials.__total__)\n-\tStorageState = TypedDict('StorageState', StorageState.__annotations__, total=StorageState.__total__)\n+\t# keep a reference to the playwright types under a different name: referencing the name that is being\n+\t# reassigned makes pyright resolve it to the TypedDict currently being created and recurse until it crashes\n+\t_ClientCertificate = ClientCertificate\n+\t_Geolocation = Geolocation\n+\t_ProxySettings = ProxySettings\n+\t_ViewportSize = ViewportSize\n+\t_HttpCredentials = HttpCredentials\n+\t_StorageState = StorageState\n+\n+\tClientCertificate = TypedDict('ClientCertificate', _ClientCertificate.__annotations__, total=_ClientCertificate.__total__)\n+\tGeolocation = TypedDict('Geolocation', _Geolocation.__annotations__, total=_Geolocation.__total__)\n+\tProxySettings = TypedDict('ProxySettings', _ProxySettings.__annotations__, total=_ProxySettings.__total__)\n+\tViewportSize = TypedDict('ViewportSize', _ViewportSize.__annotations__, total=_ViewportSize.__total__)\n+\tHttpCredentials = TypedDict('HttpCredentials', _HttpCredentials.__annotations__, total=_HttpCredentials.__total__)\n+\tStorageState = TypedDict('StorageState', _StorageState.__annotations__, total=_StorageState.__total__)\n \n IN_DOCKER = os.environ.get('IN_DOCKER', 'false').lower()[0] in 'ty1'\n CHROME_DEBUG_PORT = 9242  # use a non-default port to avoid conflicts with other tools / devs using 9222\ndiff --git a/examples/use-cases/play_chess.py b/examples/use-cases/play_chess.py\nold mode 100644\nnew mode 100755\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "f9ee5c50b121a492b5ae6a9b3b2d042521dd55e8",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 53,
+    "input_tokens": 1241037,
+    "output_tokens": 17821,
+    "cost_usd": 0.060301915,
+    "seconds": 528.2997398310254
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

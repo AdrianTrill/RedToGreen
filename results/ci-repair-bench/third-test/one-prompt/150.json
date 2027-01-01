@@ -1,0 +1,24 @@
+{
+  "case": "150",
+  "system": "one-prompt",
+  "outcome": "Mypy fails because `self.storage.read()` returns a union of session types, and `WorkflowSession` has no `memory` attribute. The existing code already suppresses the type error on the `\"runs\" in ...` line; add the same suppression to the `.memory is not None` check.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 0b9d326..acf96c5 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -4182,7 +4182,7 @@ class Agent:\n         agent_session_from_db = self.storage.read(session_id=session_id)\n         if (\n             agent_session_from_db is not None\n-            and agent_session_from_db.memory is not None\n+            and agent_session_from_db.memory is not None  # type: ignore\n             and \"runs\" in agent_session_from_db.memory  # type: ignore\n         ):\n             if isinstance(self.memory, AgentMemory):\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "584e44366f304151e9a351dd05d3d78ea77c7686",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 75376,
+    "output_tokens": 1295,
+    "cost_usd": 0.00371567,
+    "seconds": 9.38172862500005
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

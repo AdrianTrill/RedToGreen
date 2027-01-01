@@ -1,0 +1,27 @@
+{
+  "case": "379",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py b/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py\nindex 18eb936..41bbefb 100644\n--- a/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py\n+++ b/litellm/proxy/_experimental/mcp_server/mcp_server_manager.py\n@@ -815,7 +815,9 @@ class MCPServerManager:\n         resource_metadata_url = params.get(\"resource_metadata\")\n \n         scope_value = params.get(\"scope\")\n-        scopes = [s for s in (scope_value.split() if scope_value else []) if s]\n+        scopes: Optional[List[str]] = [\n+            s for s in (scope_value.split() if scope_value else []) if s\n+        ]\n         scopes = scopes or None\n \n         return resource_metadata_url, scopes\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "4c3dd93789845ccfd55ef7d3303ce700bd08cf5b",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 12,
+    "input_tokens": 115233,
+    "output_tokens": 1797,
+    "cost_usd": 0.005634734999999999,
+    "seconds": 1643.9278800420143
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

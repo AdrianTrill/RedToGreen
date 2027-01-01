@@ -1,0 +1,27 @@
+{
+  "case": "284",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/sphinx/ext/mathjax.py b/sphinx/ext/mathjax.py\nindex cf06670..569a18a 100644\n--- a/sphinx/ext/mathjax.py\n+++ b/sphinx/ext/mathjax.py\n@@ -111,21 +111,23 @@ def install_mathjax(\n             case str(config_filename):\n                 config_filepath = app.srcdir / config_filename\n                 if not config_filepath.exists():\n-                    raise ExtensionError(f'mathjax3_config file not found')\n+                    msg = 'mathjax3_config file not found'\n+                    raise ExtensionError(msg)\n                 if not config_filepath.is_file():\n-                    raise ExtensionError('mathjax3_config is not a file')\n+                    msg = 'mathjax3_config is not a file'\n+                    raise ExtensionError(msg)\n                 if config_filepath.suffix != '.js':\n-                    raise ExtensionError('mathjax3_config must be a .js file')\n+                    msg = 'mathjax3_config must be a .js file'\n+                    raise ExtensionError(msg)\n                 with config_filepath.open(encoding='utf-8') as f:\n                     body = f.read()\n                 builder.add_js_file('', body=body)\n             case dict(config_dict):\n-                body = f\"window.MathJax = {json.dumps(config_dict)}\"\n+                body = f'window.MathJax = {json.dumps(config_dict)}'\n                 builder.add_js_file('', body=body)\n             case _:\n-                raise ExtensionError(\n-                    'mathjax3_config must be a str (filename), dict, or None'\n-                )\n+                msg = 'mathjax3_config must be a str (filename), dict, or None'\n+                raise ExtensionError(msg)\n \n         options = {}\n         if app.config.mathjax_options:\ndiff --git a/sphinx/transforms/i18n.py b/sphinx/transforms/i18n.py\nindex 5701541..2c73b3c 100644\n--- a/sphinx/transforms/i18n.py\n+++ b/sphinx/transforms/i18n.py\n@@ -415,7 +415,7 @@ class Locale(SphinxTransform):\n             # There is no point in having noqa on literal blocks because\n             # they cannot contain references.  Recognizing it would just\n             # completely prevent escaping the noqa.  Outside of literal\n-            # blocks, one can always write \\#noqa.\n+            # blocks, one can always escape the hash with a backslash.\n             if not isinstance(node, LITERAL_TYPE_NODES):\n                 msgstr, _ = parse_noqa(msgstr)\n \ndiff --git a/tests/test_extensions/test_ext_math.py b/tests/test_extensions/test_ext_math.py\nindex 529a591..629997e 100644\n--- a/tests/test_extensions/test_ext_math.py\n+++ b/tests/test_extensions/test_ext_math.py\n@@ -381,7 +381,7 @@ def test_mathjax3_config(app: SphinxTestApp) -> None:\n     testroot='ext-math',\n     confoverrides={\n         'extensions': ['sphinx.ext.mathjax'],\n-        'mathjax3_config': \"_static/custom_mathjax_config.js\",\n+        'mathjax3_config': '_static/custom_mathjax_config.js',\n     },\n )\n def test_mathjax3_js_config(app: SphinxTestApp) -> None:\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "584fbc559fb34fa4607713d4a3583b7d8cf3329e",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 31,
+    "input_tokens": 622587,
+    "output_tokens": 6859,
+    "cost_usd": 0.029731164999999997,
+    "seconds": 89.164815083961
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

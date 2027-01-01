@@ -1,0 +1,27 @@
+{
+  "case": "392",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: It reached the cap of 100 model calls.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/__init__.py b/litellm/__init__.py\nindex 0c7e649..66f5b22 100644\n--- a/litellm/__init__.py\n+++ b/litellm/__init__.py\n@@ -16,7 +16,6 @@ from litellm.types.utils import (\n     all_litellm_params,\n     all_litellm_params as _litellm_completion_params,\n     CredentialItem,\n-    get_valid_models,\n )  # maintain backwards compatibility for root param\n from litellm._logging import (\n     set_verbose,\n@@ -868,6 +867,7 @@ from .utils import (\n     TextCompletionResponse,\n     get_provider_fields,\n     ModelResponseListIterator,\n+    get_valid_models,\n )\n \n ALL_LITELLM_RESPONSE_TYPES = [\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "766bebae88480b7708fac24d4e5d121c2b1d4481",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 100,
+    "input_tokens": 3360687,
+    "output_tokens": 31001,
+    "cost_usd": 0.158981165,
+    "seconds": 1725.6680719180295
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

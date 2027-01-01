@@ -1,0 +1,27 @@
+{
+  "case": "168",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/storage/singlestore.py b/libs/agno/agno/storage/singlestore.py\nindex c168b25..b6c53e9 100644\n--- a/libs/agno/agno/storage/singlestore.py\n+++ b/libs/agno/agno/storage/singlestore.py\n@@ -245,7 +245,7 @@ class SingleStoreStorage(Storage):\n         \"\"\"Get the last N sessions, ordered by created_at descending.\n \n         Args:\n-            num_history_sessions: Number of most recent sessions to return\n+            limit: Number of most recent sessions to return\n             user_id: Filter by user ID\n             entity_id: Filter by entity ID (agent_id, team_id, or workflow_id)\n \n@@ -296,7 +296,7 @@ class SingleStoreStorage(Storage):\n                 log_debug(f\"Table does not exist: {self.table.name}\")\n                 self.create()\n             else:\n-                logger.error(f\"Error getting last {num_history_sessions} sessions: {e}\")\n+                logger.error(f\"Error getting last {limit} sessions: {e}\")\n \n         return sessions\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "6ce5db04f9987584de86cf003ca10b40524c7cc3",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 16,
+    "input_tokens": 90620,
+    "output_tokens": 2013,
+    "cost_usd": 0.00458115,
+    "seconds": 2116.660984332004
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

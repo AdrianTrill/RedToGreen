@@ -1,0 +1,24 @@
+{
+  "case": "66",
+  "system": "one-prompt",
+  "outcome": "Remove trailing whitespace on the blank line in get_config_metrics that pylint flags (C0303).",
+  "tries": [
+    {
+      "patch": "diff --git a/tools/accuracy_checker/openvino/tools/accuracy_checker/evaluators/model_evaluator.py b/tools/accuracy_checker/openvino/tools/accuracy_checker/evaluators/model_evaluator.py\nindex adb41ab..f63d28e 100644\n--- a/tools/accuracy_checker/openvino/tools/accuracy_checker/evaluators/model_evaluator.py\n+++ b/tools/accuracy_checker/openvino/tools/accuracy_checker/evaluators/model_evaluator.py\n@@ -802,5 +802,5 @@ def get_config_metrics(config):\n                 # first subset_metrics or matching subsample_size\n                 metrics = item.get('metrics')\n                 break\n-    \n+\n     return config.get('metrics',[]) if (metrics is None) else metrics\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a64c8285dad9f7018349c125e394e7497397d05a",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 11493,
+    "output_tokens": 194,
+    "cost_usd": 0.0005656849999999999,
+    "seconds": 2.5583592089969898
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "55",
+  "system": "one-prompt",
+  "outcome": "deptry flags sentence-transformers as an unused dependency in the rag_handler. It is an optional dependency used indirectly (e.g. by chromadb embeddings), so add it to the handler optional-deps ignore list rather than removing it from requirements.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/scripts/check_requirements.py b/tests/scripts/check_requirements.py\nindex f15f826..9986076 100644\n--- a/tests/scripts/check_requirements.py\n+++ b/tests/scripts/check_requirements.py\n@@ -46,7 +46,7 @@ MAIN_RULE_IGNORES = {\n # THe following packages need exceptions because they are optional deps of some other packages. e.g. langchain CAN use openai\n # (pysqlite3 is imported in an unusual way in the chromadb handler and needs to be excluded too)\n # pypdf and openpyxl are optional deps of langchain, that are used for the file handler\n-OPTIONAL_HANDLER_DEPS = [\"pysqlite3\", \"torch\", \"openai\", \"tiktoken\", \"wikipedia\", \"anthropic\", \"pypdf\", \"openpyxl\"]\n+OPTIONAL_HANDLER_DEPS = [\"pysqlite3\", \"torch\", \"openai\", \"tiktoken\", \"wikipedia\", \"anthropic\", \"pypdf\", \"openpyxl\", \"sentence-transformers\"]\n \n # List of rules we can ignore for specific packages\n # Here we ignore any packages in the main requirements.txt for \"listed but not used\" errors, because they will be used for the core code but not necessarily in a given handler\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e2ebf41ff91a79587ab9e0f1dee964086102d70f",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 11243,
+    "output_tokens": 642,
+    "cost_usd": 0.0006664349999999999,
+    "seconds": 3.611443292000331
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "29",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/core/tests/test_admin_integration.py b/tests/core/tests/test_admin_integration.py\nindex c178c89..e74a7d2 100644\n--- a/tests/core/tests/test_admin_integration.py\n+++ b/tests/core/tests/test_admin_integration.py\n@@ -680,7 +680,9 @@ class ExportAdminIntegrationTest(AdminTestMixin, TestCase):\n             \"file_format\": \"0\",\n         }\n         date_str = datetime.now().strftime(\"%Y-%m-%d\")\n-        with self.assertNumQueries(7):  # Should not contain COUNT queries from ModelAdmin.get_results()\n+        with self.assertNumQueries(\n+            7\n+        ):  # Should not contain COUNT queries from ModelAdmin.get_results()\n             response = self.client.post(\"/admin/core/book/export/\", data)\n         self.assertEqual(response.status_code, 200)\n         self.assertTrue(response.has_header(\"Content-Disposition\"))\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "7f3126308d6634378bab605925abe7044f819a8d",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 11,
+    "input_tokens": 118899,
+    "output_tokens": 1332,
+    "cost_usd": 0.0056834550000000005,
+    "seconds": 330.5860944999731
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

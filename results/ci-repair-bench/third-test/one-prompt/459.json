@@ -1,0 +1,15 @@
+{
+  "case": "459",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The install fails because axolotl pins xformers==0.0.30, which requires torch==2.7.0, while the project (and CI) uses torch==2.8.0. Bumping xformers to the release built for torch 2.8.0 resolves the dependency conflict.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 26476,
+    "output_tokens": 74433,
+    "cost_usd": 0.01979967,
+    "seconds": 207.0420902500009
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

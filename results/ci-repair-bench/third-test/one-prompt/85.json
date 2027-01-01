@@ -1,0 +1,24 @@
+{
+  "case": "85",
+  "system": "one-prompt",
+  "outcome": "Mypy reports `run_response` is redefined with a type annotation on line 1116 after already being defined on line 1108. Remove the redundant type annotation on the second assignment.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 76bbe00..3bf62f0 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -1113,7 +1113,7 @@ class Agent:\n                     if self.stream and self.stream is True:\n                         log_debug(\"Setting stream=False as response_model is set\")\n                         self.stream = False\n-                    run_response: RunResponse = next(\n+                    run_response = next(\n                         self._run(\n                             message=message,\n                             stream=False,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "048655620b9f3088db2dfeb71fc381c0324b8877",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 52172,
+    "output_tokens": 382,
+    "cost_usd": 0.0024432399999999997,
+    "seconds": 5.981358999999429
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

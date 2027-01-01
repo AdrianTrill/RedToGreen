@@ -1,0 +1,27 @@
+{
+  "case": "24",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/repositories/test_remove_repository.py b/tests/repositories/test_remove_repository.py\nindex 57effda..85fec92 100644\n--- a/tests/repositories/test_remove_repository.py\n+++ b/tests/repositories/test_remove_repository.py\n@@ -20,7 +20,7 @@ from tests.conftest import SnapshotFixture\n     \"category_test_data\",\n     category_test_data_parametrized(\n         skip_categories=[HacsCategory.PYTHON_SCRIPT],\n-        skip_reason=\"bug in cleanup, using repo name instad of file name.\",\n+        skip_reason=\"bug in cleanup, using repo name instead of file name.\",\n     ),\n )\n async def test_remove_repository(\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "687ff87a1ae720803ece5e19c117b7c25a6e437e",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 12,
+    "input_tokens": 32480,
+    "output_tokens": 1347,
+    "cost_usd": 0.0017983500000000002,
+    "seconds": 247.56057437598065
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "379",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/model_prices_and_context_window_backup.json b/litellm/model_prices_and_context_window_backup.json\nindex 7b8177e..fa36e2d 100644\n--- a/litellm/model_prices_and_context_window_backup.json\n+++ b/litellm/model_prices_and_context_window_backup.json\n@@ -9963,6 +9963,7 @@\n         \"supports_function_calling\": false,\n         \"supports_parallel_function_calling\": true,\n         \"supports_prompt_caching\": true,\n+        \"supports_reasoning\": true,\n         \"supports_response_schema\": false,\n         \"supports_system_messages\": true,\n         \"supports_tool_choice\": true,\n@@ -11568,6 +11569,7 @@\n         \"supports_audio_output\": true,\n         \"supports_function_calling\": true,\n         \"supports_prompt_caching\": true,\n+        \"supports_reasoning\": true,\n         \"supports_response_schema\": true,\n         \"supports_system_messages\": true,\n         \"supports_tool_choice\": true,\n@@ -11670,6 +11672,7 @@\n         \"litellm_provider\": \"vertex_ai-language-models\",\n         \"max_audio_length_hours\": 8.4,\n         \"max_audio_per_prompt\": 1,\n+        \"supports_reasoning\": false,\n         \"max_images_per_prompt\": 3000,\n         \"max_input_tokens\": 32768,\n         \"max_output_tokens\": 32768,\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "7dbb8372584e0d2d9a7554184658a59573dea039",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 403.22181933400043
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

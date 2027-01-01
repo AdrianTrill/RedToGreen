@@ -1,0 +1,27 @@
+{
+  "case": "365",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/olmocr/bench/katex/render.py b/olmocr/bench/katex/render.py\nindex 3028f52..cbb3b25 100644\n--- a/olmocr/bench/katex/render.py\n+++ b/olmocr/bench/katex/render.py\n@@ -556,7 +556,5 @@ def compare_rendered_equations(reference: RenderedEquation, hypothesis: Rendered\n     return backtrack(0)\n \n \n-\n-\n if __name__ == \"__main__\":\n     unittest.main()\ndiff --git a/tests/test_katex_render.py b/tests/test_katex_render.py\nindex 07e155f..445efe4 100644\n--- a/tests/test_katex_render.py\n+++ b/tests/test_katex_render.py\n@@ -1,6 +1,8 @@\n import unittest\n+\n from olmocr.bench.katex import compare_rendered_equations, render_equation\n \n+\n class TestRenderedEquationComparison(unittest.TestCase):\n     def test_exact_match(self):\n         eq1 = render_equation(\"a+b\", use_cache=False)\n@@ -204,4 +206,4 @@ class TestRenderedEquationComparison(unittest.TestCase):\n         model_a = render_equation(\"C_{T}\\\\left(u_{n}^{T} X_{n}^{\\\\text{Test }}, \\\\overline{x}^{\\\\text {Test }}\\\\right)\", use_cache=False)\n         model_b = render_equation(\"C_T \\\\left(u^T_n X^{\\\\text{Test}}_n,\\\\overline{ \\\\text{x}}^{\\\\text{Test}}\\\\right)\", use_cache=False)\n         self.assertTrue(compare_rendered_equations(ref, model_a))\n-        self.assertTrue(compare_rendered_equations(ref, model_b))\n\\ No newline at end of file\n+        self.assertTrue(compare_rendered_equations(ref, model_b))\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "2d1c7b3d23f8efb2f9634cbbf80f078f2b1b7603",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 21,
+    "input_tokens": 211338,
+    "output_tokens": 3699,
+    "cost_usd": 0.01043496,
+    "seconds": 1531.6975817089842
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

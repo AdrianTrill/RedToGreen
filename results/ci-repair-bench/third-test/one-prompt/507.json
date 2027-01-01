@@ -1,0 +1,24 @@
+{
+  "case": "507",
+  "system": "one-prompt",
+  "outcome": "ruff-format reformatted examples/getting_started/test.py by removing trailing whitespace-only lines. Apply that formatting so the hook passes.",
+  "tries": [
+    {
+      "patch": "diff --git a/examples/getting_started/test.py b/examples/getting_started/test.py\nindex 266d644..54344cc 100644\n--- a/examples/getting_started/test.py\n+++ b/examples/getting_started/test.py\n@@ -45,8 +45,6 @@ async def main():\n \t# Create and run the agent\n \tagent = Agent(task=task, llm=llm)\n \tawait agent.run()\n-\t\n-    \n \n \n if __name__ == '__main__':\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "a39378935ac5cdfc310152f8f39c602b47f20073",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 1452,
+    "output_tokens": 274,
+    "cost_usd": 0.00013384,
+    "seconds": 2.3839438750001136
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "89",
+  "system": "one-prompt",
+  "outcome": "Fix mypy errors: use typing.Union for Python 3.9 compatibility, allow _handle_response_in_thread to accept TeamRunResponse, safely access HITL tool attributes that may not exist on TeamRunResponse, and narrow run_response before calling Agent.acontinue_run.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/app/discord/client.py b/libs/agno/agno/app/discord/client.py\nindex 0bff91c..7be1d40 100644\n--- a/libs/agno/agno/app/discord/client.py\n+++ b/libs/agno/agno/app/discord/client.py\n@@ -1,5 +1,5 @@\n from os import getenv\n-from typing import Optional\n+from typing import Optional, Union\n \n import requests\n \n@@ -138,14 +138,14 @@ class DiscordClient:\n                     )\n                     await self._handle_response_in_thread(team_response, thread)\n \n-    async def _handle_hitl(self, run_response: RunResponse | TeamRunResponse, thread: discord.Thread):\n-        for tool in run_response.tools_requiring_confirmation:\n+    async def _handle_hitl(self, run_response: Union[RunResponse, TeamRunResponse], thread: discord.Thread):\n+        for tool in getattr(run_response, \"tools_requiring_confirmation\", []):\n             view = RequiresConfirmationView()\n             await thread.send(f\"Tool requiring confirmation: {tool.tool_name}\", view=view)\n             await view.wait()\n             tool.confirmed = view.value if view.value is not None else False\n \n-        for tool in run_response.tools_requiring_user_input:\n+        for tool in getattr(run_response, \"tools_requiring_user_input\", []):\n             input_schema: List[UserInputField] = tool.user_input_schema\n             RequiresUserInputModal = type(\n                 \"RequiresUserInputModal\",\n@@ -166,11 +166,11 @@ class DiscordClient:\n \n             await thread.send_modal(RequiresUserInputModal())\n \n-        if self.agent:\n-            return await self.agent.acontinue_run(run_response=run_response, )\n+        if self.agent and isinstance(run_response, RunResponse):\n+            return await self.agent.acontinue_run(run_response=run_response)\n         return None\n \n-    async def _handle_response_in_thread(self, response: RunResponse, thread: discord.TextChannel):\n+    async def _handle_response_in_thread(self, response: Union[RunResponse, TeamRunResponse], thread: discord.TextChannel):\n         if response.is_paused:\n             response = await self._handle_hitl(response, thread)\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b9fb22ac2def78a81d56ff5431c902ab6e161f10",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2808,
+    "output_tokens": 2299,
+    "cost_usd": 0.00070111,
+    "seconds": 4.843345875000523
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

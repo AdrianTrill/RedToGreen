@@ -1,0 +1,27 @@
+{
+  "case": "88",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/bitbucket.py b/libs/agno/agno/tools/bitbucket.py\nindex 8b2f30d..3fecac9 100644\n--- a/libs/agno/agno/tools/bitbucket.py\n+++ b/libs/agno/agno/tools/bitbucket.py\n@@ -263,7 +263,9 @@ class BitbucketTools(Toolkit):\n             diff = self._make_request(\n                 \"GET\", f\"/repositories/{self.workspace}/{self.repo_slug}/pullrequests/{pull_request_id}/diff\"\n             )\n-            return diff\n+            if isinstance(diff, str):\n+                return diff\n+            return json.dumps(diff, indent=2)\n         except Exception as e:\n             logger.error(f\"Error retrieving changes for pull request {pull_request_id} in {self.repo_slug}: {str(e)}\")\n             return json.dumps({\"error\": str(e)})\ndiff --git a/libs/agno/tests/unit/tools/test_bitbucket.py b/libs/agno/tests/unit/tools/test_bitbucket.py\nindex 5f1fcdf..dc0f97c 100644\n--- a/libs/agno/tests/unit/tools/test_bitbucket.py\n+++ b/libs/agno/tests/unit/tools/test_bitbucket.py\n@@ -141,7 +141,7 @@ class TestBitbucketTools:\n         mock_response.headers = {\"Content-Type\": \"application/xml\"}\n         mock_request.return_value = mock_response\n \n-        with patch(\"agno.utils.log.logger.warning\") as mock_logger:\n+        with patch(\"agno.tools.bitbucket.logger.warning\") as mock_logger:\n             result = bitbucket_tools._make_request(\"GET\", \"/test\")\n \n             assert result == {}\n@@ -184,7 +184,7 @@ class TestBitbucketTools:\n         \"\"\"Test list_repositories error handling.\"\"\"\n         mock_request.side_effect = Exception(\"API Error\")\n \n-        with patch(\"agno.utils.log.logger.error\") as mock_logger:\n+        with patch(\"agno.tools.bitbucket.logger.error\") as mock_logger:\n             result = bitbucket_tools.list_repositories()\n \n             result_data = json.loads(result)\n@@ -296,7 +296,7 @@ class TestBitbucketTools:\n         mock_response = {\"values\": []}\n         mock_request.return_value = mock_response\n \n-        with patch(\"agno.utils.log.logger.debug\") as mock_logger:\n+        with patch(\"agno.tools.bitbucket.logger.debug\") as mock_logger:\n             bitbucket_tools.list_all_pull_requests(state=\"INVALID\")\n \n             mock_logger.assert_called_once()\n@@ -388,7 +388,7 @@ class TestBitbucketTools:\n         \"\"\"Test that errors are properly formatted as JSON.\"\"\"\n         mock_request.side_effect = Exception(\"Test error\")\n \n-        with patch(\"agno.utils.log.logger.error\"):\n+        with patch(\"agno.tools.bitbucket.logger.error\"):\n             result = bitbucket_tools.list_repositories()\n \n             result_data = json.loads(result)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "9d42c64edacb040470187b125e4c591c0101f371",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 59,
+    "input_tokens": 1666179,
+    "output_tokens": 20570,
+    "cost_usd": 0.08012055499999998,
+    "seconds": 940.433412790997
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

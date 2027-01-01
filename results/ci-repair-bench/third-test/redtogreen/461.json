@@ -1,0 +1,27 @@
+{
+  "case": "461",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/utils/schemas/config.py b/src/axolotl/utils/schemas/config.py\nindex 167a448..7f1bb85 100644\n--- a/src/axolotl/utils/schemas/config.py\n+++ b/src/axolotl/utils/schemas/config.py\n@@ -1179,12 +1179,15 @@ class AxolotlConfigWCapabilities(AxolotlInputConfig):\n                     )\n         return data\n \n-\n     @model_validator(mode=\"before\")\n     @classmethod\n     def check_fsdp2_lora_torch_2_7(cls, data):\n-        \n-        if data.get(\"fsdp_version\") == 2 and data.get(\"fsdp_config\") and data.get(\"adapter\") == \"lora\":\n+\n+        if (\n+            data.get(\"fsdp_version\") == 2\n+            and data.get(\"fsdp_config\")\n+            and data.get(\"adapter\") == \"lora\"\n+        ):\n \n             env_capabilities = data.get(\"env_capabilities\", {})\n             torch_version = env_capabilities.get(\"torch_version\")\n@@ -1197,4 +1200,4 @@ class AxolotlConfigWCapabilities(AxolotlInputConfig):\n                 raise ValueError(\n                     \"FSDP2 does not support LoRA with torch version < 2.7.0\"\n                 )\n-        return data\n\\ No newline at end of file\n+        return data\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "364fcb9339845760e9cc2c0907eaae0b90437cfa",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 18,
+    "input_tokens": 231155,
+    "output_tokens": 4989,
+    "cost_usd": 0.011649225,
+    "seconds": 1824.3880854570016
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

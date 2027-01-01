@@ -1,0 +1,27 @@
+{
+  "case": "336",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/_typos.toml b/_typos.toml\nnew file mode 100644\nindex 0000000..d62dbb9\n--- /dev/null\n+++ b/_typos.toml\n@@ -0,0 +1,2 @@\n+[default.extend-words]\n+Hitable = \"Hitable\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "be5429e47e67cc5633c2d0afde188870e05a9424",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 44,
+    "input_tokens": 304340,
+    "output_tokens": 12426,
+    "cost_usd": 0.0168018,
+    "seconds": 120.06210645797546
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

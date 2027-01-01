@@ -1,0 +1,27 @@
+{
+  "case": "275",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/sqlglot/dialects/doris.py b/sqlglot/dialects/doris.py\nindex af8114a..1615f99 100644\n--- a/sqlglot/dialects/doris.py\n+++ b/sqlglot/dialects/doris.py\n@@ -1,5 +1,7 @@\n from __future__ import annotations\n \n+import typing as t\n+\n from sqlglot import exp\n from sqlglot.dialects.dialect import (\n     approx_count_distinct_sql,\n@@ -33,7 +35,10 @@ def _build_date_trunc(args: t.List[exp.Expression]) -> exp.Expression:\n         return not any(ch.isdigit() for ch in text)\n \n     # Determine which argument is the unit\n-    unit, this = a0, a1 if _is_unit_like(a0) else a1, a0\n+    if _is_unit_like(a0):\n+        unit, this = a0, a1\n+    else:\n+        unit, this = a1, a0\n \n     return exp.TimestampTrunc(this=this, unit=unit)\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "11f6312ab3e1bf14f07ff9727c5725b2e7b7890a",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 33,
+    "input_tokens": 385452,
+    "output_tokens": 6477,
+    "cost_usd": 0.018964589999999996,
+    "seconds": 699.7475988749793
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

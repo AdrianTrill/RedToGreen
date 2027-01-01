@@ -1,0 +1,27 @@
+{
+  "case": "344",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/setup.py b/setup.py\nindex f4fe981..dd2cc3f 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -43,6 +43,7 @@ extra_requires = [\n     \"jinja2\",\n     \"ray\",\n     \"mem0ai\",\n+    \"zai-sdk\",\n ]\n \n dev_requires = [\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ce693a9f3479508c11b486860edf37daaffe6761",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 22,
+    "input_tokens": 234170,
+    "output_tokens": 4279,
+    "cost_usd": 0.011607399999999999,
+    "seconds": 1305.5000836260006
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

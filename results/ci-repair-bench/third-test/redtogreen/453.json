@@ -1,0 +1,27 @@
+{
+  "case": "453",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/core/datasets/chat.py b/src/axolotl/core/datasets/chat.py\nindex 1526b5d..a4dc300 100644\n--- a/src/axolotl/core/datasets/chat.py\n+++ b/src/axolotl/core/datasets/chat.py\n@@ -2,7 +2,6 @@\n chat dataset module\n \"\"\"\n \n-import os\n from typing import Callable, Optional, Union\n \n from datasets import Dataset\ndiff --git a/src/axolotl/datasets.py b/src/axolotl/datasets.py\nindex d4bd616..c9d006a 100644\n--- a/src/axolotl/datasets.py\n+++ b/src/axolotl/datasets.py\n@@ -1,7 +1,5 @@\n \"\"\"Module containing Dataset functionality\"\"\"\n \n-import os\n-\n import torch\n from datasets import Dataset, IterableDataset\n \ndiff --git a/src/axolotl/utils/schemas/config.py b/src/axolotl/utils/schemas/config.py\nindex 70081d1..64e74df 100644\n--- a/src/axolotl/utils/schemas/config.py\n+++ b/src/axolotl/utils/schemas/config.py\n@@ -209,7 +209,9 @@ class AxolotlInputConfig(\n         },\n     )\n     dataset_processes: int | None = Field(\n-        default=int(os.environ.get(\"AXOLOTL_DATASET_PROCESSES\", os.cpu_count())),  # type: ignore[type-var]\n+        default=int(\n+            os.environ.get(\"AXOLOTL_DATASET_PROCESSES\", str(os.cpu_count() or 1))\n+        ),\n         json_schema_extra={\n             \"description\": \"The maximum number of processes to use while preprocessing your input dataset. This defaults to `os.cpu_count()` if not set.\"\n         },\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "42e74a6a5aff8e5af759a366a47eb8c9b8c492c6",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 37,
+    "input_tokens": 815117,
+    "output_tokens": 11230,
+    "cost_usd": 0.039487765,
+    "seconds": 2342.84392850101
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "189",
+  "system": "one-prompt",
+  "outcome": "Remove the unused AsyncGenerator import flagged by ruff.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/workflow/workflow.py b/libs/agno/agno/workflow/workflow.py\nindex 3d7109a..3fb6496 100644\n--- a/libs/agno/agno/workflow/workflow.py\n+++ b/libs/agno/agno/workflow/workflow.py\n@@ -5,7 +5,7 @@ import inspect\n from dataclasses import dataclass, field, fields\n from os import getenv\n from types import GeneratorType\n-from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, List, Optional, Union, cast, get_args\n+from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Union, cast, get_args\n from uuid import uuid4\n \n from pydantic import BaseModel\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "08b7eb59359f0dc5f16f84ab5eef34b4ffc4eb05",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 8455,
+    "output_tokens": 147,
+    "cost_usd": 0.00041722499999999996,
+    "seconds": 2.4970872090007106
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

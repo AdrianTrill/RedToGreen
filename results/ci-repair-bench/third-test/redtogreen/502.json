@@ -1,0 +1,27 @@
+{
+  "case": "502",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/controller/registry/service.py b/browser_use/controller/registry/service.py\nindex 6680312..f3f96a7 100644\n--- a/browser_use/controller/registry/service.py\n+++ b/browser_use/controller/registry/service.py\n@@ -3,6 +3,7 @@ import functools\n import inspect\n import logging\n import re\n+import types\n from collections.abc import Callable\n from inspect import Parameter, iscoroutinefunction, signature\n from typing import Any, Generic, Optional, TypeVar, Union, get_args, get_origin\n@@ -39,7 +40,7 @@ class Registry(Generic[Context]):\n \t\tself.telemetry = ProductTelemetry()\n \t\tself.exclude_actions = exclude_actions if exclude_actions is not None else []\n \n-\tdef _get_special_param_types(self) -> dict[str, type | None]:\n+\tdef _get_special_param_types(self) -> dict[str, type | types.UnionType | None]:\n \t\t\"\"\"Get the expected types for special parameters from SpecialActionParameters\"\"\"\n \t\t# Manually define the expected types to avoid issues with Optional handling.\n \t\t# we should try to reduce this list to 0 if possible, give as few standardized objects to all the actions\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "118fdb4e0c0d4db5da9b604bae74e6a3682edc5f",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 25,
+    "input_tokens": 238695,
+    "output_tokens": 4705,
+    "cost_usd": 0.011917525000000002,
+    "seconds": 675.8706220399908
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

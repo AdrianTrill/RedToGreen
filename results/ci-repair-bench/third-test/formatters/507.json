@@ -1,0 +1,24 @@
+{
+  "case": "507",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/examples/getting_started/test.py b/examples/getting_started/test.py\nindex 266d644..54344cc 100644\n--- a/examples/getting_started/test.py\n+++ b/examples/getting_started/test.py\n@@ -45,8 +45,6 @@ async def main():\n \t# Create and run the agent\n \tagent = Agent(task=task, llm=llm)\n \tawait agent.run()\n-\t\n-    \n \n \n if __name__ == '__main__':\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "a39378935ac5cdfc310152f8f39c602b47f20073",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 96.46630404200005
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

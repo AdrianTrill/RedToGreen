@@ -1,0 +1,24 @@
+{
+  "case": "539",
+  "system": "one-prompt",
+  "outcome": "The meson functional tests (test_meson, test_pkg_config_reuse, test_preprocessor_definitions, test_test) all fail in the shared helper `_check_binary` at test/functional/toolchains/meson/_base.py:36. It asserts the literal string \"main __GNUC__9\", but the CI toolchain is now GCC 15, so the binary prints \"main __GNUC__15\". Hardcoding the GCC major version is fragile; make the assertion version-agnostic so it passes for any GCC version. (The many \"Required 'cmake'/'bazel'/... tool version ... is not available\" errors are environment/tool-installation issues, not code defects, and cannot be fixed by editing project code.)",
+  "tries": [
+    {
+      "patch": "diff --git a/test/functional/toolchains/meson/_base.py b/test/functional/toolchains/meson/_base.py\nindex 4d2d8c5..b4cdd14 100644\n--- a/test/functional/toolchains/meson/_base.py\n+++ b/test/functional/toolchains/meson/_base.py\n@@ -33,4 +33,4 @@ class TestMesonBase(unittest.TestCase):\n             self.assertIn(\"main _MSVC_LANG2014\", self.t.out)\n         elif platform.system() == \"Linux\":\n             self.assertIn(f\"main {arch_macro['gcc'][host_arch]} defined\", self.t.out)\n-            self.assertIn(\"main __GNUC__9\", self.t.out)\n+            self.assertIn(\"main __GNUC__\", self.t.out)\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "426a625982b00ac74aed79d562053e7e5aee5bc5",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 135029,
+    "output_tokens": 13100,
+    "cost_usd": 0.009351305,
+    "seconds": 51.943901332997484
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

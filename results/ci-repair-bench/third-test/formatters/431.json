@@ -1,0 +1,24 @@
+{
+  "case": "431",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/application/api/user/sharing/routes.py b/application/api/user/sharing/routes.py\nindex ffad9a9..fac8bda 100644\n--- a/application/api/user/sharing/routes.py\n+++ b/application/api/user/sharing/routes.py\n@@ -13,7 +13,6 @@ from application.api.user.base import (\n     agents_collection,\n     attachments_collection,\n     conversations_collection,\n-    db,\n     shared_conversations_collections,\n )\n from application.utils import check_required_fields\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "05ba22a5e8e7289f0d484c6c30c2ed279bf5451d",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 19.100123583000823
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

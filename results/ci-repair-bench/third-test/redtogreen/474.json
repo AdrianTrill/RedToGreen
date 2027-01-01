@@ -1,0 +1,27 @@
+{
+  "case": "474",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/core/builders/rl.py b/src/axolotl/core/builders/rl.py\nindex ca555ad..c5f01dd 100644\n--- a/src/axolotl/core/builders/rl.py\n+++ b/src/axolotl/core/builders/rl.py\n@@ -151,7 +151,6 @@ class HFRLTrainerBuilder(TrainerBuilderBase):\n             if blocklist_key in training_args_kwargs:\n                 del training_args_kwargs[blocklist_key]\n \n-\n         if self.cfg.plugins:\n             plugin_manager = PluginManager.get_instance()\n             plugin_training_args = plugin_manager.get_training_args(self.cfg)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "0c2a735930512ac84267b322e45fcbeb34ad5219",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 13,
+    "input_tokens": 101030,
+    "output_tokens": 1700,
+    "cost_usd": 0.004971349999999999,
+    "seconds": 902.9535229559951
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

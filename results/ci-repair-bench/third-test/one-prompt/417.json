@@ -1,0 +1,15 @@
+{
+  "case": "417",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The install fails because every available `datacommons` release is yanked, and the range `>=1.4.3` lets uv reject them. Pinning the exact yanked version allows uv to select it, which is the smallest change that makes dependency resolution succeed.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 1920,
+    "output_tokens": 5553,
+    "cost_usd": 0.00147465,
+    "seconds": 20.008093625001493
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

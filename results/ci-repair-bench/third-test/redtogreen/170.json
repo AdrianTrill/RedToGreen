@@ -1,0 +1,27 @@
+{
+  "case": "170",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/tests/unit/vectordb/test_pineconedb.py b/libs/agno/tests/unit/vectordb/test_pineconedb.py\nindex a6c42e8..2888c6b 100644\n--- a/libs/agno/tests/unit/vectordb/test_pineconedb.py\n+++ b/libs/agno/tests/unit/vectordb/test_pineconedb.py\n@@ -255,7 +255,12 @@ def test_search(mock_pinecone_db, mock_embedder):\n \n     # Check that index.query was called with the right arguments\n     mock_pinecone_db.index.query.assert_called_with(\n-        vector=[0.1] * 1024, top_k=2, namespace=TEST_NAMESPACE, include_values=None, include_metadata=True\n+        vector=[0.1] * 1024,\n+        top_k=2,\n+        namespace=TEST_NAMESPACE,\n+        filter=None,\n+        include_values=None,\n+        include_metadata=True,\n     )\n \n     # Check the results\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "b775eeb5e88f36e67e278f4c503fc3aba5976439",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 29,
+    "input_tokens": 438818,
+    "output_tokens": 19671,
+    "cost_usd": 0.02466456,
+    "seconds": 1075.3423952090016
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

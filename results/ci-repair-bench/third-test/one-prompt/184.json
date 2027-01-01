@@ -1,0 +1,24 @@
+{
+  "case": "184",
+  "system": "one-prompt",
+  "outcome": "Mypy infers `response_content` as `str` from its first assignment, then complains when it's later assigned the `Union[str, JSON, Markdown]` value `response_content_batch`. Annotate the variable with the union type in both `print_response` and `aprint_response`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex bf82c9c..934db8d 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -6934,6 +6934,7 @@ class Agent:\n \n                     response_panel = None\n                     # Check if we have any response content to display\n+                    response_content: Union[str, JSON, Markdown]\n                     if response_content_stream and not self.markdown:\n                         response_content = response_content_stream\n                     else:\n@@ -7383,6 +7384,7 @@ class Agent:\n \n                     response_panel = None\n                     # Check if we have any response content to display\n+                    response_content: Union[str, JSON, Markdown]\n                     if response_content_stream and not self.markdown:\n                         response_content = response_content_stream\n                     else:\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ae1caa7c4ce2907eceba526286c1aca7b0e957e2",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 73993,
+    "output_tokens": 2067,
+    "cost_usd": 0.003846435,
+    "seconds": 11.287960917000419
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

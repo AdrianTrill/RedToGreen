@@ -1,0 +1,27 @@
+{
+  "case": "389",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/litellm_core_utils/fallback_utils.py b/litellm/litellm_core_utils/fallback_utils.py\nindex 8d7ffaf..a5b0c85 100644\n--- a/litellm/litellm_core_utils/fallback_utils.py\n+++ b/litellm/litellm_core_utils/fallback_utils.py\n@@ -1,5 +1,4 @@\n import uuid\n-from copy import deepcopy\n from typing import Optional\n \n import litellm\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "54a10fff96b701219fe98ad97b77aa455ab26136",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 10,
+    "input_tokens": 21874,
+    "output_tokens": 1162,
+    "cost_usd": 0.00127483,
+    "seconds": 788.5589215010114
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,24 @@
+{
+  "case": "367",
+  "system": "one-prompt",
+  "outcome": "The tests mock `apost` with signature `(url, json_data)` and don't accept an `api_key` kwarg. The pipeline always passes `api_key=api_key`, causing a TypeError. Only pass `api_key` when it's actually set.",
+  "tries": [
+    {
+      "patch": "diff --git a/olmocr/pipeline.py b/olmocr/pipeline.py\nindex 1c5febb..525b74c 100644\n--- a/olmocr/pipeline.py\n+++ b/olmocr/pipeline.py\n@@ -280,7 +280,10 @@ async def process_page(args, worker_id: int, pdf_orig_path: str, pdf_local_path:\n                 api_key = args.api_key\n             else:\n                 api_key = None\n-            status_code, response_body = await apost(COMPLETION_URL, json_data=query, api_key=api_key)\n+            if api_key is not None:\n+                status_code, response_body = await apost(COMPLETION_URL, json_data=query, api_key=api_key)\n+            else:\n+                status_code, response_body = await apost(COMPLETION_URL, json_data=query)\n \n             if status_code == 400:\n                 raise ValueError(f\"Got BadRequestError from server: {response_body}, skipping this response\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d5733e2063e7f5c386e8ef778717096f0cf3f6eb",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 78900,
+    "output_tokens": 388,
+    "cost_usd": 0.0036475,
+    "seconds": 8.078088708003634
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

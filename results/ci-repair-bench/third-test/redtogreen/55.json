@@ -1,0 +1,27 @@
+{
+  "case": "55",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/scripts/check_requirements.py b/tests/scripts/check_requirements.py\nindex f15f826..8bf4a51 100644\n--- a/tests/scripts/check_requirements.py\n+++ b/tests/scripts/check_requirements.py\n@@ -46,7 +46,18 @@ MAIN_RULE_IGNORES = {\n # THe following packages need exceptions because they are optional deps of some other packages. e.g. langchain CAN use openai\n # (pysqlite3 is imported in an unusual way in the chromadb handler and needs to be excluded too)\n # pypdf and openpyxl are optional deps of langchain, that are used for the file handler\n-OPTIONAL_HANDLER_DEPS = [\"pysqlite3\", \"torch\", \"openai\", \"tiktoken\", \"wikipedia\", \"anthropic\", \"pypdf\", \"openpyxl\"]\n+# sentence-transformers is an optional dep of langchain, used by the rag handler for HuggingFace embeddings\n+OPTIONAL_HANDLER_DEPS = [\n+    \"pysqlite3\",\n+    \"torch\",\n+    \"openai\",\n+    \"tiktoken\",\n+    \"wikipedia\",\n+    \"anthropic\",\n+    \"pypdf\",\n+    \"openpyxl\",\n+    \"sentence-transformers\",\n+]\n \n # List of rules we can ignore for specific packages\n # Here we ignore any packages in the main requirements.txt for \"listed but not used\" errors, because they will be used for the core code but not necessarily in a given handler\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "8ca516a2e3a951c1462df558e6fa51493c5b8066",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 37,
+    "input_tokens": 628080,
+    "output_tokens": 6985,
+    "cost_usd": 0.03000984999999999,
+    "seconds": 1869.2403513740137
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

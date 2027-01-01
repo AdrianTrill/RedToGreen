@@ -1,0 +1,27 @@
+{
+  "case": "226",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/dspy/adapters/types/base_type.py b/dspy/adapters/types/base_type.py\nindex 7cc1185..cb8e214 100644\n--- a/dspy/adapters/types/base_type.py\n+++ b/dspy/adapters/types/base_type.py\n@@ -64,11 +64,7 @@ class Type(pydantic.BaseModel):\n     def serialize_model(self):\n         formatted = self.format()\n         if isinstance(formatted, list):\n-            try:\n-                str_rep = json.dumps(formatted)\n-            except TypeError:\n-                str_rep = formatted\n-            return f\"{CUSTOM_TYPE_START_IDENTIFIER}{str_rep}{CUSTOM_TYPE_END_IDENTIFIER}\"\n+            return f\"{CUSTOM_TYPE_START_IDENTIFIER}{formatted}{CUSTOM_TYPE_END_IDENTIFIER}\"\n         return formatted\n \n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "9e8e5559bc434e19d0bcffebcae867cec8035cb2",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 65,
+    "input_tokens": 1654236,
+    "output_tokens": 23920,
+    "cost_usd": 0.08042062000000003,
+    "seconds": 988.6100959999894
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

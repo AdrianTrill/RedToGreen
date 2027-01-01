@@ -1,0 +1,27 @@
+{
+  "case": "65",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py b/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py\nindex 78a3997..c6ae2a3 100644\n--- a/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py\n+++ b/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py\n@@ -39,7 +39,8 @@ class DataIterator:\n         self.source_dicts = []\n         for source_dict in [uid_voc, mid_voc, cat_voc]:\n             with open(source_dict, 'rb') as source_content:\n-                self.source_dicts.append(pickle.load(source_content, encoding='UTF-8'))  # nosec B301  # disable pickle check\n+                loaded_dict = pickle.load(source_content, encoding='UTF-8')  # nosec B301  # disable pickle check\n+                self.source_dicts.append(loaded_dict)\n \n         with open(item_info, \"r\", encoding='UTF-8') as f_meta:\n             meta_map = {}\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "1c3971652c7d92457b4271070569fa0361e57b1a",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 18,
+    "input_tokens": 175314,
+    "output_tokens": 3468,
+    "cost_usd": 0.008756129999999999,
+    "seconds": 836.9910355419997
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

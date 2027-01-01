@@ -1,0 +1,38 @@
+{
+  "case": "396",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/test_litellm/llms/test_volcengine.py b/tests/test_litellm/llms/test_volcengine.py\nindex 60cb4a1..78de584 100644\n--- a/tests/test_litellm/llms/test_volcengine.py\n+++ b/tests/test_litellm/llms/test_volcengine.py\n@@ -24,7 +24,7 @@ class TestVolcEngineConfig:\n         )\n \n         assert mapped_params == {\n-            \"thinking\": {\"type\": \"disabled\"},\n+            \"extra_body\": {\"thinking\": {\"type\": \"disabled\"}},\n         }\n \n         e2e_mapped_params = get_optional_params(\n@@ -34,7 +34,9 @@ class TestVolcEngineConfig:\n             drop_params=False,\n         )\n \n-        assert \"thinking\" in e2e_mapped_params and e2e_mapped_params[\"thinking\"] == {\n+        assert \"thinking\" in e2e_mapped_params.get(\n+            \"extra_body\", {}\n+        ) and e2e_mapped_params[\"extra_body\"][\"thinking\"] == {\n             \"type\": \"enabled\",\n         }\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "5d5c077763db6a9039c959d0b0ee6a5c7d8adb66",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    },
+    {
+      "patch": "diff --git a/tests/test_litellm/llms/test_volcengine.py b/tests/test_litellm/llms/test_volcengine.py\nindex 60cb4a1..78de584 100644\n--- a/tests/test_litellm/llms/test_volcengine.py\n+++ b/tests/test_litellm/llms/test_volcengine.py\n@@ -24,7 +24,7 @@ class TestVolcEngineConfig:\n         )\n \n         assert mapped_params == {\n-            \"thinking\": {\"type\": \"disabled\"},\n+            \"extra_body\": {\"thinking\": {\"type\": \"disabled\"}},\n         }\n \n         e2e_mapped_params = get_optional_params(\n@@ -34,7 +34,9 @@ class TestVolcEngineConfig:\n             drop_params=False,\n         )\n \n-        assert \"thinking\" in e2e_mapped_params and e2e_mapped_params[\"thinking\"] == {\n+        assert \"thinking\" in e2e_mapped_params.get(\n+            \"extra_body\", {}\n+        ) and e2e_mapped_params[\"extra_body\"][\"thinking\"] == {\n             \"type\": \"enabled\",\n         }\n \ndiff --git a/tests/test_litellm/test_main.py b/tests/test_litellm/test_main.py\nindex e69292f..036dac2 100644\n--- a/tests/test_litellm/test_main.py\n+++ b/tests/test_litellm/test_main.py\n@@ -12,7 +12,7 @@ sys.path.insert(\n )  # Adds the parent directory to the system path\n \n import urllib.parse\n-from unittest.mock import MagicMock, patch\n+from unittest.mock import AsyncMock, MagicMock, patch\n \n import litellm\n \n@@ -169,7 +169,20 @@ async def test_url_with_format_param(model, sync_mode, monkeypatch):\n             }\n         ],\n     }\n-    with patch.object(client, \"post\", new=MagicMock()) as mock_client:\n+    # Mock the image download so the test does not depend on an external URL.\n+    # The mocked image is a jpeg, so the assertions below still verify that the\n+    # user-provided \"format\" overrides the detected media type.\n+    jpeg_data_url = \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==\"\n+    with patch.object(client, \"post\", new=MagicMock()) as mock_client, patch(\n+        \"litellm.litellm_core_utils.prompt_templates.factory.convert_url_to_base64\",\n+        return_value=jpeg_data_url,\n+    ), patch(\n+        \"litellm.litellm_core_utils.prompt_templates.factory.BedrockImageProcessor.get_image_details\",\n+        return_value=(\"Zm9v\", \"image/jpeg\"),\n+    ), patch(\n+        \"litellm.litellm_core_utils.prompt_templates.factory.BedrockImageProcessor.get_image_details_async\",\n+        new=AsyncMock(return_value=(\"Zm9v\", \"image/jpeg\")),\n+    ):\n         try:\n             if sync_mode:\n                 response = completion(**args, client=client)\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "9e563bded1423c4190dd294ee0d2bcc5c6390a58",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 77,
+    "input_tokens": 2509241,
+    "output_tokens": 40957,
+    "cost_usd": 0.12315509499999998,
+    "seconds": 2714.848224167028
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

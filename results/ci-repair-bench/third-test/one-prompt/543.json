@@ -1,0 +1,24 @@
+{
+  "case": "543",
+  "system": "one-prompt",
+  "outcome": "The test imports a module-level `_relativize_path(path, pattern)` function from `conan.tools.google.bazeldeps`, but it only exists as a method. Extract it to a module-level function and have the method delegate to it.",
+  "tries": [
+    {
+      "patch": "diff --git a/conan/tools/google/bazeldeps.py b/conan/tools/google/bazeldeps.py\nindex 2798b62..a6b9409 100644\n--- a/conan/tools/google/bazeldeps.py\n+++ b/conan/tools/google/bazeldeps.py\n@@ -10,6 +10,28 @@ from conan.internal.model.pkg_type import PackageType\n from conan.internal.util.files import save\n \n \n+def _relativize_path(path, pattern):\n+    \"\"\"\n+    Returns a relative path with regard to the given pattern.\n+\n+    :param path: absolute or relative path\n+    :param pattern: pattern to relativize against\n+    :return: Unix-like path relative if matches to the given pattern.\n+             Otherwise, it returns the original path.\n+    \"\"\"\n+    if not path or not pattern:\n+        return path\n+    path_ = path.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n+    pattern_ = pattern.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n+    match = re.match(pattern_, path_)\n+    if match:\n+        matching = match[0]\n+        if path_.startswith(matching):\n+            path_ = path_.replace(matching, \"\").strip(\"/\")\n+            return path_.strip(\"./\") or \"./\"\n+    return path\n+\n+\n class _BazelDepBuildGenerator:\n     \"\"\"\n     This class creates the BUILD.bazel for each dependency where it's declared all the\n@@ -210,17 +232,7 @@ class _BazelDepBuildGenerator:\n         :return: Unix-like path relative if matches to the given pattern.\n                  Otherwise, it returns the original path.\n         \"\"\"\n-        if not path:\n-            return path\n-        path_ = path.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n-        pattern_ = self._package_folder.replace(\"\\\\\", \"/\").replace(\"/./\", \"/\")\n-        match = re.match(pattern_, path_)\n-        if match:\n-            matching = match[0]\n-            if path_.startswith(matching):\n-                path_ = path_.replace(matching, \"\").strip(\"/\")\n-                return path_.strip(\"./\") or \"./\"\n-        return path\n+        return _relativize_path(path, self._package_folder)\n \n     def _get_component_requirement_names(self, cpp_info):\n         \"\"\"\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "03f565321f555cbaad613907b37a8fa927fc7c28",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 19447,
+    "output_tokens": 3378,
+    "cost_usd": 0.001719615,
+    "seconds": 11.467962666996755
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

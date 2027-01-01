@@ -1,0 +1,24 @@
+{
+  "case": "381",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/model_prices_and_context_window_backup.json b/litellm/model_prices_and_context_window_backup.json\nindex bc19668..035ae9b 100644\n--- a/litellm/model_prices_and_context_window_backup.json\n+++ b/litellm/model_prices_and_context_window_backup.json\n@@ -15109,6 +15109,51 @@\n         \"litellm_provider\": \"snowflake\",\n         \"mode\": \"chat\"\n     },\n+    \"gradient_ai/deepseek-r1-distill-llama-70b\": {\n+        \"input_cost_per_token\": 99e-08,\n+        \"output_cost_per_token\": 99e-089,\n+        \"litellm_provider\": \"gradient_ai\",\n+        \"mode\": \"chat\",\n+        \"supported_endpoints\": [\"/v1/chat/completions\"],\n+        \"supported_modalities\": [\"text\"],\n+        \"supports_tool_choice\": true\n+    },\n+    \"gradient_ai/llama-3.1-8b\": {\n+        \"input_cost_per_token\": 2e-07,\n+        \"output_cost_per_token\": 2e-07,\n+        \"litellm_provider\": \"gradient_ai\",\n+        \"mode\": \"chat\",\n+        \"supported_endpoints\": [\"/v1/chat/completions\"],\n+        \"supported_modalities\": [\"text\"],\n+        \"supports_tool_choice\": true\n+    },\n+    \"gradient_ai/llama-3.1-70b\": {\n+        \"input_cost_per_token\": 7e-07,\n+        \"output_cost_per_token\": 7e-07,\n+        \"litellm_provider\": \"gradient_ai\",\n+        \"mode\": \"chat\",\n+        \"supported_endpoints\": [\"/v1/chat/completions\"],\n+        \"supported_modalities\": [\"text\"],\n+        \"supports_tool_choice\": true\n+    },\n+    \"gradient_ai/llama-3.3-70b\": {\n+        \"input_cost_per_token\": 65e-08,\n+        \"output_cost_per_token\": 65e-08,\n+        \"litellm_provider\": \"gradient_ai\",\n+        \"mode\": \"chat\",\n+        \"supported_endpoints\": [\"/v1/chat/completions\"],\n+        \"supported_modalities\": [\"text\"],\n+        \"supports_tool_choice\": true\n+    },\n+    \"gradient_ai/mistral-nemo\": {\n+        \"input_cost_per_token\": 3e-07,\n+        \"output_cost_per_token\": 3e-07,\n+        \"litellm_provider\": \"gradient_ai\",\n+        \"mode\": \"chat\",\n+        \"supported_endpoints\": [\"/v1/chat/completions\"],\n+        \"supported_modalities\": [\"text\"],\n+        \"supports_tool_choice\": true\n+    },\n     \"nscale/meta-llama/Llama-4-Scout-17B-16E-Instruct\": {\n         \"input_cost_per_token\": 9e-08,\n         \"output_cost_per_token\": 2.9e-07,\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d74e0fe142ceadb5a61f39c71fdd4453e99fd327",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 186.63541837500088
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

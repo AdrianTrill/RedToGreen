@@ -1,0 +1,27 @@
+{
+  "case": "507",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/examples/getting_started/test.py b/examples/getting_started/test.py\nindex 266d644..54344cc 100644\n--- a/examples/getting_started/test.py\n+++ b/examples/getting_started/test.py\n@@ -45,8 +45,6 @@ async def main():\n \t# Create and run the agent\n \tagent = Agent(task=task, llm=llm)\n \tawait agent.run()\n-\t\n-    \n \n \n if __name__ == '__main__':\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "350b3fec3917682199e3bf8528272eddfdd5d6cc",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 14,
+    "input_tokens": 63422,
+    "output_tokens": 2138,
+    "cost_usd": 0.0033884899999999996,
+    "seconds": 966.9290203339624
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

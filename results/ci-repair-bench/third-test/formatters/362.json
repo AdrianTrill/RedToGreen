@@ -1,0 +1,24 @@
+{
+  "case": "362",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/airbyte-integrations/connectors/source-facebook-marketing/source_facebook_marketing/streams/common.py b/airbyte-integrations/connectors/source-facebook-marketing/source_facebook_marketing/streams/common.py\nindex 121fa064..d3bc50be 100644\n--- a/airbyte-integrations/connectors/source-facebook-marketing/source_facebook_marketing/streams/common.py\n+++ b/airbyte-integrations/connectors/source-facebook-marketing/source_facebook_marketing/streams/common.py\n@@ -101,8 +101,8 @@ def retry_pattern(backoff_type, exception, **wait_gen_kwargs):\n         \"\"\"Check if the error is a GraphBatchException from Facebook's batch API.\n         This error occurs when the batch request is too large or contains failed calls.\"\"\"\n         if exc.http_status() == http.client.BAD_REQUEST:\n-            error_data = getattr(exc, '_error', {})\n-            return error_data.get('type') == 'GraphBatchException' or 'GraphBatchException' in exc.api_error_message()\n+            error_data = getattr(exc, \"_error\", {})\n+            return error_data.get(\"type\") == \"GraphBatchException\" or \"GraphBatchException\" in exc.api_error_message()\n         return False\n \n     def should_retry_api_error(exc):\n@@ -227,7 +227,7 @@ def traced_exception(fb_exception: FacebookRequestError):\n         )\n \n     elif fb_exception.http_status() == 400 and (\n-        getattr(fb_exception, '_error', {}).get('type') == 'GraphBatchException' or 'GraphBatchException' in msg\n+        getattr(fb_exception, \"_error\", {}).get(\"type\") == \"GraphBatchException\" or \"GraphBatchException\" in msg\n     ):\n         return AirbyteTracedException(\n             message=\"Facebook's batch API encountered an error while processing multiple requests. This is typically a transient issue. The sync will retry automatically.\",\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "d64d23ca2bc74d4462a3b558c7f4ed6129ab2d62",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 182.91243708300317
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

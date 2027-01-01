@@ -1,0 +1,27 @@
+{
+  "case": "397",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/vertex_ai/batches/handler.py b/litellm/llms/vertex_ai/batches/handler.py\nindex dc3f938..3e03384 100644\n--- a/litellm/llms/vertex_ai/batches/handler.py\n+++ b/litellm/llms/vertex_ai/batches/handler.py\n@@ -43,7 +43,7 @@ class VertexAIBatchPrediction(VertexLLM):\n             custom_llm_provider=\"vertex_ai\",\n         )\n \n-        default_api_base = self.create_vertex_url(\n+        default_api_base = self.get_vertex_batch_prediction_url(\n             vertex_location=vertex_location or \"us-central1\",\n             vertex_project=vertex_project or project_id,\n         )\n@@ -117,12 +117,12 @@ class VertexAIBatchPrediction(VertexLLM):\n         )\n         return vertex_batch_response\n \n-    def create_vertex_url(\n+    def get_vertex_batch_prediction_url(\n         self,\n         vertex_location: str,\n         vertex_project: str,\n     ) -> str:\n-        \"\"\"Return the base url for the vertex garden models\"\"\"\n+        \"\"\"Return the base url for the vertex batch prediction jobs\"\"\"\n         #  POST https://LOCATION-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/LOCATION/batchPredictionJobs\n         return f\"https://{vertex_location}-aiplatform.googleapis.com/v1/projects/{vertex_project}/locations/{vertex_location}/batchPredictionJobs\"\n \n@@ -145,7 +145,7 @@ class VertexAIBatchPrediction(VertexLLM):\n             custom_llm_provider=\"vertex_ai\",\n         )\n \n-        default_api_base = self.create_vertex_url(\n+        default_api_base = self.get_vertex_batch_prediction_url(\n             vertex_location=vertex_location or \"us-central1\",\n             vertex_project=vertex_project or project_id,\n         )\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "023d111fa06bbef6a46d3a2527476237b854e0d9",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 25,
+    "input_tokens": 217992,
+    "output_tokens": 4678,
+    "cost_usd": 0.01097914,
+    "seconds": 738.1688913739781
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

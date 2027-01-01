@@ -1,0 +1,27 @@
+{
+  "case": "176",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/embedder/huggingface.py b/libs/agno/agno/embedder/huggingface.py\nindex 28391fc..4aca7aa 100644\n--- a/libs/agno/agno/embedder/huggingface.py\n+++ b/libs/agno/agno/embedder/huggingface.py\n@@ -1,4 +1,3 @@\n-import json\n from dataclasses import dataclass\n from os import getenv\n from typing import Any, Dict, List, Optional, Tuple\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "39c9a7aa36957b276e80c8b4ffa1bc8cba41135b",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 23,
+    "input_tokens": 89476,
+    "output_tokens": 2855,
+    "cost_usd": 0.004740170000000001,
+    "seconds": 751.9246739159971
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

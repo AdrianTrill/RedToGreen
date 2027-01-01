@@ -1,0 +1,24 @@
+{
+  "case": "168",
+  "system": "one-prompt",
+  "outcome": "Fix F821: `num_history_sessions` is undefined in `get_recent_sessions`; the parameter is `limit`.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/storage/singlestore.py b/libs/agno/agno/storage/singlestore.py\nindex c168b25..0a8d8da 100644\n--- a/libs/agno/agno/storage/singlestore.py\n+++ b/libs/agno/agno/storage/singlestore.py\n@@ -296,7 +296,7 @@ class SingleStoreStorage(Storage):\n                 log_debug(f\"Table does not exist: {self.table.name}\")\n                 self.create()\n             else:\n-                logger.error(f\"Error getting last {num_history_sessions} sessions: {e}\")\n+                logger.error(f\"Error getting last {limit} sessions: {e}\")\n \n         return sessions\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "2c9e49719b63d616ebbfd73ff451aafaaa103551",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5856,
+    "output_tokens": 161,
+    "cost_usd": 0.00030377,
+    "seconds": 2.565261208001175
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "61",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/gdb-tests/tests/test_context_commands.py b/tests/gdb-tests/tests/test_context_commands.py\nindex c199797..8620b3f 100644\n--- a/tests/gdb-tests/tests/test_context_commands.py\n+++ b/tests/gdb-tests/tests/test_context_commands.py\n@@ -81,7 +81,7 @@ def test_empty_context_sections(start_binary, sections):\n     start_binary(USE_FDS_BINARY)\n \n     # Sanity check\n-    default_ctx_sects = \"regs disasm code ghidra stack backtrace expressions threads\"\n+    default_ctx_sects = \"regs disasm code ghidra stack backtrace expressions threads heap-tracker\"\n     assert pwndbg.gdblib.config.context_sections.value == default_ctx_sects\n     assert gdb.execute(\"context\", to_string=True) != \"\"\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "8c32f3601fba187b39baa43866478d51cc45e020",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 56,
+    "input_tokens": 1620779,
+    "output_tokens": 56710,
+    "cost_usd": 0.08711255500000001,
+    "seconds": 233.0539786240115
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

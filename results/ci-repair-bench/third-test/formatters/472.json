@@ -1,0 +1,24 @@
+{
+  "case": "472",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/utils/ctx_managers/sequence_parallel.py b/src/axolotl/utils/ctx_managers/sequence_parallel.py\nindex 67d1c68..2ae93ac 100644\n--- a/src/axolotl/utils/ctx_managers/sequence_parallel.py\n+++ b/src/axolotl/utils/ctx_managers/sequence_parallel.py\n@@ -11,12 +11,10 @@ from transformers.modeling_outputs import CausalLMOutputWithPast\n from transformers.utils import ModelOutput\n \n from axolotl.monkeypatch.ring_attn.patch import (\n+    get_ring_attn_group,\n     patch_prepare_data_loader,\n     patch_prepare_device_mesh,\n     register_ring_attn,\n-)\n-from axolotl.monkeypatch.ring_attn.patch import (\n-    get_ring_attn_group,\n     update_ring_attn_params,\n )\n from axolotl.utils.schemas.enums import RingAttnFunc\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "af714b6c7fb092b199c12f2b218e7fb63d73b148",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 704.8514111670011
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

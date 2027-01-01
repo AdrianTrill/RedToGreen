@@ -1,0 +1,24 @@
+{
+  "case": "366",
+  "system": "one-prompt",
+  "outcome": "process_page accesses args.server directly, but test mocks (MockArgs) don't define it. Use getattr with a default so the attribute is optional.",
+  "tries": [
+    {
+      "patch": "diff --git a/olmocr/pipeline.py b/olmocr/pipeline.py\nindex 78ca51b..7bcf862 100644\n--- a/olmocr/pipeline.py\n+++ b/olmocr/pipeline.py\n@@ -213,7 +213,7 @@ async def apost(url, json_data):\n \n \n async def process_page(args, worker_id: int, pdf_orig_path: str, pdf_local_path: str, page_num: int) -> PageResult:\n-    if args.server:\n+    if getattr(args, \"server\", None):\n         COMPLETION_URL = f\"{args.server.rstrip('/')}/v1/chat/completions\"\n     else:\n         COMPLETION_URL = f\"http://localhost:{BASE_SERVER_PORT}/v1/chat/completions\"\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "72fab07ac4da873adb1f9f7dc07367a243ac8eb1",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 62257,
+    "output_tokens": 345,
+    "cost_usd": 0.002887815,
+    "seconds": 6.351945958012948
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

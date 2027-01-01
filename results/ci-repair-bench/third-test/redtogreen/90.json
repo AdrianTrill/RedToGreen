@@ -1,0 +1,27 @@
+{
+  "case": "90",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/document/reader/pdf_reader.py b/libs/agno/agno/document/reader/pdf_reader.py\nindex 4757957..825baca 100644\n--- a/libs/agno/agno/document/reader/pdf_reader.py\n+++ b/libs/agno/agno/document/reader/pdf_reader.py\n@@ -96,11 +96,9 @@ class PDFReader(BasePDFReader):\n     def read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:\n         try:\n             if isinstance(pdf, str):\n-                # Use the full path to ensure uniqueness\n-                doc_name = pdf.replace(\"/\", \"_\").replace(\" \", \"_\")\n+                doc_name = pdf.split(\"/\")[-1].split(\".\")[0].replace(\" \", \"_\")\n             else:\n-                # Use the full path for file objects as well\n-                doc_name = pdf.name.replace(\"/\", \"_\").replace(\" \", \"_\")\n+                doc_name = pdf.name.split(\".\")[0]\n         except Exception:\n             doc_name = \"pdf\"\n \n@@ -129,11 +127,9 @@ class PDFReader(BasePDFReader):\n     async def async_read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:\n         try:\n             if isinstance(pdf, str):\n-                # Use the full path to ensure uniqueness\n-                doc_name = pdf.replace(\"/\", \"_\").replace(\" \", \"_\")\n+                doc_name = pdf.split(\"/\")[-1].split(\".\")[0].replace(\" \", \"_\")\n             else:\n-                # Use the full path for file objects as well\n-                doc_name = pdf.name.replace(\"/\", \"_\").replace(\" \", \"_\")\n+                doc_name = pdf.name.split(\".\")[0]\n         except Exception:\n             doc_name = \"pdf\"\n \n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "ea076b1afec5f9a00e6aa303b0a9bd3d9a6f91a6",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 42,
+    "input_tokens": 896458,
+    "output_tokens": 16802,
+    "cost_usd": 0.04454110999999999,
+    "seconds": 859.9868156669982
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

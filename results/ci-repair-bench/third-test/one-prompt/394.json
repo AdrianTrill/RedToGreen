@@ -1,0 +1,24 @@
+{
+  "case": "394",
+  "system": "one-prompt",
+  "outcome": "Ruff T201 flags the stray `print` in chunk_parser. Remove it (the verbose_logger.debug line already logs the chunk).",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py b/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py\nindex cf4451a..a3d0e75 100644\n--- a/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py\n+++ b/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py\n@@ -1850,7 +1850,6 @@ class ModelResponseIterator:\n \n     def chunk_parser(self, chunk: dict) -> Optional[\"ModelResponseStream\"]:\n         try:\n-            print(f\"RAW GEMINI CHUNK: {chunk}\")\n             verbose_logger.debug(f\"RAW GEMINI CHUNK: {chunk}\")\n             from litellm.types.utils import ModelResponseStream\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "c30ddddd43c1cf130970aca88724fc5871ae5ece",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 17353,
+    "output_tokens": 191,
+    "cost_usd": 0.000828635,
+    "seconds": 3.655208958007279
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "150",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 0b9d326..f3b4856 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -4181,9 +4181,9 @@ class Agent:\n \n         agent_session_from_db = self.storage.read(session_id=session_id)\n         if (\n-            agent_session_from_db is not None\n+            isinstance(agent_session_from_db, AgentSession)\n             and agent_session_from_db.memory is not None\n-            and \"runs\" in agent_session_from_db.memory  # type: ignore\n+            and \"runs\" in agent_session_from_db.memory\n         ):\n             if isinstance(self.memory, AgentMemory):\n                 return\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e53f4f917fd23644667392c2862229a8f885de24",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 40,
+    "input_tokens": 490292,
+    "output_tokens": 11325,
+    "cost_usd": 0.024894390000000006,
+    "seconds": 738.2063220809996
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

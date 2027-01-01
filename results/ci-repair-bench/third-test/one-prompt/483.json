@@ -1,0 +1,24 @@
+{
+  "case": "483",
+  "system": "one-prompt",
+  "outcome": "Apply black formatting to the long conditional in _build_model so the pre-commit black hook passes.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/loaders/model.py b/src/axolotl/loaders/model.py\nindex 2c5a64c..03678e1 100644\n--- a/src/axolotl/loaders/model.py\n+++ b/src/axolotl/loaders/model.py\n@@ -615,7 +615,10 @@ class ModelLoader:\n             if self.cfg.fsdp_config.cpu_ram_efficient_loading:\n                 skip_move_to_device = True\n                 # Don't delete device_map for QLoRA + FSDP - it was set correctly in _set_device_map\n-                if \"device_map\" in self.model_kwargs and not self.is_qlora_and_fsdp_enabled:\n+                if (\n+                    \"device_map\" in self.model_kwargs\n+                    and not self.is_qlora_and_fsdp_enabled\n+                ):\n                     del self.model_kwargs[\"device_map\"]\n             elif self.is_qlora_and_fsdp_enabled:\n                 skip_move_to_device = True\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "e1ea4ad823c7a128ba3b2a92e04e817e55a4581e",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 11490,
+    "output_tokens": 201,
+    "cost_usd": 0.0005673,
+    "seconds": 4.7757761249959
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

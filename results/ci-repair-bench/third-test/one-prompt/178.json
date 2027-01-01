@@ -1,0 +1,24 @@
+{
+  "case": "178",
+  "system": "one-prompt",
+  "outcome": "Mypy infers `self._session_context` as type `None` from its initialization in `__init__`, so accessing `.__aenter__()` on it at line 185 fails with `\"None\" has no attribute \"__aenter__\"`. Annotating the attribute as `Any` (consistent with the untyped `mcp` package, where `ClientSession` is `Any`) resolves the error without changing runtime behavior.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/mcp.py b/libs/agno/agno/tools/mcp.py\nindex 5c7ad8b..10c3282 100644\n--- a/libs/agno/agno/tools/mcp.py\n+++ b/libs/agno/agno/tools/mcp.py\n@@ -147,7 +147,7 @@ class MCPTools(Toolkit):\n \n         self._client = client\n         self._context = None\n-        self._session_context = None\n+        self._session_context: Any = None\n         self._initialized = False\n \n     async def __aenter__(self) -> \"MCPTools\":\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "483bcddec5812f54f7fb27329f0bcc4016b6cdd9",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 4902,
+    "output_tokens": 6637,
+    "cost_usd": 0.0018798399999999998,
+    "seconds": 67.35722325000097
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

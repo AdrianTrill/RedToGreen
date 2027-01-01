@@ -1,0 +1,24 @@
+{
+  "case": "516",
+  "system": "one-prompt",
+  "outcome": "Pyright fails because `storage['cookies']` is inferred as `list[StorageStateCookie]`, which is not assignable to the invariant `list[Cookie]` attribute. Cast it to the expected type.",
+  "tries": [
+    {
+      "patch": "diff --git a/browser_use/browser/storage_state_watchdog.py b/browser_use/browser/storage_state_watchdog.py\nindex 764b62b..07e91ba 100644\n--- a/browser_use/browser/storage_state_watchdog.py\n+++ b/browser_use/browser/storage_state_watchdog.py\n@@ -4,7 +4,7 @@ import asyncio\n import json\n import os\n from pathlib import Path\n-from typing import Any, ClassVar\n+from typing import Any, ClassVar, cast\n \n from bubus import BaseEvent\n from playwright.async_api import Cookie, Page\n@@ -261,7 +261,7 @@ class StorageStateWatchdog(BaseWatchdog):\n \t\t\t# Apply cookies if present\n \t\t\tif 'cookies' in storage and storage['cookies']:\n \t\t\t\tawait self.browser_session._browser_context.add_cookies(storage['cookies'])\n-\t\t\t\tself._last_cookie_state = storage['cookies'].copy()\n+\t\t\t\tself._last_cookie_state = cast(list[Cookie], storage['cookies']).copy()\n \t\t\t\tlogger.info(f'[StorageStateWatchdog] Added {len(storage[\"cookies\"])} cookies from storage state')\n \n \t\t\t# Apply origins (localStorage/sessionStorage) if present\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "3ec12fec507888aa113e69eee6fecc00f772bbe2",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 5467,
+    "output_tokens": 420,
+    "cost_usd": 0.000351015,
+    "seconds": 2.809543750001467
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

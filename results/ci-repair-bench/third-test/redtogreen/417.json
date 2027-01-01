@@ -1,0 +1,24 @@
+{
+  "case": "417",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: It reached the cap of 60 minutes.",
+  "tries": [
+    {
+      "patch": "diff --git a/camel/interpreters/internal_python_interpreter.py b/camel/interpreters/internal_python_interpreter.py\nindex ad02372..723b3fb 100644\n--- a/camel/interpreters/internal_python_interpreter.py\n+++ b/camel/interpreters/internal_python_interpreter.py\n@@ -401,10 +401,12 @@ class InternalPythonInterpreter(BaseInterpreter):\n \n         # Todo deal with args\n         args = [self._execute_ast(arg) for arg in call.args]\n-        kwargs = {\n-            keyword.arg: self._execute_ast(keyword.value)\n-            for keyword in call.keywords\n-        }\n+        kwargs: Dict[str, Any] = {}\n+        for keyword in call.keywords:\n+            if keyword.arg is not None:\n+                kwargs[keyword.arg] = self._execute_ast(keyword.value)\n+            else:\n+                kwargs.update(self._execute_ast(keyword.value))\n         return callable_func(*args, **kwargs)\n \n     def _execute_subscript(self, subscript: ast.Subscript):\ndiff --git a/pyproject.toml b/pyproject.toml\nindex 3a5d97f..6919d96 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -154,8 +154,8 @@ data_tools = [\n     \"numpy>=1.2,<=2.2\",\n     \"pandas>=1.5.3,<2\",\n     \"textblob>=0.17.1,<0.18\",\n-    \"datacommons>=1.4.3,<2\",\n-    \"datacommons_pandas>=0.0.3,<0.0.4\",\n+    \"datacommons==1.4.3\",\n+    \"datacommons_pandas==0.0.3\",\n     \"rouge>=1.0.1,<2\",\n     \"aiosqlite>=0.20.0,<0.21\",\n     \"stripe>=11.3.0,<12\",\n@@ -187,7 +187,7 @@ model_platforms = [\n     \"reka-api>=3.0.8,<4\",\n     \"anthropic>=0.47.0,<0.50.0\",\n     \"cohere>=5.11.0,<6\",\n-    \"fish-audio-sdk>=2024.12.5,<2025\",\n+    \"fish-audio-sdk>=1.0,<2\",\n     \"ibm-watsonx-ai>=1.3.11\",\n ]\n huggingface = [\n@@ -316,8 +316,8 @@ all = [\n     \"notion-client>=2.2.1,<3\",\n     \"yt-dlp>=2024.11.4,<2025\",\n     \"ffmpeg-python>=0.2.0,<0.3\",\n-    \"datacommons>=1.4.3,<2\",\n-    \"datacommons_pandas>=0.0.3,<0.0.4\",\n+    \"datacommons==1.4.3\",\n+    \"datacommons_pandas==0.0.3\",\n     \"tavily-python>=0.5.0,<0.6\",\n     \"apify_client>=1.8.1,<2\",\n     \"stripe>=11.3.0,<12\",\n@@ -336,7 +336,7 @@ all = [\n     \"rank-bm25>=0.2.2,<0.3\",\n     \"litellm>=1.38.1,<2\",\n     \"mistralai>=1.1.0,<2\",\n-    \"fish-audio-sdk>=2024.12.5,<2025\",\n+    \"fish-audio-sdk>=1.0,<2\",\n     \"anthropic>=0.47.0,<0.50.0\",\n     \"reka-api>=3.0.8,<4\",\n     \"redis>=5.0.6,<6\",\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "de6b6d975d6b7843381cd76569742636c1ed894c",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 67,
+    "input_tokens": 2401499,
+    "output_tokens": 21423,
+    "cost_usd": 0.11342320499999999,
+    "seconds": 3642.960859958999
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

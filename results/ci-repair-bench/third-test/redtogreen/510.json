@@ -1,0 +1,27 @@
+{
+  "case": "510",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/.gitignore b/.gitignore\nindex d25cdc9..c510322 100644\n--- a/.gitignore\n+++ b/.gitignore\n@@ -37,4 +37,4 @@ private_example\n \n uv.lock\n \n-.idea\n\\ No newline at end of file\n+.idea\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "c0f8d936a334227ba506b7ebc6fe63f11d6c7a8c",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 11,
+    "input_tokens": 31734,
+    "output_tokens": 1388,
+    "cost_usd": 0.00177503,
+    "seconds": 289.78116412399686
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

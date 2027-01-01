@@ -1,0 +1,27 @@
+{
+  "case": "468",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/kernels/lora.py b/src/axolotl/kernels/lora.py\nindex 03fca6d..63c9e57 100644\n--- a/src/axolotl/kernels/lora.py\n+++ b/src/axolotl/kernels/lora.py\n@@ -280,19 +280,19 @@ class LoRA_MLP(torch.autograd.Function):\n         # Initialize and compute LoRA gradients\n         d_down_A = d_down_B = d_up_A = d_up_B = d_gate_A = d_gate_B = None\n \n-        if down_A is not None:\n+        if down_A is not None and down_B is not None:\n             d_down_A = h.t() @ (grad_output @ down_B.t())\n             d_down_B = (down_A.t() @ h.t()) @ grad_output\n             d_down_A *= down_scale\n             d_down_B *= down_scale\n \n-        if up_A is not None:\n+        if up_A is not None and up_B is not None:\n             d_up_A = X.t() @ (grad_up @ up_B.t())\n             d_up_B = (up_A.t() @ X.t()) @ grad_up\n             d_up_A *= up_scale\n             d_up_B *= up_scale\n \n-        if gate_A is not None:\n+        if gate_A is not None and gate_B is not None:\n             d_gate_A = X.t() @ (grad_gate @ gate_B.t())\n             d_gate_B = (gate_A.t() @ X.t()) @ grad_gate\n             d_gate_A *= gate_scale\n@@ -311,7 +311,7 @@ class LoRA_MLP(torch.autograd.Function):\n             del up_weight\n \n             # Note the .to(dtype) only where mixing LoRA with base weights\n-            if up_A is not None:\n+            if up_A is not None and up_B is not None:\n                 dX += grad_up @ up_B.to(dtype).t() @ (up_scale * up_A.to(dtype).t())\n \n             # Gate projection gradients\n@@ -319,7 +319,7 @@ class LoRA_MLP(torch.autograd.Function):\n             dX += grad_gate @ gate_weight.t()\n             del gate_weight\n \n-            if gate_A is not None:\n+            if gate_A is not None and gate_B is not None:\n                 dX += (\n                     grad_gate\n                     @ gate_B.to(dtype).t()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "dda5bc7ba1ba1b69c0060c3543d5984fd22bcf2c",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 35,
+    "input_tokens": 700163,
+    "output_tokens": 22297,
+    "cost_usd": 0.03708158499999999,
+    "seconds": 2198.086426834001
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

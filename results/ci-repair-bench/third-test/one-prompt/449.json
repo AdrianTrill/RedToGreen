@@ -1,0 +1,24 @@
+{
+  "case": "449",
+  "system": "one-prompt",
+  "outcome": "The pre-commit failure is caused by `require_torch_2_6_0` being used in tests/e2e/multigpu/test_fsdp2.py without being imported, triggering flake8 F821, pylint E0602, and mypy name-defined errors. Import it from transformers.testing_utils alongside the existing import.",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/e2e/multigpu/test_fsdp2.py b/tests/e2e/multigpu/test_fsdp2.py\nindex 097b5ae..a197e3a 100644\n--- a/tests/e2e/multigpu/test_fsdp2.py\n+++ b/tests/e2e/multigpu/test_fsdp2.py\n@@ -7,7 +7,7 @@ from pathlib import Path\n import pytest\n import yaml\n from accelerate.test_utils import execute_subprocess_async\n-from transformers.testing_utils import get_torch_dist_unique_port\n+from transformers.testing_utils import get_torch_dist_unique_port, require_torch_2_6_0\n \n from axolotl.utils.dict import DictDefault\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "a8afc952486b1c6e6544599c7ada60ce6abbbb7b",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 44034,
+    "output_tokens": 6111,
+    "cost_usd": 0.0035092799999999996,
+    "seconds": 81.45052674999897
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

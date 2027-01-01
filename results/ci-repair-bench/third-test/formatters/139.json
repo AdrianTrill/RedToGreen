@@ -1,0 +1,24 @@
+{
+  "case": "139",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/tests/core/scenario/test_scenario_manager.py b/tests/core/scenario/test_scenario_manager.py\nindex 9b08699..dbef010 100644\n--- a/tests/core/scenario/test_scenario_manager.py\n+++ b/tests/core/scenario/test_scenario_manager.py\n@@ -52,6 +52,7 @@ from taipy.core.task.task import Task\n from taipy.core.task.task_id import TaskId\n from tests.core.utils.NotifyMock import NotifyMock\n \n+\n def some_algo(*entry: str):\n     # does nothing!\n     return entry\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "cba737fccff8dbe3fb8642c9aa21d3bdf62f01ab",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 5.697306250000111
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

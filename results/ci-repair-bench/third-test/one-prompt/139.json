@@ -1,0 +1,24 @@
+{
+  "case": "139",
+  "system": "one-prompt",
+  "outcome": "Fix the four mypy errors reported by CI: cast the style kwarg, ensure _path is a str, avoid indexing a possibly-set value, and cast the filter_entities argument to list.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/core/data/_file_datanode_mixin.py b/taipy/core/data/_file_datanode_mixin.py\nindex e0bd82f..9a2732f 100644\n--- a/taipy/core/data/_file_datanode_mixin.py\n+++ b/taipy/core/data/_file_datanode_mixin.py\n@@ -39,7 +39,7 @@ class _FileDataNodeMixin(object):\n     __logger = _TaipyLogger._get_logger()\n \n     def __init__(self, properties: Dict) -> None:\n-        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n+        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY)) or \"\"\n         self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, self._path is None)\n         self._last_edit_date: Optional[datetime] = None\n \ndiff --git a/taipy/core/data/excel.py b/taipy/core/data/excel.py\nindex 1c68b15..a0ce8fc 100644\n--- a/taipy/core/data/excel.py\n+++ b/taipy/core/data/excel.py\n@@ -223,7 +223,7 @@ class ExcelDataNode(DataNode, _FileDataNodeMixin, _TabularDataNodeMixin):\n             excel_file.close()\n \n         if len(user_provided_sheet_names) == 1:\n-            return work_books[user_provided_sheet_names[0]]\n+            return work_books[list(user_provided_sheet_names)[0]]\n \n         return work_books\n \ndiff --git a/taipy/gui/page.py b/taipy/gui/page.py\nindex 0d1218d..2432d02 100644\n--- a/taipy/gui/page.py\n+++ b/taipy/gui/page.py\n@@ -74,7 +74,7 @@ class Page:\n         # Special variables only use for page reloading in notebook context\n         self._notebook_gui: t.Optional[\"Gui\"] = None\n         self._notebook_page: t.Optional[\"_Page\"] = None\n-        self.set_style(kwargs.get(\"style\", None))\n+        self.set_style(t.cast(t.Dict[str, t.Dict[str, t.Any]], kwargs.get(\"style\", None)))\n \n     def create_page(self) -> t.Optional[Page]:\n         \"\"\"Create the page content for page modules.\ndiff --git a/taipy/gui_core/_context.py b/taipy/gui_core/_context.py\nindex 0ef2913..1aafa8f 100644\n--- a/taipy/gui_core/_context.py\n+++ b/taipy/gui_core/_context.py\n@@ -663,7 +663,7 @@ class _GuiCoreContext(_CoreEventConsumerBase):\n             filtered_list = [\n                 e\n                 if isinstance(e, DataNode)\n-                else self.filter_entities(d, t.cast(str, col), col_type, False, action, val, col_fn)\n+                else self.filter_entities(t.cast(list, d), t.cast(str, col), col_type, False, action, val, col_fn)\n                 for e in filtered_list\n                 for d in (t.cast(list, t.cast(list, e)[2]) if isinstance(e, list) else [e])\n             ]\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "1fcf62971904fcb59433806ae3ffa53a143790a9",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 36597,
+    "output_tokens": 4651,
+    "cost_usd": 0.0028096149999999997,
+    "seconds": 15.110021082999992
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

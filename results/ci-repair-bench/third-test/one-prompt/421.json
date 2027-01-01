@@ -1,0 +1,15 @@
+{
+  "case": "421",
+  "system": "one-prompt",
+  "outcome": "Its changes don't fit the files. The `tool.uv.default-groups` setting references a `dev` dependency group that does not exist, causing `uv venv` to fail. Clear the default group list so uv no longer looks for the missing group.",
+  "tries": [],
+  "spent": {
+    "model_calls": 2,
+    "input_tokens": 1384,
+    "output_tokens": 2022,
+    "cost_usd": 0.0005677799999999999,
+    "seconds": 9.626011416999972
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "465",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/loaders/patch_manager.py b/src/axolotl/loaders/patch_manager.py\nindex 159903e..3254557 100644\n--- a/src/axolotl/loaders/patch_manager.py\n+++ b/src/axolotl/loaders/patch_manager.py\n@@ -243,6 +243,7 @@ class PatchManager:\n \n             patch_prepare_data_loader()\n             patch_prepare_device_mesh(self.cfg.sequence_parallel_degree, self.cfg.fsdp)\n+\n     def _apply_tiled_mlp(self, model_type: str):\n         if self.cfg.tiled_mlp:\n             from axolotl.monkeypatch.tiled_mlp import patch_tiled_mlp\ndiff --git a/src/axolotl/monkeypatch/tiled_mlp.py b/src/axolotl/monkeypatch/tiled_mlp.py\nindex 6c71520..3304542 100644\n--- a/src/axolotl/monkeypatch/tiled_mlp.py\n+++ b/src/axolotl/monkeypatch/tiled_mlp.py\n@@ -1,3 +1,5 @@\n+\"\"\"Monkey patch for tiled MLP forward pass using DeepSpeed sequence parallelism.\"\"\"\n+\n import math\n \n import torch\n@@ -19,8 +21,11 @@ def patch_tiled_mlp(model_type, use_original_mlp=False):\n         if use_original_mlp:\n             mlp_forward = mlp_cls.forward\n         else:\n+\n             def generic_mlp_forward(self_, hs):\n-                return self_.down_proj(self_.act_fn(self_.gate_proj(hs)) * self_.up_proj(hs))\n+                return self_.down_proj(\n+                    self_.act_fn(self_.gate_proj(hs)) * self_.up_proj(hs)\n+                )\n \n             mlp_forward = torch.compile(generic_mlp_forward)\n \n@@ -33,7 +38,11 @@ def patch_tiled_mlp(model_type, use_original_mlp=False):\n             dist.all_reduce(num_shards_tensor, op=dist.ReduceOp.MAX)\n             num_shards = num_shards_tensor.item()\n \n-            compute_params = [self.down_proj.weight, self.gate_proj.weight, self.up_proj.weight]\n+            compute_params = [\n+                self.down_proj.weight,\n+                self.gate_proj.weight,\n+                self.up_proj.weight,\n+            ]\n \n             down_res = TiledMLP.apply(\n                 mlp_forward,\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "98b12c63249818be3d152ca2f939d10785ca0c6c",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 20,
+    "input_tokens": 244577,
+    "output_tokens": 4548,
+    "cost_usd": 0.012142965,
+    "seconds": 771.2374676659965
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

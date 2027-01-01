@@ -1,0 +1,24 @@
+{
+  "case": "65",
+  "system": "one-prompt",
+  "outcome": "Fix pylint line-too-long (C0301) on line 42 of amazon.py by shortening the inline comment.",
+  "tries": [
+    {
+      "patch": "diff --git a/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py b/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py\nindex 78a3997..3fb99ff 100644\n--- a/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py\n+++ b/tools/accuracy_checker/openvino/tools/accuracy_checker/annotation_converters/amazon.py\n@@ -39,7 +39,7 @@ class DataIterator:\n         self.source_dicts = []\n         for source_dict in [uid_voc, mid_voc, cat_voc]:\n             with open(source_dict, 'rb') as source_content:\n-                self.source_dicts.append(pickle.load(source_content, encoding='UTF-8'))  # nosec B301  # disable pickle check\n+                self.source_dicts.append(pickle.load(source_content, encoding='UTF-8'))  # nosec B301\n \n         with open(item_info, \"r\", encoding='UTF-8') as f_meta:\n             meta_map = {}\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "ca120523c8b0ca33e4d1bed5c59f5742d1546e55",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 6668,
+    "output_tokens": 218,
+    "cost_usd": 0.00035456,
+    "seconds": 2.365084167002351
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

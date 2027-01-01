@@ -1,0 +1,24 @@
+{
+  "case": "484",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/src/axolotl/cli/train.py b/src/axolotl/cli/train.py\nindex 80fbc91..d0cf845 100644\n--- a/src/axolotl/cli/train.py\n+++ b/src/axolotl/cli/train.py\n@@ -111,7 +111,8 @@ def ray_train_func(kwargs: dict):\n \n     # Register plugins in Ray workers\n     if cfg.get(\"plugins\"):\n-        from axolotl.cli.config import prepare_plugins, plugin_set_cfg\n+        from axolotl.cli.config import plugin_set_cfg, prepare_plugins\n+\n         prepare_plugins(cfg)\n         plugin_set_cfg(cfg)\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "0be22daed8746c9ae08bb50aa4a606d8de049dbf",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 240.42926358299883
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

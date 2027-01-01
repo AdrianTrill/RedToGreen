@@ -1,0 +1,24 @@
+{
+  "case": "378",
+  "system": "one-prompt",
+  "outcome": "get_guardrail_info assumes litellm_params is a LitellmParams object, but guardrails from the in-memory (config) handler return a plain dict, causing AttributeError. Handle both cases.",
+  "tries": [
+    {
+      "patch": "diff --git a/litellm/proxy/guardrails/guardrail_endpoints.py b/litellm/proxy/guardrails/guardrail_endpoints.py\nindex ec75c61..85ce91e 100644\n--- a/litellm/proxy/guardrails/guardrail_endpoints.py\n+++ b/litellm/proxy/guardrails/guardrail_endpoints.py\n@@ -592,9 +592,12 @@ async def get_guardrail_info(guardrail_id: str):\n             )\n \n         litellm_params: Optional[LitellmParams] = result.get(\"litellm_params\")\n-        result_litellm_params_dict = (\n-            litellm_params.model_dump(exclude_none=True) if litellm_params else {}\n-        )\n+        if isinstance(litellm_params, LitellmParams):\n+            result_litellm_params_dict = litellm_params.model_dump(exclude_none=True)\n+        elif isinstance(litellm_params, dict):\n+            result_litellm_params_dict = dict(litellm_params)\n+        else:\n+            result_litellm_params_dict = {}\n         masked_litellm_params_dict = _get_masked_values(\n             result_litellm_params_dict,\n             unmasked_length=4,\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "1960ed66cc50c87aa2b276798d23360572a50607",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 132755,
+    "output_tokens": 341,
+    "cost_usd": 0.006059225,
+    "seconds": 17.544736291005393
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

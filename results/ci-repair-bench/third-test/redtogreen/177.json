@@ -1,0 +1,27 @@
+{
+  "case": "177",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/toolkit.py b/libs/agno/agno/tools/toolkit.py\nindex 06538f2..b3b52f8 100644\n--- a/libs/agno/agno/tools/toolkit.py\n+++ b/libs/agno/agno/tools/toolkit.py\n@@ -1,5 +1,5 @@\n from collections import OrderedDict\n-from typing import Any, Callable, Dict, List, Optional, Union\n+from typing import Any, Callable, Dict, List, Optional\n \n from agno.tools.function import Function\n from agno.utils.log import log_debug, logger\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "47dc085fda481d4bf86aaacb2dbb5fcaab10e796",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 20,
+    "input_tokens": 94224,
+    "output_tokens": 2972,
+    "cost_usd": 0.004983079999999999,
+    "seconds": 653.0460471249971
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

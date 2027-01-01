@@ -1,0 +1,24 @@
+{
+  "case": "177",
+  "system": "one-prompt",
+  "outcome": "Remove the unused `Union` import flagged by ruff (F401).",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/tools/toolkit.py b/libs/agno/agno/tools/toolkit.py\nindex 06538f2..b3b52f8 100644\n--- a/libs/agno/agno/tools/toolkit.py\n+++ b/libs/agno/agno/tools/toolkit.py\n@@ -1,5 +1,5 @@\n from collections import OrderedDict\n-from typing import Any, Callable, Dict, List, Optional, Union\n+from typing import Any, Callable, Dict, List, Optional\n \n from agno.tools.function import Function\n from agno.utils.log import log_debug, logger\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "47dc085fda481d4bf86aaacb2dbb5fcaab10e796",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 2035,
+    "output_tokens": 135,
+    "cost_usd": 0.000125325,
+    "seconds": 1.574502499999653
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

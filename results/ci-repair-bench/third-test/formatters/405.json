@@ -1,0 +1,24 @@
+{
+  "case": "405",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/enterprise/enterprise_hooks/managed_files.py b/enterprise/enterprise_hooks/managed_files.py\nindex 7410ad7..dcf4720 100644\n--- a/enterprise/enterprise_hooks/managed_files.py\n+++ b/enterprise/enterprise_hooks/managed_files.py\n@@ -5,7 +5,7 @@ import asyncio\n import base64\n import json\n import uuid\n-from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Tuple, Union, cast\n+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Union, cast\n \n from fastapi import HTTPException\n \ndiff --git a/enterprise/litellm_enterprise/proxy/audit_logging_endpoints.py b/enterprise/litellm_enterprise/proxy/audit_logging_endpoints.py\nindex 4336963..b697a12 100644\n--- a/enterprise/litellm_enterprise/proxy/audit_logging_endpoints.py\n+++ b/enterprise/litellm_enterprise/proxy/audit_logging_endpoints.py\n@@ -7,8 +7,7 @@ GET - /audit/{id} - Get audit log by id\n GET - /audit - Get all audit logs\n \"\"\"\n \n-from datetime import datetime\n-from typing import Any, Dict, List, Optional\n+from typing import Any, Dict, Optional\n \n #### AUDIT LOGGING ####\n from fastapi import APIRouter, Depends, HTTPException, Query\ndiff --git a/litellm/proxy/image_endpoints/endpoints.py b/litellm/proxy/image_endpoints/endpoints.py\nindex e33d5d2..59d43db 100644\n--- a/litellm/proxy/image_endpoints/endpoints.py\n+++ b/litellm/proxy/image_endpoints/endpoints.py\n@@ -10,7 +10,6 @@ from litellm._logging import verbose_proxy_logger\n from litellm.proxy._types import *\n from litellm.proxy.auth.user_api_key_auth import UserAPIKeyAuth, user_api_key_auth\n from litellm.proxy.common_request_processing import ProxyBaseLLMRequestProcessing\n-from litellm.proxy.common_utils.http_parsing_utils import get_form_data\n from litellm.proxy.route_llm_request import route_request\n \n router = APIRouter()\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "39e7790d6ee387a23c7a9242470f17954d4648d3",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 163.22112729199944
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

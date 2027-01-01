@@ -1,0 +1,27 @@
+{
+  "case": "31",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/import_export/admin.py b/import_export/admin.py\nindex a1b288e..6208e56 100644\n--- a/import_export/admin.py\n+++ b/import_export/admin.py\n@@ -746,14 +746,16 @@ class ExportMixin(BaseExportMixin, ImportExportMixinBase):\n             def get_results(self, request):\n                 \"\"\"\n                 We override this method because we only call ChangeList.get_queryset()\n-                so we don't need anything from this method. The get_results() gets called during\n-                ChangeList.__init__() and we do want to avoid unnecessary COUNT queries.\n+                so we don't need anything from this method. The get_results() gets\n+                called during ChangeList.__init__() and we do want to avoid\n+                unnecessary COUNT queries.\n                 \"\"\"\n                 pass\n \n         cl = ExportChangeList(**changelist_kwargs)\n \n-        # get_queryset() is already called during initialization, it is enough to get it's results\n+        # get_queryset() is already called during initialization,\n+        # it is enough to get its results\n         if hasattr(cl, \"queryset\"):\n             return cl.queryset\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "803990a4b3f8b663ed9518af6b07c3613fdc50dc",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 19,
+    "input_tokens": 206249,
+    "output_tokens": 3144,
+    "cost_usd": 0.010067205,
+    "seconds": 231.2679852899746
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

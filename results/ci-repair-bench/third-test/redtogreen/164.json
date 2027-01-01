@@ -1,0 +1,27 @@
+{
+  "case": "164",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/libs/agno/agno/agent/agent.py b/libs/agno/agno/agent/agent.py\nindex 6ac9e07..35a90fc 100644\n--- a/libs/agno/agno/agent/agent.py\n+++ b/libs/agno/agno/agent/agent.py\n@@ -81,7 +81,7 @@ class Agent:\n     session_name: Optional[str] = None\n     # Session state (stored in the database to persist across runs)\n     session_state: Optional[Dict[str, Any]] = None\n-    search_previous_sessions_history: bool = False\n+    search_previous_sessions_history: Optional[bool] = False\n     number_of_sessions: Optional[int] = None\n \n     # --- Agent Context ---\n@@ -2080,7 +2080,7 @@ class Agent:\n         if self.search_previous_sessions_history:\n             agent_tools.append(\n                 self.get_previous_sessions_messages_function(\n-                    number_of_sessions=self.number_of_sessions,\n+                    number_of_sessions=self.number_of_sessions or 3,\n                 )\n             )\n \n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "90a3cd21e0ddc8cb4a56a98d1435d14eb0360731",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 73,
+    "input_tokens": 1374464,
+    "output_tokens": 33473,
+    "cost_usd": 0.07021912999999999,
+    "seconds": 1483.923569333001
+  },
+  "downloaded_itself": true,
+  "crashes": 0
+}

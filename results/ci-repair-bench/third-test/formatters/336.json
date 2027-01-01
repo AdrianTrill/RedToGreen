@@ -1,0 +1,24 @@
+{
+  "case": "336",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/ui/src/workflow/common/edge.ts b/ui/src/workflow/common/edge.ts\nindex 4c1a964..590384f 100644\n--- a/ui/src/workflow/common/edge.ts\n+++ b/ui/src/workflow/common/edge.ts\n@@ -230,7 +230,7 @@ class CustomEdgeModel2 extends BezierEdgeModel {\n   }\n   setAttributes(): void {\n     super.setAttributes()\n-    this.isHitable = true\n+    this.isHittable = true\n     this.zIndex = 0\n   }\n }\ndiff --git a/ui/src/workflow/common/loopEdge.ts b/ui/src/workflow/common/loopEdge.ts\nindex 8f53c8d..bb99812 100644\n--- a/ui/src/workflow/common/loopEdge.ts\n+++ b/ui/src/workflow/common/loopEdge.ts\n@@ -61,7 +61,7 @@ class CustomEdgeModel2 extends BezierEdgeModel {\n   }\n   setAttributes(): void {\n     super.setAttributes()\n-    this.isHitable = true\n+    this.isHittable = true\n     this.zIndex = 0\n   }\n }\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "3246f396ff46a8960ca97a40659a82daa1c3a434",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 17.43578020899986
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

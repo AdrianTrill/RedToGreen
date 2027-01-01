@@ -1,0 +1,24 @@
+{
+  "case": "135",
+  "system": "one-prompt",
+  "outcome": "Fix the three mypy errors reported by the linter job: (1) `Page.set_style` is called with `kwargs.get(\"style\", None)` (Any | None), so allow Optional in its signature; (2) `_FileDataNodeMixin.__init__` assigns `Any | None` to a `str` attribute, so fall back to an empty string (which is falsy and triggers the same path-building logic as None); (3) `user_provided_sheet_names` may be a set/tuple, so convert to a list before indexing in `ExcelDataNode._read_as`.",
+  "tries": [
+    {
+      "patch": "diff --git a/taipy/core/data/_file_datanode_mixin.py b/taipy/core/data/_file_datanode_mixin.py\nindex bc7db18..81c714c 100644\n--- a/taipy/core/data/_file_datanode_mixin.py\n+++ b/taipy/core/data/_file_datanode_mixin.py\n@@ -47,7 +47,7 @@ class _FileDataNodeMixin:\n     __logger = _TaipyLogger._get_logger()\n \n     def __init__(self, properties: Dict) -> None:\n-        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY))\n+        self._path: str = properties.get(self._PATH_KEY, properties.get(self._DEFAULT_PATH_KEY)) or \"\"\n         self._is_generated: bool = properties.get(self._IS_GENERATED_KEY, self._path is None)\n         self._last_edit_date: Optional[datetime] = None\n \ndiff --git a/taipy/core/data/excel.py b/taipy/core/data/excel.py\nindex 471e790..dff9776 100644\n--- a/taipy/core/data/excel.py\n+++ b/taipy/core/data/excel.py\n@@ -225,7 +225,7 @@ class ExcelDataNode(DataNode, _FileDataNodeMixin, _TabularDataNodeMixin):\n             excel_file.close()\n \n         if len(user_provided_sheet_names) == 1:\n-            return work_books[user_provided_sheet_names[0]]\n+            return work_books[list(user_provided_sheet_names)[0]]\n \n         return work_books\n \ndiff --git a/taipy/gui/page.py b/taipy/gui/page.py\nindex 67a2faa..2699d51 100644\n--- a/taipy/gui/page.py\n+++ b/taipy/gui/page.py\n@@ -146,7 +146,7 @@ class Page:\n             return self._renderer.render(gui)\n         return \"<h1>No renderer found for page</h1>\"\n \n-    def set_style(self, style: t.Dict[str, t.Dict[str, t.Any]]) -> Page:\n+    def set_style(self, style: t.Optional[t.Dict[str, t.Dict[str, t.Any]]]) -> Page:\n         \"\"\"Set the style for this page.\n \n         The *style* parameter must contain a series of CSS rules that apply to the generated\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "ebdea109b35009c11b6f148bee06f2e1d3c45736",
+      "conclusion": "failed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 1,
+    "input_tokens": 25863,
+    "output_tokens": 12469,
+    "cost_usd": 0.0042810850000000004,
+    "seconds": 21.91197529099736
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

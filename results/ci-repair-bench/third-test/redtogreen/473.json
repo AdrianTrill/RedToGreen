@@ -1,0 +1,27 @@
+{
+  "case": "473",
+  "system": "redtogreen",
+  "outcome": "fixed: CI passed.",
+  "tries": [
+    {
+      "patch": "diff --git a/setup.py b/setup.py\nindex ff8bd2c..5648cea 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -64,7 +64,22 @@ def parse_requirements(extras_require_map):\n             else:\n                 raise ValueError(\"Invalid version format\")\n \n-            if (major, minor) >= (2, 7):\n+            if (major, minor) >= (2, 10):\n+                _install_requires.pop(_install_requires.index(xformers_version))\n+                _install_requires.append(\"xformers==0.0.34\")\n+                extras_require_map[\"vllm\"] = [\"vllm>=0.9.0\"]\n+            elif (major, minor) >= (2, 9):\n+                _install_requires.pop(_install_requires.index(xformers_version))\n+                if patch == 0:\n+                    _install_requires.append(\"xformers==0.0.33\")\n+                else:\n+                    _install_requires.append(\"xformers==0.0.33.post2\")\n+                extras_require_map[\"vllm\"] = [\"vllm>=0.9.0\"]\n+            elif (major, minor) >= (2, 8):\n+                _install_requires.pop(_install_requires.index(xformers_version))\n+                _install_requires.append(\"xformers==0.0.32.post2\")\n+                extras_require_map[\"vllm\"] = [\"vllm>=0.9.0\"]\n+            elif (major, minor) >= (2, 7):\n                 _install_requires.pop(_install_requires.index(xformers_version))\n                 if patch == 0:\n                     _install_requires.append(\"xformers==0.0.30\")\n",
+      "passes_sandbox": false,
+      "broken_rules": [],
+      "pushed": "30f1096ef20bb0aca35070eb4ab27031a749406c",
+      "conclusion": "passed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 36,
+    "input_tokens": 680386,
+    "output_tokens": 24286,
+    "cost_usd": 0.03668886999999999,
+    "seconds": 2626.204832624002
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

@@ -1,0 +1,27 @@
+{
+  "case": "549",
+  "system": "redtogreen",
+  "outcome": "stopped at a cap: The sandbox ended, because it used up its time or broke a limit.",
+  "tries": [
+    {
+      "patch": "diff --git a/conan/internal/rest/client_routes.py b/conan/internal/rest/client_routes.py\nindex 8bfd843..53fae7d 100644\n--- a/conan/internal/rest/client_routes.py\n+++ b/conan/internal/rest/client_routes.py\n@@ -47,10 +47,9 @@ class ClientV2Router:\n         route = self.routes.common_search_packages_revision \\\n             if ref.revision else self.routes.common_search_packages\n         url = _format_ref(route, ref)\n-\n-        params = {\"list_only\": list_only}\n-        query = \"?%s\" % urlencode(params)\n-        return self.base_url + url + query\n+        if list_only:\n+            url += \"?list_only=True\"\n+        return self.base_url + url\n \n     def common_authenticate(self):\n         return self.base_url + self.routes.common_authenticate\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "19725ced9a793c2a95386eff4934ac7b22b3715b",
+      "conclusion": "failed",
+      "review": {
+        "concerns": [],
+        "can_be_merged": true
+      }
+    }
+  ],
+  "spent": {
+    "model_calls": 80,
+    "input_tokens": 2959274,
+    "output_tokens": 34817,
+    "cost_usd": 0.14187158000000002,
+    "seconds": 1801.1719922070333
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}

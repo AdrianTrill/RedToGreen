@@ -1,0 +1,24 @@
+{
+  "case": "130",
+  "system": "formatters",
+  "outcome": "changed files",
+  "tries": [
+    {
+      "patch": "diff --git a/tabular/src/autogluon/tabular/models/tabm/tabm_reference.py b/tabular/src/autogluon/tabular/models/tabm/tabm_reference.py\nindex feb52bf..8ca0d8d 100644\n--- a/tabular/src/autogluon/tabular/models/tabm/tabm_reference.py\n+++ b/tabular/src/autogluon/tabular/models/tabm/tabm_reference.py\n@@ -530,7 +530,7 @@ class Model(nn.Module):\n                 else 'normal'\n                 if arch_type in ('tabm-mini-normal', 'tabm-normal')\n                 # For other arch_types, the initialization depends\n-                # on the presense of num_embeddings.\n+                # on the presence of num_embeddings.\n                 else 'random-signs'\n                 if num_embeddings is None\n                 else 'normal'\n",
+      "passes_sandbox": true,
+      "broken_rules": [],
+      "pushed": "879f15ab0bdcede400182748b9f3bb4292aed635",
+      "conclusion": "passed",
+      "review": null
+    }
+  ],
+  "spent": {
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "seconds": 13.333410625000397
+  },
+  "downloaded_itself": false,
+  "crashes": 0
+}
