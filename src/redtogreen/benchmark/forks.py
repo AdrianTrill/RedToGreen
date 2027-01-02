@@ -57,16 +57,18 @@ class Forks:
         family = source.get("source", source)["full_name"]
         with self._lock:
             if family not in self._known:
-                fork = self._find(family) or self._create(owner, name)
+                fork = self._find(family, name) or self._create(owner, name)
                 self._switch_on_ci(fork)
                 self._known[family] = fork
         return f"{self._organization}/{self._known[family]}"
 
-    def _find(self, family: str) -> str | None:
-        found = self._look_up(self._organization, family.split("/")[1])
-        if found is None or found.get("source", found)["full_name"] != family:
-            return None
-        return str(found["name"])
+    def _find(self, family: str, name: str) -> str | None:
+        """Look under both names, because a project may have been renamed since it was forked."""
+        for candidate in dict.fromkeys((family.split("/")[1], name)):
+            found = self._look_up(self._organization, candidate)
+            if found is not None and found.get("source", found)["full_name"] == family:
+                return str(found["name"])
+        return None
 
     def _look_up(self, owner: str, name: str) -> Mapping[str, Any] | None:
         """Return what GitHub says about a repository, or None if it's gone."""

@@ -51,7 +51,8 @@ class Judge:
         tree = GitRepo(repo.path, given).apply(patch) if patch else given
         tree = keep_one_workflow(repo, tree, case.workflow_path, case.workflow)
         known = self._known_commits().get(tree)
-        if known:
+        # If the fork was deleted and created again, the earlier result is gone.
+        if known and project.ci_has_started(known):
             return known
         pushed = project.push(repo, tree, commit, f"case-{case.id}/{label}", f"Case {case.id}")
         self._trees[pushed] = tree

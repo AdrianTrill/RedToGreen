@@ -50,7 +50,7 @@ class TestJudge:
         case = case_of(demo_repo, "lint", "lint", "ruff check .")
         forks = create_autospec(Forks, instance=True)
         project = forks.project.return_value
-        project.push.side_effect = ["first", "second"]
+        project.push.side_effect = ["first", "second", "third"]
         judge = Judge(forks, tmp_path)
         assert judge.start(case, "redtogreen-1", case.commit) == "first"
         project.ci_status.return_value = None
@@ -63,6 +63,9 @@ class TestJudge:
         assert later.start(case, "one-prompt", case.commit) == "first"
         other = "--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+new\n"
         assert later.start(case, "one-prompt", case.commit, other) == "second"
+
+        project.ci_has_started.return_value = False
+        assert later.start(case, "one-prompt", case.commit) == "third", "this fork is a new one"
 
     def test_lost_connection_does_not_waste_a_run(
         self, demo_repo: Path, monkeypatch: pytest.MonkeyPatch
@@ -164,6 +167,19 @@ class TestForks:
         fork = {"name": "project", "source": original}
         requests = self._requests(JSONResponse(original), JSONResponse(fork), JSONResponse(None))
         assert requests[-1] == "PUT /repos/forks/project/actions/permissions"
+
+    def test_fork_is_found_again_after_the_project_was_renamed(self) -> None:
+        renamed = {"name": "new-name", "full_name": "owner/new-name"}
+        fork = {"name": "project", "source": renamed}
+        missing = JSONResponse({}, 404)
+        requests = self._requests(
+            JSONResponse(renamed), missing, JSONResponse(fork), JSONResponse(None)
+        )
+        assert requests[1:] == [
+            "GET /repos/forks/new-name",
+            "GET /repos/forks/project",
+            "PUT /repos/forks/project/actions/permissions",
+        ]
 
     def test_paused_ci_is_noticed(self) -> None:
         original = {"name": "project", "full_name": "owner/project"}
